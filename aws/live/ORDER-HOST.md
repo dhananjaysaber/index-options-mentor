@@ -138,4 +138,4 @@ Each day: tap Connect trading account. A start is valid for five minutes and one
 
 Server practice (`practice.py`) uses the same entry, order, stop and exit classes as real trading, with its own ledger (`practice.sqlite3`), its own thread and a pretend broker that holds no FYERS client. It has separate `practice-*` requests. Journal records are saved as `PAPER` / `SERVER_PRACTICE`. It does not show how FYERS would accept or fill an order.
 
-`prices-login` asks the existing market service on `127.0.0.1:3700` for its FYERS sign-in link (`price_login.py`). The exact shape of that answer on the live server has not been confirmed: check `fyersAuthRoutes.mjs` before installing. Unrecognised answers are refused.
+`prices-login` asks the existing market service on `127.0.0.1:3700` for its FYERS sign-in link (`price_login.py`). On 29 Nov 2026 the live `fyersAuthRoutes.mjs` was seen to answer 200 `text/plain` with the bare link, or 409 when it cannot start one; both are handled. The code that builds the link has not been seen. Unrecognised links are refused.

@@ -13,7 +13,7 @@ const MESSAGES = {
   PRACTICE_NOT_AVAILABLE: 'Server practice is not running on your server.',
   PRICE_SIGN_IN_NOT_AVAILABLE: 'The live price sign-in is not available on your server.',
   PRICE_SIGN_IN_SERVICE_NOT_REACHABLE: 'Your server’s price service could not be reached. Nothing was opened.',
-  PRICE_SIGN_IN_SERVICE_REFUSED: 'Your server’s price service refused to start a sign-in. Nothing was opened.',
+  PRICE_SIGN_IN_SERVICE_REFUSED: 'Your server would not start a sign-in. One may already be waiting. Wait a few minutes, then try again. Nothing was opened.',
   PRICE_SIGN_IN_ANSWER_NOT_RECOGNISED: 'Your server’s sign-in link was not recognised, so nothing was opened.'
 };
 export const OLD_SERVER = 'This did not work. If your server has not had the update for this yet, that is expected.';

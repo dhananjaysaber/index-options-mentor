@@ -349,6 +349,8 @@ class PriceSignInTests(unittest.TestCase):
         for body in (b'<html><a href="' + GOOD.encode() + b'">go</a></html>', b'{"message":"ok"}', b'', b'{bad'):
             with self.assertRaisesRegex(ValueError, 'NOT_RECOGNISED'): link_in(200, None, body)
         with self.assertRaisesRegex(ValueError, 'REFUSED'): link_in(403, None, b'no')
+        # The live server answers this when it cannot start a sign-in (checked 29 Nov 2026).
+        with self.assertRaisesRegex(ValueError, 'REFUSED'): link_in(409, None, b'Login unavailable or already pending')
 
     def test_reads_the_local_service_without_following_redirects(self):
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
