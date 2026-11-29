@@ -1,4 +1,4 @@
-import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, FyersSettings } from './components/FyersReferenceViews.jsx';
+import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, JournalTabs, FyersSettings } from './components/FyersReferenceViews.jsx';
 import { updateLivePosition } from './engine/managedPosition.js';
 import { readTradingJson, writeTradingJson, commitPaperOpen, commitPaperClose } from './services/tradingStorage.js';
 import TradeStorageNotice, { TradeRecoveryPanel } from './components/TradeStorageNotice.jsx';
@@ -773,6 +773,7 @@ export default function AppV3() {
           alertsEnabled={alertsEnabled} onExit={exitStrategy}/>}
         {view === 'history' && <><FyersJournal history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'analysis' && <div className="fyers-ref-page fyers-ref-analysis">
+          <JournalTabs current="analysis" onNavigate={navigate}/>
           <Suspense fallback={<AnalysisPageLoading />}><ResearchAnalysis history={history} brokerStatus={brokerStatus}/></Suspense>
         </div>}
         {view === 'settings' && <FyersSettings settings={settings} onSave={setSettings} brokerStatus={brokerStatus} mode={mode}/>}
@@ -793,8 +794,8 @@ export default function AppV3() {
           aria-current={view === 'position' ? 'page' : undefined} onClick={() => navigate('position')}>
           <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{positionCount ? ` · ${positionCount}` : ''}</span>
         </button>
-        <button type="button" className={view === 'history' ? 'active' : ''}
-          aria-current={view === 'history' ? 'page' : undefined} onClick={() => navigate('history')}>
+        <button type="button" className={view === 'history' || view === 'analysis' ? 'active' : ''}
+          aria-current={view === 'history' || view === 'analysis' ? 'page' : undefined} onClick={() => navigate('history')}>
           <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="journal" /></span><span>Journal</span>
         </button>
         <button type="button" className={view === 'settings' ? 'active' : ''}

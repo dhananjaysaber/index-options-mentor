@@ -263,10 +263,15 @@ export function FyersJournal({ history, onNavigate }) {
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
   return <div className="fyers-ref-page fyers-ref-journal"><div className="fyers-ref-journal-title"><h1>Trade journal</h1><p>Permanent learning loop</p></div>
-    <div className="fyers-ref-segment"><button className="active" type="button">Journal</button><button type="button" onClick={()=>onNavigate('analysis')}>Analysis</button></div>
+    <JournalTabs current="history" onNavigate={onNavigate}/>
     <div className="fyers-ref-journal-filters">{pills('Strategy',STRATEGY_FILTERS,strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div>
     <div className="fyers-ref-journal-layout"><History history={filtered} allRecords={rows}/><JournalInsights trades={filtered} onNavigate={onNavigate}/></div>
   </div>;
+}
+// The same two tabs stay on both pages, with the open page highlighted.
+export function JournalTabs({ current, onNavigate }) {
+  return <div className="fyers-ref-segment" role="group" aria-label="Journal pages">{[['history','Journal'],['analysis','Analysis']].map(([page,label])=>
+    <button type="button" key={page} className={current===page?'active':''} aria-current={current===page?'page':undefined} onClick={()=>{ if(current!==page) onNavigate(page); }}>{label}</button>)}</div>;
 }
 export function FyersSettings({ settings, onSave }) {
   return <div className="fyers-ref-page fyers-ref-settings">
