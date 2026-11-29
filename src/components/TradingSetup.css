@@ -100,3 +100,20 @@ html[data-theme] #root .premium-design-shell .live-setup-card.practice-card { bo
 html[data-theme] #root .premium-design-shell .live-setup-button.practice-buy:not(:disabled) { width: 100%; background: #f0c25a !important; color: #231a05 !important; font-weight: 800; }
 html[data-theme] #root .premium-design-shell .live-setup-button.practice-exit:not(:disabled) { background: #5b4a1d !important; color: #fff1c9 !important; border: 1px solid #f0c25a !important; }
 html[data-theme] #root .premium-design-shell .practice-card .practice-plan { border: 1px dashed #f0c25a !important; }
+
+/* Daily start checklist: green only for a confirmed step. */
+.fyers-ref-settings > .daily-card { grid-column: 1 / -1; }
+.daily-summary { font-weight: 700; }
+.premium-fintech-shell .live-setup-card .daily-summary { color: #edf6ff; font-size: 16px; }
+.daily-steps { display: grid; gap: 10px; margin: 14px 0; padding: 0; list-style: none; }
+.daily-step { padding: 13px 15px; border: 1px solid #3c5265; border-left: 6px solid #6d8296; border-radius: 12px; background: #142332; color: #edf6ff; }
+.daily-step.is-done { border-color: #2fbf8f; background: #0c2f28; }
+.daily-step.is-todo { border-color: #e0697a; background: #33202a; }
+.daily-step-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; }
+.daily-state { padding: 4px 10px; border-radius: 999px; background: #3b4b5c; color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.daily-step.is-done .daily-state { background: #0f7a58; }
+.daily-step.is-todo .daily-state { background: #b7344a; }
+.premium-fintech-shell .live-setup-card .daily-step p { margin: 6px 0; }
+html[data-theme] #root .premium-design-shell .daily-card .live-setup-button.daily-action { display: inline-flex !important; text-decoration: none; }
+html[data-theme] #root .premium-design-shell .daily-card .daily-step.is-todo .daily-action { background: #b7344a !important; color: #fff !important; }
+@media (max-width: 680px) { html[data-theme] #root .premium-design-shell .daily-card .live-setup-button.daily-action { width: 100%; } }

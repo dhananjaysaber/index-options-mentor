@@ -15,6 +15,7 @@ import { filterJournal, STRATEGY_FILTERS, SOURCE_FILTERS, TAG_FILTERS, isScalpRe
 import JournalInsights from './JournalInsights.jsx';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import SettingsPanel from './SettingsPanel.jsx';
+import DailyChecklist from './DailyChecklist.jsx';
 
 const fmt = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
   ? Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—';
@@ -280,6 +281,7 @@ export function FyersSettings({ settings, onSave, brokerStatus, mode }) {
   };
   return <div className="fyers-ref-page fyers-ref-settings">
     <h1>Settings</h1><p>Account, automation and risk</p>
+    <DailyChecklist />
     <div className="fyers-ref-settings-group">
       <h2>FYERS</h2>
       <button type="button" className="fyers-ref-settings-row" onClick={openAdvanced}>
