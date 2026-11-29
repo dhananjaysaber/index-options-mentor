@@ -42,7 +42,7 @@ try{
   await card.getByText('Buying is OFF',{exact:true}).waitFor();
   assert.match(await card.innerText(),/Not yet verified/);
   assert.ok(actions.includes('status'),'Opening Settings checks status automatically');
-  assert.deepEqual(actions.filter(action=>!['status','preview'].includes(action)),[],'Automatic checks only read');
+  assert.deepEqual(actions.filter(action=>!['status','preview','practice-status','practice-preview'].includes(action)),[],'Automatic checks only read');
   const firstReads=actions.length;
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Scalp/}).first().click();
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
@@ -53,7 +53,7 @@ try{
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.waitForFunction(()=>document.querySelector('.live-setup-badge')?.textContent==='Buying is OFF');
   assert.ok(actions.length>beforeFocus,'Returning to the browser refreshes server status');
-  assert.deepEqual(actions.filter(action=>!['status','preview'].includes(action)),[],'Navigation/focus never sends orders or settings');
+  assert.deepEqual(actions.filter(action=>!['status','preview','practice-status','practice-preview'].includes(action)),[],'Navigation/focus never sends orders or settings');
   rejectStatus=true;
   await card.getByRole('button',{name:'Refresh connection',exact:true}).click();
   await card.getByRole('alert').filter({hasText:'The trading connection could not be checked'}).waitFor();

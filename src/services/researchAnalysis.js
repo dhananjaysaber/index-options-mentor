@@ -5,6 +5,7 @@ export const COHORTS = [
   { id: 'research_a', label: 'Research A · practice', short: 'Research A', copy: 'Practice trades saved by research recorder A. It has its own rules. Never added to Research B, because both can save the same trade.' },
   { id: 'research_b', label: 'Research B · practice', short: 'Research B', copy: 'Practice trades saved by research recorder B. It has its own rules. Never added to Research A, because both can save the same trade.' },
   { id: 'research_other', label: 'Research · recorder not saved', short: 'Research ?', copy: 'Older research records that do not say which recorder saved them.' },
+  { id: 'server_practice', label: 'Server practice', short: 'Server practice', copy: 'Pretend-money trades run on your server with the same trading rules and limits as real. No order was sent to FYERS. Before charges.' },
   { id: 'real', label: 'Real money', short: 'Real', copy: 'Trades recorded as real money. Kept apart from all practice trades.' },
   { id: 'core_auto', label: '13-point Auto · practice', short: '13-point Auto', copy: 'Current 13-point research positions opened automatically by the Mentor under the active research-tier rules.' },
   { id: 'core_manual', label: '13-point Manual · practice', short: '13-point Manual', copy: 'Current 13-point research positions opened manually by the user and then managed by the Mentor.' },
@@ -46,9 +47,13 @@ export function isRealTrade(trade) {
   return ['LIVE', 'REAL'].includes(trade?.executionMode) || trade?.mode === 'LIVE';
 }
 
+export function isServerPractice(trade) {
+  return !isRealTrade(trade) && trade?.executionMode === 'SERVER_PRACTICE';
+}
+
 // Which of the two research recorders saved a record: 'A', 'B', 'OTHER', or null if not research.
 export function researchRecorder(trade) {
-  if (isRealTrade(trade) || classifyTradeCohort(trade) !== 'shadow') return null;
+  if (isRealTrade(trade) || isServerPractice(trade) || classifyTradeCohort(trade) !== 'shadow') return null;
   const names = [trade?.initiatedBy, trade?.closedBy].map(value => String(value || '').toUpperCase());
   if (names[0] === 'SHADOW_RESEARCH') return 'A';
   if (names[0] === 'RESEARCH_ENGINE') return 'B';
@@ -59,6 +64,7 @@ export function researchRecorder(trade) {
 
 function cohortKey(trade) {
   if (isRealTrade(trade)) return 'real';
+  if (isServerPractice(trade)) return 'server_practice';
   const recorder = researchRecorder(trade);
   return recorder ? `research_${recorder.toLowerCase()}` : classifyTradeCohort(trade);
 }
@@ -74,7 +80,7 @@ export function buildCohortAnalysis(history = []) {
       trades,
       stats: summariseTrades(trades)
     };
-  }).filter(row => row.trades.length || !['real', 'research_other'].includes(row.id));
+  }).filter(row => row.trades.length || !['real', 'research_other', 'server_practice'].includes(row.id));
 }
 
 export function summariseTrades(trades = []) {
@@ -235,7 +241,7 @@ export function buildMarketEvidence(fiveMinute = [], threeMinute = []) {
 
 export function analyseExpiryProxy(trades = []) {
   const groups = { tuesday: [], other: [] };
-  for (const trade of countedTrades(dedupe(trades)).filter(row => !isRealTrade(row) && !researchRecorder(row))) {
+  for (const trade of countedTrades(dedupe(trades)).filter(row => !isRealTrade(row) && !isServerPractice(row) && !researchRecorder(row))) {
     const time = new Date(trade?.openedAt || trade?.closedAt || 0).getTime();
     if (!Number.isFinite(time) || time <= 0) continue;
     const key = weekdayIST(time) === 2 ? 'tuesday' : 'other';

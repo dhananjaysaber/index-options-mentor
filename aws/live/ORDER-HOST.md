@@ -133,3 +133,9 @@ One-time setup, in this order (the installer's check still needs a working token
 3. In FYERS, change the trading app's redirect URL to `https://optionsmentor.netlify.app/trading-login`. The older terminal sign-in stops working after this.
 
 Each day: tap Connect trading account. A start is valid for five minutes and one use. The server saves the token only after the owner and the funds, orders and positions reads pass, then restarts. If the saved sign-in does not work at startup, the service waits (sign-in and status only; it cannot send any order or manage a held trade) instead of restarting every few seconds. Not tried against real FYERS.
+
+## Server practice and the live price sign-in
+
+Server practice (`practice.py`) uses the same entry, order, stop and exit classes as real trading, with its own ledger (`practice.sqlite3`), its own thread and a pretend broker that holds no FYERS client. It has separate `practice-*` requests. Journal records are saved as `PAPER` / `SERVER_PRACTICE`. It does not show how FYERS would accept or fill an order.
+
+`prices-login` asks the existing market service on `127.0.0.1:3700` for its FYERS sign-in link (`price_login.py`). The exact shape of that answer on the live server has not been confirmed: check `fyersAuthRoutes.mjs` before installing. Unrecognised answers are refused.

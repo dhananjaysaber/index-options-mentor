@@ -33,7 +33,7 @@ test('strategy tag filters', () => {
 
 test('every record is in exactly one source and one tag, so counts add up', () => {
   const total = values => values.reduce((sum, n) => sum + n, 0);
-  assert.equal(total(['auto', 'researchA', 'researchB', 'researchOther', 'manual', 'legacy'].map(source => filterJournal(rows, { source }).length)), rows.length);
+  assert.equal(total(['auto', 'researchA', 'researchB', 'researchOther', 'serverPractice', 'manual', 'legacy'].map(source => filterJournal(rows, { source }).length)), rows.length);
   assert.equal(total(TAG_FILTERS.slice(1).map(([tag]) => filterJournal(rows, { tag }).length)), rows.length);
 });
 

@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react';
+import './TradingSetup.css';
+import { plainReason } from '../services/oneTapBuy.js';
+import { createPracticeBuy, practiceCall } from '../services/serverPractice.js';
+
+const STRATEGIES = [['CORE', '13-point'], ['SCALP', 'Scalp']];
+const FRESH_MS = 6000;
+const fetcher = (url, init) => fetch(url, init);
+const money = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value)) : '—';
+
+export default function ServerPracticePanel({ tradeAmount }) {
+  const [status, setStatus] = useState(null);
+  const [problem, setProblem] = useState('');
+  const [error, setError] = useState('');
+  const [preview, setPreview] = useState(null);
+  const [outcomes, setOutcomes] = useState({});
+  const [buying, setBuying] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const tapBuy = useRef(null);
+  const lookNow = useRef(() => {});
+  if (!tapBuy.current) tapBuy.current = createPracticeBuy({ fetcher });
+  const amount = Number(tradeAmount);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Reading status and prices saves nothing and buys nothing.
+  useEffect(() => {
+    let live = true, timer, asking = false;
+    async function look() {
+      window.clearTimeout(timer);
+      if (!asking && document.visibilityState === 'visible') {
+        asking = true;
+        try {
+          const data = await practiceCall(fetcher, 'practice-status', {});
+          if (live) { setStatus(data.practiceStatus); setProblem(''); }
+          if (amount > 0) {
+            const askedAt = Date.now();
+            try {
+              const shown = await practiceCall(fetcher, 'practice-preview', { tradeAmount: amount });
+              if (live) setPreview({ amount, askedAt, trades: shown.preview.trades });
+            } catch { if (live) setPreview(null); }
+          }
+        } catch (failure) { if (live) { setStatus(null); setPreview(null); setProblem(failure.message); } }
+        asking = false;
+      }
+      if (live) timer = window.setTimeout(look, 4000);
+    }
+    lookNow.current = look;
+    void look();
+    document.addEventListener('visibilitychange', look);
+    return () => { live = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', look); };
+  }, [amount]);
+
+  async function buy(strategy, shown) {
+    const result = await tapBuy.current(strategy, shown, preview.amount, () => {
+      setBuying(value => ({ ...value, [strategy]: true }));
+      setOutcomes(value => ({ ...value, [strategy]: { kind: 'sending', message: 'Sending your practice buy…' } }));
+    });
+    if (result.kind === 'ignored') return;
+    setBuying(value => ({ ...value, [strategy]: false }));
+    setOutcomes(value => ({ ...value, [strategy]: result }));
+    void lookNow.current();
+  }
+
+  async function change(action, body, unclear) {
+    setBusy(true); setError('');
+    try { await practiceCall(fetcher, action, body); }
+    catch (failure) { setError(`${unclear} ${failure.message}`); }
+    finally { setBusy(false); void lookNow.current(); }
+  }
+
+  return <section className="settings-card live-setup-card practice-card" aria-label="Server practice">
+    <header className="live-setup-header">
+      <div><span className="live-setup-eyebrow">SERVER PRACTICE</span><h2>Practise in the live market</h2></div>
+      <span className="practice-badge">PRACTICE · PRETEND MONEY</span>
+    </header>
+    <p className="practice-banner" role="note">No order is ever sent to FYERS from this box. It uses live prices and the same trading rules and limits as real: up to 2 lots, one buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</p>
+    {!status && <p className="live-setup-note" role="status">{problem || 'Checking server practice…'}</p>}
+    {status?.attentionRequired && <p className="live-setup-error" role="alert">A practice trade needs attention. This can happen when fresh prices stop. This is practice only.</p>}
+
+    {status && <>
+      <div className="live-setup-budget"><span>Amount per practice trade</span><strong>{money(tradeAmount)}</strong><small>Uses the amount entered below. Practice assumes you have enough money for it.</small></div>
+      <div className="live-setup-buy-list">
+        {STRATEGIES.map(([strategy, name]) => {
+          const current = preview && preview.amount === amount && now - preview.askedAt <= FRESH_MS ? preview.trades[strategy] : null;
+          const shown = current?.available ? current : null;
+          const outcome = outcomes[strategy];
+          return <div className="live-setup-plan practice-plan" role="region" aria-label={`${name} practice buy`} key={strategy}>
+            <span className="practice-tag">PRACTICE · {name}</span>
+            {shown ? <>
+              <h3>{shown.symbol}</h3>
+              <div className="live-setup-plan-grid">
+                <Stat label="Quantity" value={`${shown.quantity} (${shown.lots} ${shown.lots === 1 ? 'lot' : 'lots'})`} />
+                <Stat label="Pretend cost" value={money(shown.premiumCost)} />
+                <Stat label="Buy price · at most" value={money(shown.buyPrice)} />
+                <Stat label="Initial stop price" value={money(shown.initialStop)} />
+              </div>
+            </> : <p>{current ? plainReason(current.reason).replace('real buy', 'practice buy') : 'Waiting for a current price.'}</p>}
+            <button className="live-setup-button practice-buy" type="button" disabled={!shown || Boolean(status.attentionRequired) || Boolean(buying[strategy])} onClick={() => buy(strategy, shown)}>{buying[strategy] ? 'Waiting…' : `Practice buy · ${name}`}</button>
+            {outcome && <p className={`live-setup-outcome is-${outcome.kind}`} role="status">{outcome.message}</p>}
+          </div>;
+        })}
+      </div>
+
+      <div className="live-setup-step"><h3>Open practice trades</h3>
+        {!status.positions.length && <p>None.</p>}
+        {status.positions.map(position => {
+          const gain = position.entry != null && position.lastPrice != null ? (position.lastPrice - position.entry) * position.quantity : null;
+          return <div className="live-setup-position practice-position" key={position.id}>
+            <div><span className="practice-tag">PRACTICE · {position.strategy === 'CORE' ? '13-point' : 'Scalp'}</span><strong>{position.symbol}</strong>
+              <p>{position.entry != null ? `Quantity ${position.quantity} · bought ${money(position.entry)} · last seen ${money(position.lastPrice)} · stop ${money(position.stop)}` : 'Waiting for the practice buy to fill.'}</p>
+              {gain != null && <p>Open result about {money(gain)}, before charges.</p>}
+              {position.selling && <p>Practice sale in progress.</p>}
+            </div>
+            <button className="live-setup-button practice-exit" type="button" disabled={busy || position.entry == null} onClick={() => change('practice-exit', { entryId: position.id }, 'The practice sale was not confirmed.')}>Close practice trade</button>
+          </div>;
+        })}
+      </div>
+
+      {status.needsChecking?.length > 0 && <div className="live-setup-step"><h3>Practice trades needing a check</h3>{status.needsChecking.map(trade => <p key={trade.id}>{trade.symbol} · quantity {trade.quantity}: not closed on the day it was opened. No profit or loss was recorded.</p>)}</div>}
+
+      <details className="live-setup-details"><summary>Automatic practice buying</summary><p>These work on your server, even when the app is closed. They never send a real order.</p>
+        <Auto title="13-point automatic practice buying" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: { mentorAutoOpen: checked } }, 'The setting change was not confirmed.')} />
+        <Auto title="Scalp automatic practice buying" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: { scalpAutoOpen: checked } }, 'The setting change was not confirmed.')} />
+      </details>
+    </>}
+    {error && <p className="live-setup-error" role="alert">{error}</p>}
+    <p>Closed trades appear in the Journal as “Server practice”. Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s other practice switches, further down, are separate.</p>
+  </section>;
+}
+
+function Stat({ label, value }) { return <div className="live-setup-stat"><span>{label}</span><strong>{value}</strong></div>; }
+function Auto({ title, checked, disabled, onChange }) { return <label className="live-setup-toggle"><span>{title}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} /></label>; }

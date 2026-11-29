@@ -175,8 +175,8 @@ class WaitingServiceTests(Case):
         result = []
         real = order_host.server
         ports = []
-        def on_free_port(runtime, secret, proof, port, login=None):
-            value = real(runtime, secret, proof, 0, login=login); ports.append(value.server_address[1]); return value
+        def on_free_port(runtime, secret, proof, port, login=None, **more):
+            value = real(runtime, secret, proof, 0, login=login, **more); ports.append(value.server_address[1]); return value
         with patch.object(order_host, 'FyersRest', Fake), patch.object(order_host, 'DATA', self.folder), patch.object(order_host, 'server', on_free_port):
             thread = threading.Thread(target=lambda: result.append(order_host.wait_for_login(self.login, SECRET, self.base)), daemon=True)
             thread.start()

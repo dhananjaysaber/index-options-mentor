@@ -74,3 +74,22 @@
 .premium-fintech-shell .live-setup-card .live-setup-outcome.is-done { color: #96edcd; }
 .premium-fintech-shell .live-setup-card .live-setup-outcome.is-warning, .premium-fintech-shell .live-setup-card .live-setup-outcome.is-unclear { background: #3a202e; color: #ffe0e5; }
 .premium-fintech-shell .live-setup-card .live-setup-outcome.is-refused { background: #29291e; color: #f2dcae; }
+
+/* Server practice looks different from real money on purpose: dashed amber. */
+.premium-fintech-shell .live-setup-card.practice-card { border: 2px dashed #d7a950; background: linear-gradient(140deg, #2a2415, #14202b); }
+.practice-badge, .practice-tag { display: inline-block; padding: 6px 11px; border-radius: 8px; background: #f0c25a; color: #231a05; font-size: 12px; font-weight: 800; letter-spacing: .05em; }
+.premium-fintech-shell .live-setup-card .practice-banner { margin: 14px 0; padding: 13px 15px; border: 1px solid #8a7133; border-radius: 12px; background: #33290f; color: #ffe7ac; }
+.premium-fintech-shell .live-setup-card .practice-plan { border: 1px dashed #b8933f; background: #221f14; }
+.premium-fintech-shell .live-setup-card .live-setup-button.practice-buy { width: 100%; background: #8a6410; border-color: #d7a950; touch-action: manipulation; }
+.premium-fintech-shell .live-setup-card .live-setup-button.practice-buy:disabled { background: #243d52; border-color: #3c5265; }
+.premium-fintech-shell .live-setup-card .live-setup-button.practice-exit { background: #5b4a1d; border-color: #d7a950; }
+.practice-position .practice-tag { margin-right: 10px; margin-bottom: 8px; }
+.prices-badge { display: inline-flex; padding: 8px 12px; border: 1px solid #3c566d; border-radius: 999px; background: #1a3044; color: #dceaff; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.prices-badge.is-on { border-color: #21876b; background: #0c3b30; color: #89f4ca; }
+.prices-badge.is-off, .prices-badge.is-old { border-color: #9e783d; background: #392f20; color: #ffdf9c; }
+@media (max-width: 680px) { .practice-position > button, .live-prices-card > button { width: 100%; } }
+/* The app theme forces blue buttons and plain cards, so practice must win over it. */
+html[data-theme] #root .premium-design-shell .live-setup-card.practice-card { border: 2px dashed #f0c25a !important; }
+html[data-theme] #root .premium-design-shell .live-setup-button.practice-buy:not(:disabled) { width: 100%; background: #f0c25a !important; color: #231a05 !important; font-weight: 800; }
+html[data-theme] #root .premium-design-shell .live-setup-button.practice-exit:not(:disabled) { background: #5b4a1d !important; color: #fff1c9 !important; border: 1px solid #f0c25a !important; }
+html[data-theme] #root .premium-design-shell .practice-card .practice-plan { border: 1px dashed #f0c25a !important; }

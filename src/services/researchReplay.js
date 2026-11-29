@@ -1,5 +1,5 @@
 import { countedTrades } from '../engine/researchHours.js';
-import { researchRecorder } from './researchAnalysis.js';
+import { isServerPractice, researchRecorder } from './researchAnalysis.js';
 const IST_DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata',
   year: 'numeric',
@@ -99,7 +99,7 @@ export function buildJournalCounterfactual(history = [], fiveMinute = [], threeM
   const five = normaliseCandles(fiveMinute);
   const three = normaliseCandles(threeMinute);
   // Research records are left out: two recorders can save the same trade.
-  const rows = countedTrades(dedupeTrades(history)).filter(trade => !researchRecorder(trade));
+  const rows = countedTrades(dedupeTrades(history)).filter(trade => !researchRecorder(trade) && !isServerPractice(trade));
   const cases = [];
   const fiveSessions = new Map(groupSessions(five).map(session => [session.date, session.rows]));
   const threeSessions = new Map(groupSessions(three).map(session => [session.date, session.rows]));

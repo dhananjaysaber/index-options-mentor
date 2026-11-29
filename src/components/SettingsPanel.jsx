@@ -1,4 +1,6 @@
 import LiveOrderPanel from './LiveOrderPanel.jsx';
+import LivePricesCard from './LivePricesCard.jsx';
+import ServerPracticePanel from './ServerPracticePanel.jsx';
 import AppSignOutPanel from './AppSignOutPanel.jsx';
 import ExecutionConnectionPanel from './ExecutionConnectionPanel.jsx';
 import { useEffect, useState } from 'react';
@@ -56,6 +58,8 @@ export default function SettingsPanel({ settings, onSave }) {
         </span>
       </div>
 
+      <LivePricesCard />
+      <ServerPracticePanel tradeAmount={draft.tradeAmount} />
       <LiveOrderPanel tradeAmount={draft.tradeAmount} />
       <ExecutionConnectionPanel />
       <AppSignOutPanel />
@@ -75,7 +79,7 @@ export default function SettingsPanel({ settings, onSave }) {
           <div className="settings-note">Mentor uses the selected option price and its exchange lot size to calculate quantity. A trade is skipped when the amount cannot cover one lot.</div>
         </SettingsCard>
 
-        <SettingsCard title="Paper-trading automation" copy="These switches control practice trades. Real-money automatic buying is controlled separately above.">
+        <SettingsCard title="Paper-trading automation" copy="These switches control practice trades inside this app. Server practice and real-money automatic buying have their own switches above.">
           <Toggle checked={draft.mentorAutoOpen} onChange={value => update('mentorAutoOpen', value)} title="Mentor auto-open" copy="Open an eligible simulated setup automatically so missed screen taps do not create missing research data." />
           <Toggle checked={draft.mentorAutoClose} onChange={value => update('mentorAutoClose', value)} title="Mentor auto-close" copy="Close the 13-point simulated position automatically when the position Mentor reaches a genuine EXIT condition." />
           <Toggle checked={draft.scalpAutoOpen !== false} onChange={value => update('scalpAutoOpen', value)} title="Scalp auto-open" copy="Open a scalp simulation automatically only when the strict 5m-context / 3m-execution scalp rules qualify." />
