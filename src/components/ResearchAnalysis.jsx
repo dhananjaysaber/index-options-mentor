@@ -24,6 +24,7 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
   const activeRequestRef = useRef(0);
   historyRef.current = history;
   const cohorts = useMemo(() => buildCohortAnalysis(history), [history]);
+  const shownCohorts = cohorts.filter(row => row.trades.length);
   const expiryJournal = useMemo(() => analyseExpiryProxy(history), [history]);
   const loading = loadStage === 'five' || loadStage === 'three' || loadStage === 'replay';
 
@@ -208,37 +209,58 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
     <div className="mentor-page research-analysis-page">
       <div className="mentor-page-head research-analysis-head">
         <div>
-          <div className="eyebrow">EVIDENCE LAB · READ ONLY</div>
-          <h1>Research Strategy Analysis</h1>
-          <p>Compare what the Mentor has actually recorded, then study the same NIFTY market context without changing either live strategy.</p>
+          <div className="eyebrow">READ ONLY</div>
+          <h1>Trade Analysis</h1>
+          <p>See how your saved trades have done. Looking at this page changes nothing.</p>
         </div>
         <span>NO STRATEGY CHANGES</span>
       </div>
 
       <section className="analysis-safety-banner">
         <strong>This page observes; it does not trade.</strong>
-        <p>The 13-point Mentor, Shadow Research and Scalp rules remain untouched. Any future rule change should be tested separately only after enough evidence is collected.</p>
+        <p>The 13-point rules, Scalp rules and the two score tests stay as they are.</p>
       </section>
 
-      <AnalysisLoadStatus
+      {brokerStatus?.authenticated && <AnalysisLoadStatus
         stage={loadStage}
         months={months}
         hasEvidence={Boolean(evidence)}
         hasReplay={Boolean(replay)}
         error={error || replayError}
-      />
+      />}
 
       <section className="analysis-section">
         <div className="analysis-section-head">
           <div>
-            <span>YOUR ACTUAL JOURNAL</span>
-            <h2>Who opened each kind of research position?</h2>
+            <span>TUESDAY CHECK</span>
+            <h2>How did Tuesday trades do, compared with other days?</h2>
+          </div>
+        </div>
+        <div className="analysis-compare-grid">
+          <JournalContext title="Tuesdays" stats={expiryJournal.tuesday} />
+          <JournalContext title="Other days" stats={expiryJournal.other} />
+        </div>
+        <p className="analysis-method-note">Tuesday is usually NIFTY expiry day (holiday changes are not checked). This counts your app practice trades only. The two score tests, server practice, real-money and “not counted” trades are left out. A few trades can look very good or very bad just by chance.</p>
+      </section>
+
+      <section className="analysis-section">
+        <div className="analysis-section-head">
+          <div>
+            <span>YOUR SAVED TRADES</span>
+            <h2>Results by type of trade</h2>
           </div>
           <small>{Array.isArray(history) ? history.length : 0} completed records loaded</small>
         </div>
 
+        {shownCohorts.length ? <p className="analysis-method-note analysis-r-note">R compares the result with the amount risked. Example: if you risked ₹1,000, +1R means you made ₹1,000 and -1R means you lost ₹1,000.</p> : (
+          <div className="analysis-empty">
+            <strong>No trades in this list yet.</strong>
+            <p>The Journal shows trades from 30 Nov 2026. Older trades are in ☰ menu → Trade Archive → Analysis.</p>
+          </div>
+        )}
+
         <div className="analysis-cohort-grid">
-          {cohorts.map(row => (
+          {shownCohorts.map(row => (
             <article className="analysis-cohort-card" key={row.id}>
               <div className="analysis-cohort-title">
                 <span>{row.short}</span>
@@ -341,20 +363,6 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
             <p>5-minute context loads first so this section can appear before the heavier replay work.</p>
           </div>
         )}
-      </section>
-
-      <section className="analysis-section">
-        <div className="analysis-section-head">
-          <div>
-            <span>JOURNAL × EXPIRY CONTEXT</span>
-            <h2>What have our recorded trades done on Tuesdays?</h2>
-          </div>
-        </div>
-        <div className="analysis-compare-grid">
-          <JournalContext title="Tuesday records" stats={expiryJournal.tuesday} />
-          <JournalContext title="Other weekdays" stats={expiryJournal.other} />
-        </div>
-        <p className="analysis-method-note">Practice trades only; research and real-money trades are left out here. This becomes meaningful only after enough recorded trades exist. A few trades can look excellent or poor purely by chance.</p>
       </section>
 
       <section className="analysis-section replay-lab-section">
@@ -637,8 +645,12 @@ function JournalContext({ title, stats }) {
   return (
     <article>
       <span>{title.toUpperCase()}</span>
-      <strong>{stats.total} trades · {pct(stats.winRate)} wins</strong>
-      <p>{money(stats.pnl)} net P&amp;L · {r(stats.avgR)} average R · {money(-stats.maxDrawdown)} max drawdown</p>
+      {stats.total ? (
+        <>
+          <strong>{stats.total} {stats.total === 1 ? 'trade' : 'trades'} · {stats.wins} won ({pct(stats.winRate)})</strong>
+          <p>Total result {money(stats.pnl)} · average {r(stats.avgR)} · biggest fall from a high point {money(stats.maxDrawdown)}</p>
+        </>
+      ) : <strong>No trades yet</strong>}
     </article>
   );
 }

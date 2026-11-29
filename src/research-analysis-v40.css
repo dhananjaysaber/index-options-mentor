@@ -25,3 +25,9 @@ html[data-theme="dark"] .replay-model-card,html[data-theme="dark"] .replay-expir
 .analysis-export-strip>button:disabled{background:#cbd5e1;color:#475569;cursor:not-allowed}
 .analysis-export-strip>small{flex-basis:100%;font-size:11px;line-height:1.4;color:#0f766e;overflow-wrap:anywhere}
 @media(max-width:680px){.analysis-export-strip>button{width:100%}.analysis-period-control button{padding:6px 8px}}
+
+/* The app screens are dark in the premium theme: keep analysis text readable. */
+html[data-theme] #root .premium-design-shell .research-analysis-page :is(.analysis-stat strong,.analysis-compare-grid article strong,.analysis-cohort-foot strong,.analysis-export-strip strong){color:var(--ui-text)!important}
+html[data-theme] #root .premium-design-shell .research-analysis-page :is(.analysis-stat,.replay-head-to-head) strong.positive,html[data-theme] #root .premium-design-shell .research-analysis-page .analysis-stat.positive strong{color:var(--ui-green)!important}
+html[data-theme] #root .premium-design-shell .research-analysis-page .analysis-stat.negative strong{color:var(--ui-red)!important}
+.analysis-r-note{margin:0 0 12px}

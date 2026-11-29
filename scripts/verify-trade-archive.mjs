@@ -53,6 +53,10 @@ try{
     await tabs('Archive pages').getByRole('button',{name:'Analysis'}).click();
     await page.getByText('2 completed records loaded').waitFor();
     assert.equal(await tabs('Archive pages').locator('[aria-current="page"]').innerText(),'Analysis');
+    // Analysis numbers must be readable on the dark screen (they were once near-black).
+    const dim=await page.locator('.research-analysis-page :is(.analysis-stat,.analysis-compare-grid article,.analysis-cohort-foot) strong').evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).color.match(/\d+/g).slice(0,3).every(v=>Number(v)<90)).map(n=>n.textContent));
+    assert.deepEqual(dim,[],'No dark text in Analysis');
+    assert.match(await page.locator('.research-analysis-page .analysis-compare-grid').first().innerText(),/TUESDAYS[\s\S]*OTHER DAYS/);
     await tabs('Archive pages').getByRole('button',{name:'Archive'}).click();
     await page.getByRole('heading',{name:'Trade Archive'}).waitFor();
     await nav.getByRole('button',{name:/journal/i}).first().click();
