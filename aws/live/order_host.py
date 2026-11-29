@@ -255,7 +255,8 @@ def main():
     account=startup('ACCOUNT_CONFIGURATION',lambda:secure_json(ACCOUNT))
     secret=startup('JOURNAL_CONFIGURATION',lambda:secure_json('/etc/index-options-journal.json'))['secret']
     login=TradingLogin(account,secret,DATA,lambda:secure_json(TRADING_APP))
-    if not preflight:account=login.account()
+    # The newest sign-in, including the app's Connect trading account, also in preflight.
+    account=login.account()
     try:runtime=build(config,account,secret)
     except StartupError as error:
         if preflight or error.stage!='TRADING_ACCOUNT_READ' or not login.summary()['ready']:raise

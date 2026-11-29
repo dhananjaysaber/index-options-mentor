@@ -15,6 +15,10 @@ UNIT_DIR=Path('/etc/systemd/system')
 NGINX_DIRS=('/etc/nginx/sites-enabled','/etc/nginx/conf.d')
 HOST_CONFIG=Path('/etc/index-options-order-host.json')
 
+# A fixed description of the step in progress, so a stop can be explained
+# without printing any error text, token or reply.
+STEP=['starting']
+def step(name):STEP[0]=name
 def run(args,**kw):return subprocess.run(args,check=True,**kw)
 def no_links(path):
     if any(p.is_symlink() for p in [path,*path.parents]):raise RuntimeError('Unsafe installation path.')
@@ -60,12 +64,15 @@ def main():
                 for name in files:os.chown(Path(root)/name,0,user.pw_gid);os.chmod(Path(root)/name,0o640)
         prefix=['sudo','-u','mentor','--'] if user else []
         env={'PATH':os.environ.get('PATH','/usr/bin:/bin'),'LANG':'C.UTF-8','PYTHONDONTWRITEBYTECODE':'1'}
+        step('testing the new package')
         print('Testing owned entries, partial fills, broker stops, shared strategies, restart, exits, replay and authentication...',flush=True)
         run(prefix+[sys.executable,'-I','-m','unittest','discover','-s','tests','-p','live_*test.py','-q'],cwd=stage,env=env,timeout=180)
         run(prefix+['node','--test','tests/order-host-auth.test.mjs','tests/entry-signals.test.mjs','tests/live-feed-publisher.test.mjs'],cwd=stage,env=env,timeout=60)
         if args.verify_only:print('PASS: actual-host package; no service installed, no orders or production journal writes.');return
         sys.path.insert(0,str(stage/'aws/live'))
         from account_connect import secure_json,pinned_proof,verify_owner,request
+        from trading_login import effective_account
+        step('checking the running services, settings and order records')
         before=states();config_file=HOST_CONFIG;no_links(config_file);no_links(DATA)
         if config_file.exists() and secure_json(config_file).get('realMoneyEnabled') is not False:raise RuntimeError('An enabled order host exists. It was not changed.')
         database=DATA/'orders.sqlite3'
@@ -80,10 +87,17 @@ def main():
                         outside={r['entry_id']:r['quantity'] for r in db.execute('SELECT * FROM live_external_closes')}
                     exposed=any(not r['parent_id'] and r['filled_qty']>outside.get(r['id'],0)+sum(c['filled_qty'] for c in rows if c['parent_id']==r['id']) for r in rows)
                     if unresolved or exposed:raise RuntimeError('Existing broker intents require review; no service changes made.')
+        step('reading the saved account settings')
         account=secure_json('/etc/index-options-live-account.json');secret=secure_json('/etc/index-options-journal.json')['secret']
         owner=pinned_proof(secure_json('/var/lib/index-options-mentor/paper-owner.json'))
         if account.get('ownerProof')!=owner:raise RuntimeError('Trading account owner does not match the paper account.')
-        verify_owner(request('profile',app=account['appId'],token=account['accessToken']),owner,secret)
+        # Use today's app sign-in when it is newer than the old terminal sign-in.
+        account=effective_account(account,DATA/'trading-login.json')
+        step('checking the trading account sign-in with FYERS (tap Connect trading account in the app, then try again)')
+        profile=request('profile',app=account['appId'],token=account['accessToken'])
+        step('matching the trading account to your account')
+        verify_owner(profile,owner,secret)
+        step('copying the new version')
         release=BASE/'order-host/releases'/DIGEST[:20];no_links(release);release.mkdir(parents=True,exist_ok=True,mode=0o750)
         for p in (BASE/'order-host',BASE/'order-host/releases',release):os.chown(p,0,user.pw_gid);os.chmod(p,0o750)
         for name,value in package['files'].items():
@@ -96,6 +110,7 @@ def main():
         for p in (unit,backup_unit,timer):no_links(p)
         code=release/'aws/live/order_host.py'
         print('Preflight: checking the actual trading login, full FYERS contract stream and journal before service changes...',flush=True)
+        step('the safety check before changing the service')
         run(['sudo','-u','mentor','--',sys.executable,str(code),'preflight'],cwd=Path('/tmp'),env=env,timeout=90)
         hardening=f'''User=mentor
 Group=mentor
@@ -190,4 +205,4 @@ WantedBy=multi-user.target
 if __name__=='__main__':
     try:main()
     except Exception as error:
-        print('STOP: '+(str(error) if isinstance(error,RuntimeError) else 'Order-host installation stopped safely; no real orders sent.'),file=sys.stderr);sys.exit(1)
+        print('STOP: '+(str(error) if isinstance(error,RuntimeError) else 'Order-host installation stopped safely while '+STEP[0]+'. No real orders sent.'),file=sys.stderr);sys.exit(1)

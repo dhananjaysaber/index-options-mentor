@@ -22,7 +22,7 @@ class HostInstallerTests(unittest.TestCase):
         spec=importlib.util.spec_from_file_location('order_host_installer_test',ROOT/'public/iom-order-host.py');self.mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.mod)
         self.mod.BASE=self.base;self.mod.DATA=self.root/'data';self.mod.UNIT_DIR=self.units;self.mod.NGINX_DIRS=(str(self.nginx),);self.mod.HOST_CONFIG=self.root/'config.json';self.calls=[]
     def tearDown(self):self.temp.cleanup()
-    def install(self,fail=False,fail_preflight=False,flags=(),website_code=None,public_ok=True):
+    def install(self,fail=False,fail_preflight=False,flags=(),website_code=None,public_ok=True,request=None):
         self.asked=[]
         def status(base,path,*a):
             self.asked.append((base,path))
@@ -43,7 +43,7 @@ class HostInstallerTests(unittest.TestCase):
         with ExitStack() as stack:
             for obj,name,value in [(sys,'argv',['iom-order-host.py',*flags]),(self.mod.os,'geteuid',lambda:0),(self.mod.os,'chown',lambda *a:None),(self.mod.pwd,'getpwnam',lambda _:pwd.getpwuid(os.getuid())),(self.mod,'states',lambda:{'existing-app':'active'}),(self.mod,'active',lambda _:'inactive'),(self.mod.subprocess,'run',run),(self.mod,'status_request',status)]:
                 stack.enter_context(patch.object(obj,name,value))
-            stack.enter_context(patch('account_connect.secure_json',side_effect=secure));stack.enter_context(patch('account_connect.request',return_value={'s':'ok','data':{'fy_id':'OWNER'}}));stack.enter_context(patch('account_connect.verify_owner',return_value='OWNER'))
+            stack.enter_context(patch('account_connect.secure_json',side_effect=secure));stack.enter_context(patch('account_connect.request',side_effect=request or (lambda *a,**k:{'s':'ok','data':{'fy_id':'OWNER'}})));stack.enter_context(patch('account_connect.verify_owner',return_value='OWNER'))
             self.mod.main()
     def test_installs_disabled_and_adds_new_route_and_daily_ledger_timer_only(self):
         self.install();config=json.loads(self.mod.HOST_CONFIG.read_text());self.assertFalse(config['realMoneyEnabled'])
@@ -59,6 +59,21 @@ class HostInstallerTests(unittest.TestCase):
         self.assertEqual(self.site.read_text(),self.source);self.assertFalse(self.mod.HOST_CONFIG.exists())
         self.assertEqual(list(self.units.iterdir()),[])
         self.assertFalse(any(c[:2] in (['systemctl','enable'],['systemctl','restart']) for c in self.calls))
+    def test_uses_the_newer_app_sign_in_when_the_old_terminal_sign_in_has_expired(self):
+        self.mod.DATA.mkdir(parents=True)
+        (self.mod.DATA/'trading-login.json').write_text(json.dumps({'version':1,'appId':'TRADINGAPP-200','accessToken':'y'*40,'ownerProof':'a'*64,'verifiedAt':1e9}))
+        used=[]
+        def request(route,**kw):
+            used.append(kw.get('token'))
+            if kw.get('token')!='y'*40:raise ValueError('expired')
+            return {'s':'ok','data':{'fy_id':'OWNER'}}
+        self.install(request=request)
+        self.assertEqual(used,['y'*40]);self.assertTrue((self.units/self.mod.SERVICE).exists())
+    def test_a_failed_sign_in_check_names_the_step_and_changes_nothing(self):
+        def request(route,**kw):raise ValueError('PRIVATE-REPLY-TEXT')
+        with self.assertRaises(ValueError):self.install(request=request)
+        self.assertIn('Connect trading account',self.mod.STEP[0]);self.assertNotIn('PRIVATE',self.mod.STEP[0])
+        self.assertEqual(self.site.read_text(),self.source);self.assertEqual(list(self.units.iterdir()),[])
     def test_signed_check_goes_to_the_single_main_address(self):
         self.assertEqual(self.mod.NETLIFY,'https://optionsmentor.netlify.app')
     def test_private_website_is_accepted_only_with_the_flag_and_checks_the_public_server_address(self):
