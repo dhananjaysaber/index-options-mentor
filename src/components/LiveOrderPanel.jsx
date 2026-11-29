@@ -152,7 +152,7 @@ export default function LiveOrderPanel({ tradeAmount }) {
 
     <div className="live-setup-step">
       <div className="live-setup-step-heading"><span>2</span><div><h3>Buy with one tap</h3><p>One tap sends a real-money order. It will not pay more than the price shown. Safety checks can still refuse it.</p></div></div>
-      <div className="live-setup-budget"><span>Amount per trade</span><strong>{money(tradeAmount)}</strong><small>Uses the amount entered below. Brokerage and other charges are extra.</small></div>
+      <div className="live-setup-budget"><span>Amount per trade</span><strong>{money(tradeAmount)}</strong><small>Uses the amount under Trade amount. Brokerage and other charges are extra.</small></div>
       <div className="live-setup-buy-list">
         {STRATEGIES.map(([strategy, name]) => {
           const current = preview && preview.amount === amount && now - preview.askedAt <= FRESH_MS ? preview.trades[strategy] : null;
@@ -183,7 +183,7 @@ export default function LiveOrderPanel({ tradeAmount }) {
 
     {status?.positions?.length > 0 && <div className="live-setup-step"><h3>Trades and plans on your server</h3>{status.positions.map(position => <div className="live-setup-position" key={position.id}><div><strong>{position.strategy === 'CORE' ? '13-point' : 'Scalp'} · {position.symbol}</strong><p>{status.partSales?.some(sale => sale.id === position.id && !sale.managing) ? 'Locked after a part sale. Your server is not managing this trade. Check FYERS.' : position.state === 'PREPARED' ? 'Plan only — no purchase confirmed.' : position.state === 'MANAGING' ? 'Position is being managed by your server.' : position.state === 'SUBMIT_REQUESTED' ? 'Order waiting — not confirmed as bought.' : 'Check the latest order status in FYERS.'}</p></div>{position.state !== 'PREPARED' && <button className="live-setup-button live-setup-exit" type="button" disabled={busy || !exitsAllowed || status.partSales?.some(sale => sale.id === position.id && !sale.managing)} onClick={() => run(async () => { await api('exit', { entryId: position.id }); await refresh(); })}>Exit this real position</button>}</div>)}</div>}
 
-    {status && <details className="live-setup-details"><summary>Automatic real-money entries</summary><p>These switches control real trades. The paper-trading switches below are separate.</p>{!enabled && <p>Unavailable while real-money buying is switched off.</p>}
+    {status && <details className="live-setup-details"><summary>Automatic real-money entries</summary><p>These switches control real trades. The paper-trading switches under More settings are separate.</p>{!enabled && <p>Unavailable while real-money buying is switched off.</p>}
       <AutoToggle title="13-point automatic buying" checked={Boolean(status.settings?.mentorAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: { mentorAutoOpen: checked } }); await refresh(); })} />
       <AutoToggle title="Scalp automatic buying" checked={Boolean(status.settings?.scalpAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: { scalpAutoOpen: checked } }); await refresh(); })} />
       {enabled && <button className="live-setup-button live-setup-exit" type="button" disabled={busy} onClick={() => run(async () => { await api('stop', {}); await refresh(); })}>Pause new real entries</button>}

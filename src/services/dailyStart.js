@@ -15,21 +15,21 @@ export function dailySteps({ fyers, orders, ordersProblem = '', practice, now })
   const first = !fyers ? step('fyers', 'Connect FYERS', 'waiting', 'The app cannot check this right now.')
     : appConnected ? step('fyers', 'Connect FYERS', 'done', 'FYERS accepted your app sign-in just now.')
     : fyers.authenticated ? step('fyers', 'Connect FYERS', 'waiting', 'You may be signed in, but FYERS could not confirm it just now. Wait a minute.', 'fyers')
-    : step('fyers', 'Connect FYERS', 'todo', 'Tap the button and sign in.', 'fyers');
+    : step('fyers', 'Connect FYERS', 'todo', 'Sign in to FYERS.', 'fyers');
 
   const blocked = !orders ? (fyers && !fyers.authenticated ? 'Do step 1 first.' : ordersProblem || 'Waiting for your server.') : '';
   const login = orders?.tradingLogin;
   const second = !orders || !login ? step('trading', 'Connect trading account', 'waiting', blocked || 'Your server did not report this sign-in.')
     : login.ready === false ? step('trading', 'Connect trading account', 'waiting', 'The one-time server setup for this button has not been done.')
     : login.signedInToday === true && !orders.waitingForTradingLogin ? step('trading', 'Connect trading account', 'done', 'Signed in today.')
-    : step('trading', 'Connect trading account', 'todo', 'Tap the button and sign in.', 'trading');
+    : step('trading', 'Connect trading account', 'todo', 'Sign in to FYERS.', 'trading');
 
   let third;
   if (!orders || typeof orders.livePrices?.receiving !== 'boolean') third = step('prices', 'Connect live prices', 'waiting', blocked || (orders?.waitingForTradingLogin ? 'Do step 2 first, so your server can report this.' : 'Your server did not report live prices.'));
   else {
     const view = priceView({ kind: orders.livePrices.receiving ? 'on' : 'off' }, now);
     third = view.tone === 'green' ? step('prices', 'Connect live prices', 'done', 'Prices are arriving.')
-      : view.tone === 'red' ? step('prices', 'Connect live prices', 'todo', 'Tap the button, sign in, come back and wait about 2 minutes. Do not tap again while waiting. On a market holiday, no prices is normal.', 'prices')
+      : view.tone === 'red' ? step('prices', 'Connect live prices', 'todo', 'Sign in, come back here and wait about 2 minutes. On a market holiday, no prices is normal.', 'prices')
       : step('prices', 'Connect live prices', 'waiting', 'The market is closed. You can sign in, but this turns green only when prices arrive.', 'prices');
   }
 
@@ -37,16 +37,16 @@ export function dailySteps({ fyers, orders, ordersProblem = '', practice, now })
   const auto = practice?.settings;
   let fourth;
   if (!orders || orders.waitingForTradingLogin || typeof orders.realMoneyEnabled !== 'boolean') fourth = step('check', title, 'waiting', blocked || 'Finish step 2 so the server can report these switches.');
-  else if (orders.realMoneyEnabled) fourth = step('check', title, 'todo', 'Real buying is ON. Real orders can be sent. Do not start a practice test until you have checked this.');
+  else if (orders.realMoneyEnabled) fourth = step('check', title, 'todo', 'Real buying is ON. Real orders can be sent. Do not start a practice test until you have checked this.', 'real');
   else if (!auto || typeof auto.mentorAutoOpen !== 'boolean' || typeof auto.scalpAutoOpen !== 'boolean') fourth = step('check', title, 'waiting', 'Real buying is OFF. Server practice auto-buy could not be checked.');
   else {
     const on = [auto.mentorAutoOpen && '13-point', auto.scalpAutoOpen && 'Scalp'].filter(Boolean);
-    fourth = on.length ? step('check', title, 'todo', `Real buying is OFF. Server practice auto-buy is ON for ${on.join(' and ')}. For your first test, turn it off in the Server practice box.`)
+    fourth = on.length ? step('check', title, 'todo', `Real buying is OFF. Server practice auto-buy is ON for ${on.join(' and ')}. For your first test, turn it off.`, 'practice-off')
       : step('check', title, 'done', 'Real buying is OFF. Both server practice auto-buy switches are off.');
   }
   // A held real trade or a server warning must not hide behind a finished list.
   if (orders?.attentionRequired || orders?.mayHoldTrade || orders?.exitsAllowed && orders?.positions?.some(row => row.state !== 'PREPARED')) {
-    fourth = step('check', title, 'todo', 'Your server reports a real trade or a warning. Check the real-money box and your FYERS positions and orders now.');
+    fourth = step('check', title, 'todo', 'Your server reports a real trade or a warning. Check Real money here and your FYERS positions and orders now.', 'real');
   }
 
   const steps = [first, second, third, fourth];

@@ -36,7 +36,7 @@ try{
   await fakeSignedIn(page);
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
-  await page.getByRole('button',{name:/Advanced connection and full settings/}).click();
+  await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
   const card=page.getByRole('region',{name:'Real-money trading setup'});
   await card.waitFor({state:'visible'});
   await card.getByText('Buying is OFF',{exact:true}).waitFor();
@@ -46,7 +46,7 @@ try{
   const firstReads=actions.length;
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Scalp/}).first().click();
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
-  await page.getByRole('button',{name:/Advanced connection and full settings/}).click();
+  await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
   await card.getByText('Buying is OFF',{exact:true}).waitFor();
   assert.ok(actions.length>firstReads,'Returning to Settings checks again without a click');
   const beforeFocus=actions.length;
@@ -160,7 +160,7 @@ try{
   await page.setViewportSize({width:1440,height:1000});
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
-  await page.getByRole('button',{name:/Advanced connection and full settings/}).click();
+  await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
   buyingOn=false;
   await paper.locator('summary').click();
   await paper.getByRole('button',{name:'Run practice check'}).click();

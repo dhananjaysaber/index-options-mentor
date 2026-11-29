@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './TradingSetup.css';
 import { dailySteps } from '../services/dailyStart.js';
 import { getFyersLoginUrl } from '../services/apiBridge.js';
@@ -6,19 +6,32 @@ import { practiceCall, serverCall, startPriceLogin } from '../services/serverPra
 import { startTradingLogin } from '../services/tradingLogin.js';
 
 const fetcher = (url, init) => fetch(url, init);
+const PRICE_WAIT_MS = 120000;
+const TAP = {
+  fyers: 'Tap to connect', trading: 'Tap to connect', prices: 'Tap to connect',
+  'practice-off': 'Tap to turn practice auto-buy off', real: 'Tap to open Real money', check: 'Tap to check again'
+};
+
+function openSection(id) {
+  const section = document.getElementById(id);
+  if (!section) return;
+  section.open = true;
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 export default function DailyChecklist() {
   const [read, setRead] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [priceTab, setPriceTab] = useState(null);
+  const lookNow = useRef(() => Promise.resolve());
 
-  // Reading only: it never changes a switch and never buys or sells.
+  // Looking only reads. Nothing changes unless a step is tapped.
   useEffect(() => {
-    let live = true, timer, asking = false;
-    async function look() {
-      window.clearTimeout(timer);
-      if (!asking && document.visibilityState === 'visible') {
-        asking = true;
+    let live = true, timer, running = null, again = false;
+    async function readAll() {
+      do {
+        again = false;
         let fyers = null, orders = null, practice = null, ordersProblem = '';
         try {
           const response = await fetch('/api/fyers/status', { cache: 'no-store' });
@@ -27,36 +40,89 @@ export default function DailyChecklist() {
         } catch {}
         try { orders = await serverCall(fetcher, 'status'); } catch (failure) { ordersProblem = failure.message; }
         if (orders) { try { practice = (await practiceCall(fetcher, 'practice-status', {})).practiceStatus; } catch {} }
-        if (live) setRead({ fyers, orders, practice, ordersProblem });
-        asking = false;
-      }
-      if (live) timer = window.setTimeout(look, 20000);
+        if (live) setRead({ fyers, orders, practice, ordersProblem, at: Date.now() });
+      } while (again && live);
     }
+    function look() {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== 'visible') { timer = window.setTimeout(look, 20000); return Promise.resolve(); }
+      // A look asked for during a read runs once more, so it cannot show older news.
+      if (running) { again = true; return running; }
+      running = readAll().finally(() => { running = null; if (live) timer = window.setTimeout(look, 20000); });
+      return running;
+    }
+    // Coming back with the Back button must not leave a button stuck.
+    function shown(event) { if (event.persisted) { setBusy(''); void look(); } }
+    lookNow.current = look;
     void look();
     document.addEventListener('visibilitychange', look);
-    return () => { live = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', look); };
+    window.addEventListener('pageshow', shown);
+    return () => { live = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', look); window.removeEventListener('pageshow', shown); };
   }, []);
 
-  async function open(kind, start) {
+  async function run(kind, work) {
+    if (busy) return;
     setBusy(kind); setError('');
-    try { window.location.assign(await start(fetcher)); }
+    try { await work(); setBusy(''); }
     catch (failure) { setError(failure.message); setBusy(''); }
   }
 
+  const tradingLogin = () => run('trading', async () => { window.location.assign(await startTradingLogin(fetcher)); });
+
+  // FYERS opens in a new tab so the app stays here. The tab must be opened at
+  // the moment of the tap, or the phone's browser may block it.
+  const priceLogin = () => {
+    if (busy) return;
+    const tab = window.open('', '_blank');
+    if (tab) { tab.opener = null; try { tab.document.body.textContent = 'Opening FYERS…'; } catch {} }
+    void run('prices', async () => {
+      let url;
+      try { url = await startPriceLogin(fetcher); }
+      catch (failure) { tab?.close(); throw failure; }
+      if (tab && !tab.closed) { tab.location.replace(url); setPriceTab({ at: Date.now() }); }
+      else setPriceTab({ at: Date.now(), url });
+    });
+  };
+
+  const practiceOff = () => run('practice-off', async () => {
+    try { await practiceCall(fetcher, 'practice-settings', { settings: { mentorAutoOpen: false, scalpAutoOpen: false } }); }
+    catch (failure) { throw new Error(`The change was not confirmed. ${failure.message}`); }
+    finally { await lookNow.current(); }
+  });
+
+  const checkAgain = id => run(`check-${id}`, () => lookNow.current());
+
   const view = read ? dailySteps({ ...read, now: Date.now() }) : null;
+  const waitingForPrices = priceTab && Date.now() - priceTab.at < PRICE_WAIT_MS;
   return <section className="settings-card live-setup-card daily-card" aria-label="Daily start checklist">
     <header className="live-setup-header">
       <div><span className="live-setup-eyebrow">EACH TRADING DAY</span><h2>Daily start</h2></div>
     </header>
     <p className="daily-summary" role="status">{view ? view.summary : 'Checking your four steps…'}</p>
-    {view && <ol className="daily-steps">{view.steps.map((row, index) => <li className={`daily-step is-${row.state}`} key={row.id}>
-      <div className="daily-step-top"><strong>{index + 1}. {row.title}</strong><span className="daily-state">{row.label}</span></div>
-      <p>{row.note}</p>
-      {row.action === 'fyers' && <a className="live-setup-button daily-action" href={getFyersLoginUrl()}>Connect FYERS</a>}
-      {row.action === 'trading' && <button className="live-setup-button daily-action" type="button" disabled={Boolean(busy)} onClick={() => open('trading', startTradingLogin)}>{busy === 'trading' ? 'Opening FYERS…' : 'Connect trading account'}</button>}
-      {row.action === 'prices' && <button className="live-setup-button daily-action" type="button" disabled={Boolean(busy)} onClick={() => open('prices', startPriceLogin)}>{busy === 'prices' ? 'Opening FYERS…' : 'Connect live prices'}</button>}
-    </li>)}</ol>}
+    {view && <ol className="daily-steps">{view.steps.map((row, index) => {
+      let action = row.state === 'done' ? null : row.action;
+      // One price sign-in at a time.
+      if (action === 'prices' && waitingForPrices) action = null;
+      const working = busy && (busy === action || busy === `check-${row.id}`);
+      const body = <>
+        <span className="daily-step-top"><strong>{index + 1}. {row.title}</strong><span className="daily-state">{row.label}</span></span>
+        <span className="daily-note">{row.note}</span>
+        <span className="daily-tap-line">{working ? (action ? 'Please wait…' : 'Checking…') : `${TAP[action || 'check']} ›`}</span>
+      </>;
+      const tap = { fyers: null, trading: tradingLogin, prices: priceLogin, 'practice-off': practiceOff, real: () => openSection('settings-real') }[action];
+      return <li key={row.id}>
+        {action === 'fyers'
+          ? <a className={`daily-step is-${row.state}`} href={getFyersLoginUrl()}>{body}</a>
+          : <button className={`daily-step is-${row.state}`} type="button" disabled={Boolean(busy)} onClick={tap || (() => checkAgain(row.id))}>{body}</button>}
+        {row.id === 'prices' && row.state !== 'done' && priceTab && <div className="daily-help">
+          {priceTab.url
+            ? <><p>Your phone did not open a new tab.</p><a href={priceTab.url} target="_blank" rel="noopener noreferrer" onClick={() => setPriceTab({ at: Date.now() })}>Open FYERS sign-in ›</a></>
+            : <p>FYERS opened in a new tab. After signing in, close that tab or switch back here. A plain “API setup” page does not show success or failure. This step turns green only when prices arrive.</p>}
+        </div>}
+      </li>;
+    })}</ol>}
     {error && <p className="live-setup-error" role="alert">{error}</p>}
-    <p>This list only checks. It does not place trades or change any switch. It does not know market holidays.</p>
+    <p>Checking never places a trade. Only the step that says so changes a switch. Market holidays are not known.</p>
+    {read && <p className="daily-checked">Last checked {new Date(read.at).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>}
   </section>;
 }

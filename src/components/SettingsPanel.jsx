@@ -1,5 +1,4 @@
 import LiveOrderPanel from './LiveOrderPanel.jsx';
-import LivePricesCard from './LivePricesCard.jsx';
 import ServerPracticePanel from './ServerPracticePanel.jsx';
 import AppSignOutPanel from './AppSignOutPanel.jsx';
 import ExecutionConnectionPanel from './ExecutionConnectionPanel.jsx';
@@ -47,24 +46,8 @@ export default function SettingsPanel({ settings, onSave }) {
 
   return (
     <section className="settings-page panel">
-      <div className="settings-hero">
-        <div>
-          <div className="eyebrow">MENTOR CONTROL</div>
-          <h1>Settings</h1>
-          <p>Set your trade amount, check the real-money connection and manage your paper-trading settings.</p>
-        </div>
-        <span className={`settings-save-state ${saving ? 'saving' : saved ? 'success' : ''}`} aria-live="polite">
-          {saving ? 'Saving settings…' : saved ? 'Settings saved successfully' : dirty ? 'Changes not saved' : 'Settings ready'}
-        </span>
-      </div>
-
-      <LivePricesCard />
-      <ServerPracticePanel tradeAmount={draft.tradeAmount} />
-      <LiveOrderPanel tradeAmount={draft.tradeAmount} />
-      <ExecutionConnectionPanel />
-      <AppSignOutPanel />
-
-      <div className="settings-grid">
+      <Fold id="settings-amount" title="Trade amount" copy="How much to use for each trade">
+        <div className="settings-grid">
         <SettingsCard title="Trade amount and account settings" copy="Enter your amount per trade. Mentor calculates whole lots using the selected option price.">
           <Field label="Capital" hint="Your working capital for risk calculations.">
             <input type="number" min="10000" step="5000" value={draft.capital} onChange={e => update('capital', e.target.value)} />
@@ -78,8 +61,25 @@ export default function SettingsPanel({ settings, onSave }) {
           {sizingError && <p role="alert">{sizingError}</p>}
           <div className="settings-note">Mentor uses the selected option price and its exchange lot size to calculate quantity. A trade is skipped when the amount cannot cover one lot.</div>
         </SettingsCard>
-
-        <SettingsCard title="Paper-trading automation" copy="These switches control practice trades inside this app. Server practice and real-money automatic buying have their own switches above.">
+        </div>
+      <div className="settings-actions">
+        <button type="button" className={`settings-save-btn ${saving ? 'is-saving' : saved ? 'is-saved' : ''}`} onClick={save} disabled={saving}>
+          {saving && <span className="settings-save-spinner" aria-hidden="true" />}
+          <span>{saving ? 'Saving…' : saved ? 'Saved' : 'Save settings'}</span>
+        </button>
+        <span className={saved ? 'settings-success-copy' : ''}>{saved ? 'Settings saved successfully and are now active on this device.' : 'Saved locally and used immediately by the Mentor on this device.'}</span>
+      </div>
+      </Fold>
+      <Fold id="settings-practice" title="Practice" copy="Pretend money. No order goes to FYERS">
+        <ServerPracticePanel tradeAmount={draft.tradeAmount} />
+      </Fold>
+      <Fold id="settings-real" title="Real money" copy="Real orders, trades and connection checks">
+        <LiveOrderPanel tradeAmount={draft.tradeAmount} />
+        <ExecutionConnectionPanel />
+      </Fold>
+      <Fold id="settings-more" title="More settings" copy="App paper switches, rules and sign out">
+        <div className="settings-grid">
+        <SettingsCard title="Paper-trading automation" copy="These switches control practice trades inside this app. Server practice and real-money automatic buying have their own switches in their own sections.">
           <Toggle checked={draft.mentorAutoOpen} onChange={value => update('mentorAutoOpen', value)} title="Mentor auto-open" copy="Open an eligible simulated setup automatically so missed screen taps do not create missing research data." />
           <Toggle checked={draft.mentorAutoClose} onChange={value => update('mentorAutoClose', value)} title="Mentor auto-close" copy="Close the 13-point simulated position automatically when the position Mentor reaches a genuine EXIT condition." />
           <Toggle checked={draft.scalpAutoOpen !== false} onChange={value => update('scalpAutoOpen', value)} title="Scalp auto-open" copy="Open a scalp simulation automatically only when the strict 5m-context / 3m-execution scalp rules qualify." />
@@ -90,7 +90,7 @@ export default function SettingsPanel({ settings, onSave }) {
 
         <SettingsCard title="Copy trade details (manual trading)" copy="Optional: copy Mentor’s plan as text. This does not fill in a FYERS order form or send an order.">
           <Toggle checked={draft.liveHandoffEnabled !== false} onChange={value => update('liveHandoffEnabled', value)} title="Show live handoff" copy="Show the current symbol, quantity, reference price, NIFTY stop and target. Copy saves these details to your clipboard; Open FYERS opens its website." />
-          <div className="settings-note">When using this manual handoff, you place and manage the order in FYERS. The real-money Buy buttons above are separate and send a real order with one tap.</div>
+          <div className="settings-note">When using this manual handoff, you place and manage the order in FYERS. The buttons under Real money are separate and send a real order with one tap.</div>
         </SettingsCard>
 
         <SettingsCard title="Rules Mentor always checks" copy="Switching on automation does not bypass these trading rules.">
@@ -105,8 +105,7 @@ export default function SettingsPanel({ settings, onSave }) {
             <span>Confluence at least 80 for research positions</span>
           </div>
         </SettingsCard>
-      </div>
-
+        </div>
       <div className="settings-actions">
         <button type="button" className={`settings-save-btn ${saving ? 'is-saving' : saved ? 'is-saved' : ''}`} onClick={save} disabled={saving}>
           {saving && <span className="settings-save-spinner" aria-hidden="true" />}
@@ -114,8 +113,18 @@ export default function SettingsPanel({ settings, onSave }) {
         </button>
         <span className={saved ? 'settings-success-copy' : ''}>{saved ? 'Settings saved successfully and are now active on this device.' : 'Saved locally and used immediately by the Mentor on this device.'}</span>
       </div>
+        <AppSignOutPanel />
+      </Fold>
     </section>
   );
+}
+
+// Closed sections stay loaded, so their checks keep running.
+function Fold({ id, title, copy, children }) {
+  return <details className="settings-fold" id={id}>
+    <summary><strong>{title}</strong><small>{copy}</small></summary>
+    <div className="settings-fold-body">{children}</div>
+  </details>;
 }
 
 function SettingsCard({ title, copy, children }) {

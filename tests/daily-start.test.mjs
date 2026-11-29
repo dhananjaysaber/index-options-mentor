@@ -37,8 +37,18 @@ test('the final check flags real buying, practice auto-buy and server warnings',
     { orders: orders({ exitsAllowed: true, positions: [{ state: 'MANAGING' }] }) }]) assert.equal(states(input)[3], 'todo');
 });
 
-test('the checklist only reads: it can change no switch and place no trade', () => {
+test('each unfinished step offers the matching tap', () => {
+  const action = (input, index) => dailySteps({ fyers, orders: orders(), practice: practice(), now: MARKET, ...input }).steps[index].action;
+  assert.equal(action({ practice: practice({ mentorAutoOpen: true }) }, 3), 'practice-off');
+  assert.equal(action({ orders: orders({ realMoneyEnabled: true }), practice: practice({ mentorAutoOpen: true }) }, 3), 'real');
+  assert.equal(action({ orders: orders({ attentionRequired: 'X' }) }, 3), 'real');
+  assert.equal(action({ fyers: { authenticated: false } }, 0), 'fyers');
+});
+
+test('the only change the checklist can make is turning practice auto-buy off', () => {
   const text = readFileSync(new URL('../src/components/DailyChecklist.jsx', import.meta.url), 'utf8');
-  assert.deepEqual([...text.matchAll(/(?:serverCall|practiceCall)\(fetcher, '([a-z-]+)'/g)].map(match => match[1]).sort(), ['practice-status', 'status']);
+  assert.deepEqual([...text.matchAll(/(?:serverCall|practiceCall)\(fetcher, '([a-z-]+)'/g)].map(match => match[1]).sort(), ['practice-settings', 'practice-status', 'status']);
+  assert.match(text, /'practice-settings', \{ settings: \{ mentorAutoOpen: false, scalpAutoOpen: false \} \}/);
+  assert.doesNotMatch(text, /AutoOpen: true/);
   assert.doesNotMatch(text, /\/api\/orders\/|createOneTapBuy|createPracticeBuy|type="checkbox"/);
 });

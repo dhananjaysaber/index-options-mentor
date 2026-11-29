@@ -83,7 +83,7 @@ export default function ServerPracticePanel({ tradeAmount }) {
     {status?.attentionRequired && <p className="live-setup-error" role="alert">A practice trade needs attention. This can happen when fresh prices stop. This is practice only.</p>}
 
     {status && <>
-      <div className="live-setup-budget"><span>Amount per practice trade</span><strong>{money(tradeAmount)}</strong><small>Uses the amount entered below. Practice assumes you have enough money for it.</small></div>
+      <div className="live-setup-budget"><span>Amount per practice trade</span><strong>{money(tradeAmount)}</strong><small>Uses the amount under Trade amount. Practice assumes you have enough money for it.</small></div>
       <div className="live-setup-buy-list">
         {STRATEGIES.map(([strategy, name]) => {
           const current = preview && preview.amount === amount && now - preview.askedAt <= FRESH_MS ? preview.trades[strategy] : null;
@@ -129,7 +129,7 @@ export default function ServerPracticePanel({ tradeAmount }) {
       </details>
     </>}
     {error && <p className="live-setup-error" role="alert">{error}</p>}
-    <p>Closed trades appear in the Journal as “Server practice”. Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s other practice switches, further down, are separate.</p>
+    <p>Closed trades appear in the Journal as “Server practice”. Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s own paper switches, under More settings, are separate.</p>
   </section>;
 }
 

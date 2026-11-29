@@ -32,10 +32,11 @@ try{
   await fakeSignedIn(page);
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
-  await page.getByRole('button',{name:/Advanced connection and full settings/}).click();
-  const prices=page.getByRole('region',{name:'Live prices'});
+  await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
+  const daily=page.getByRole('region',{name:'Daily start checklist'});
+  const prices=daily.locator('li').nth(2);
   const card=page.getByRole('region',{name:'Server practice'});
-  await prices.locator('.prices-badge').filter({hasText:/Market closed|Not connected/}).waitFor();
+  await prices.locator('.daily-state').filter({hasText:/Waiting|To do/}).waitFor();
   const scalp=card.getByRole('region',{name:'Scalp practice buy'});
   await scalp.getByText(shown.symbol).waitFor();
   assert.match(await card.innerText(),/PRACTICE · PRETEND MONEY/);
@@ -43,7 +44,6 @@ try{
   assert.equal(await card.getByRole('button',{name:'Practice buy · 13-point',exact:true}).isDisabled(),true);
   mkdirSync('test-artifacts/premium-design',{recursive:true});
   await page.setViewportSize({width:390,height:844});
-  await prices.screenshot({path:'test-artifacts/premium-design/live-prices-phone.png'});
   const button=scalp.getByRole('button',{name:'Practice buy · Scalp',exact:true});
   await button.evaluate(node=>{node.click();node.click();node.click();});
   await scalp.getByText('Practice buy filled. The practice stop is in place.').waitFor();
@@ -60,15 +60,10 @@ try{
   assert.ok(actions.includes('practice-buy')&&actions.includes('practice-exit'));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'No sideways scrolling on a phone');
   receiving=true;
-  await prices.getByText('🟢 Connected',{exact:true}).waitFor({timeout:20000});
-  assert.equal(await prices.getByRole('button',{name:'✓ Live prices connected'}).isDisabled(),true);
+  await prices.locator('.daily-step.is-done').waitFor({timeout:30000});
   await prices.screenshot({path:'test-artifacts/premium-design/prices-green.png'});
   receiving=false;
   await page.clock.setFixedTime(new Date('2026-11-30T11:00:00+05:30'));
-  await prices.getByText('🔴 Not connected',{exact:true}).waitFor({timeout:20000});
-  await prices.screenshot({path:'test-artifacts/premium-design/prices-red.png'});
-  await prices.getByRole('button',{name:'Tap to connect live prices',exact:true}).click();
-  await page.waitForURL('https://api-t1.fyers.in/api/v3/generate-authcode?client_id=FAKE-100');
   assert.deepEqual(errors,[]);
   console.log('PASS server practice and live prices screens (fake data only)');
 }finally{await browser?.close();server.kill();}

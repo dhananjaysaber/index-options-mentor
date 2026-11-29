@@ -115,9 +115,9 @@ test('v63 Scalp uses a 4-column seven-check grid, one Mentor-selected BUY, SELL,
   assert.match(view, /onClick=\{manual\}/);
   assert.doesNotMatch(view, /Buy CE<\/button>|Buy PE<\/button>/);
   assert.doesNotMatch(view, /<RefSwitch/);
-  assert.match(view, /sw\('Scalp auto open','scalpAutoOpen'/);
-  assert.match(view, /sw\('Scalp auto close','scalpAutoClose'/);
-  assert.match(view, /sw\('13-point auto open','mentorAutoOpen'/);
+  const panel=read('src/components/SettingsPanel.jsx');
+  for(const name of ['mentorAutoOpen','mentorAutoClose','scalpAutoOpen','scalpAutoClose','controlledResearch','experimentalResearch','liveHandoffEnabled'])
+    assert.match(panel, new RegExp(`update\\('${name}'`));
   assert.match(app, /<FyersScalpTrade snapshot=\{snapshot\}/);
   assert.match(main, /import '\.\/fyers-reference-v63\.css';/);
 });

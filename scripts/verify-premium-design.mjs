@@ -63,16 +63,12 @@ try {
     for(const [view,label] of [['Trade','core'],['Scalp','scalp'],['Positions','positions'],['Journal','journal'],['Settings','settings']]){
       await go(view==='Trade'&&!mobile?'13-Point':view);
       if(label==='settings'){
-        const settingRows=page.locator('.fyers-ref-settings .fyers-ref-settings-row');
-        const firstRow=settingRows.first();
-        const style=await firstRow.evaluate(el=>({
-          height:el.getBoundingClientRect().height,
-          fontSize:parseFloat(getComputedStyle(el).fontSize)
-        }));
-        assert.ok(style.height>=44 && style.fontSize>=13,'Settings rows have larger font and tap height');
-        assert.equal(await page.locator('.fyers-ref-settings-group input[type="checkbox"]').count(),7,
-          'Paper automation, research tier and display toggles remain in Settings');
-        await page.getByRole('button',{name:/Advanced connection and full settings/}).click();
+        await page.locator('.daily-step').first().waitFor();
+        assert.equal(await page.locator('.settings-fold').count(),4,'Four simple sections below the daily start');
+        assert.equal(await page.locator('.settings-fold[open]').count(),0,'Sections start closed');
+        const heights=await page.locator('.daily-step, .settings-fold > summary').evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().height));
+        assert.ok(heights.every(height=>height>=44),'Settings has comfortable tap targets');
+        await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
         await page.getByText('Buying is OFF',{exact:true}).waitFor();
       }
       await page.screenshot({path:`test-artifacts/premium-design/${width}-${label}.png`,fullPage:true});
