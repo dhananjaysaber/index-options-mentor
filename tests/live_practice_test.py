@@ -341,6 +341,12 @@ class PriceSignInTests(unittest.TestCase):
         self.assertEqual(link_in(200, None, json.dumps({'loginUrl': GOOD}).encode()), GOOD)
         self.assertEqual(link_in(200, None, (GOOD + '\n').encode()), GOOD)
 
+    def test_accepts_the_format_made_by_the_fyers_library(self):
+        # fyers-api-v3 builds the link with the return address not percent-encoded.
+        link = ('https://api-t1.fyers.in/api/v3/generate-authcode?client_id=FAKEAPP-100'
+                '&redirect_uri=https://api.optionsmentor.in/api/fyers/callback&response_type=code&state=' + 'a1' * 32)
+        self.assertEqual(link_in(200, None, link.encode()), link)
+
     def test_refuses_anything_else(self):
         for bad in (GOOD.replace('api-t1.fyers.in', 'evil.example'), GOOD.replace('https://', 'http://'),
                     GOOD.replace('api.optionsmentor.in', 'evil.example'), GOOD + '&secret=x', GOOD.replace('&state=abc123', ''),
