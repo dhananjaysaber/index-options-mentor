@@ -18,7 +18,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{
     localStorage.setItem('index-options-mentor-settings-v2',JSON.stringify({mentorAutoOpen:false,scalpAutoOpen:false,mentorAutoClose:false,scalpAutoClose:false}));
-    localStorage.setItem('index-options-mentor-history-v05',JSON.stringify([{id:'isolated-design-history',symbol:'NSE:NIFTY26D0126000CE',side:'CE',entry:230,exit:240,quantity:130,lots:2,pnl:228614.75,rAchieved:.5,strategyFamily:'CORE',strategyTier:'FULL',initiatedBy:'USER',openedAt:'2026-11-25T04:00:00Z',closedAt:'2026-11-25T04:05:00Z'}]));
+    localStorage.setItem('index-options-mentor-history-v05',JSON.stringify([{id:'isolated-design-history',symbol:'NSE:NIFTY26D0126000CE',side:'CE',entry:230,exit:240,quantity:130,lots:2,pnl:228614.75,rAchieved:.5,strategyFamily:'CORE',strategyTier:'FULL',initiatedBy:'USER',openedAt:'2026-12-01T04:00:00Z',closedAt:'2026-12-01T04:05:00Z'}]));
   });
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;

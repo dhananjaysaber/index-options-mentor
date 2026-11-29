@@ -1,6 +1,7 @@
 // Browser smoke: SELL from each strategy must close only that position,
 // keep rendering all four mobile tabs, and write one journal record per ID.
 // Usage after npm run build: node scripts/verify-sell-no-black.mjs
+import { openTodaysRecords } from './lib/open-records.mjs';
 import { fakeSignedIn } from './lib/fake-signed-in.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -65,6 +66,7 @@ try {
   const positionText = await page.locator('.fyers-ref-positions').innerText();
   assert.match(positionText, /No simulated positions|No simulated position/i);
   await page.locator('.premium-mobile-bottom-nav button').nth(3).click();
+  await openTodaysRecords(page);
   const historyText = await page.locator('.history-panel').innerText();
   assert.match(historyText, /NIFTY26NOV25450CE/);
   assert.match(historyText, /NIFTY26NOV25600CE/);
@@ -76,6 +78,7 @@ try {
   assert.equal(records.filter(row => row.id === 'sell-smoke-scalp').length,1);
   await page.reload();
   await page.locator('.premium-mobile-bottom-nav button').nth(3).click();
+  await openTodaysRecords(page);
   assert.match(await page.locator('.history-panel').innerText(),/NIFTY26NOV25600CE/);
   await page.locator('.premium-mobile-bottom-nav button').nth(2).click();
   assert.match(await page.locator('.fyers-ref-positions').innerText(),/No simulated positions|No simulated position/i);
@@ -84,7 +87,7 @@ try {
   const auto=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   auto.on('pageerror',error=>exceptions.push(error.message));
   await auto.addInitScript(()=>{
-    const RealDate=Date;const fixed=RealDate.parse('2026-11-25T05:30:00Z');
+    const RealDate=Date;const fixed=RealDate.parse('2026-12-01T05:30:00Z');
     window.Date=class extends RealDate{constructor(...args){super(...(args.length?args:[fixed]));}static now(){return fixed;}};
     if(!sessionStorage.getItem('quota-seeded')){
       localStorage.setItem('index-options-mentor-scalp-position-v41',JSON.stringify({id:'quota-auto',mode:'SIMULATION',strategyFamily:'SCALP',side:'CE',symbol:'NSE:NIFTY26NOV25400CE',lots:10,quantity:650,entry:170,currentPrice:174,underlyingEntry:25550,underlyingCurrent:25560,underlyingStop:25475,underlyingTarget:25625,rr:1,bestR:.5,worstR:0,currentR:.1,peakUnrealizedPnl:8000,currentUnrealizedPnl:2600,optionTrailingActive:true,optionTrailingFloorPnl:4000,lastOptionQuoteAt:new Date().toISOString(),openedAt:new Date().toISOString(),scalpMaxHoldMinutes:60}));
@@ -94,7 +97,8 @@ try {
     Storage.prototype.setItem=function(){throw new DOMException('The quota has been exceeded.','QuotaExceededError');};
   });
   await auto.route('**/api/**',route=>route.fulfill({status:401,contentType:'application/json',body:'{"error":"Offline quota test"}'}));
-  await fakeSignedIn(auto);
+  // This page's clock is fixed on a later date, so its fake sign-in must match.
+  await auto.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({signedIn:true,expiresAt:Date.parse('2026-12-01T06:30:00Z')/1000})}));
   await auto.goto(base,{waitUntil:'domcontentloaded'});
   await auto.locator('.premium-mobile-bottom-nav button').nth(3).click();
   await auto.locator('.history-panel').getByText('NIFTY26NOV25400CE',{exact:false}).first().waitFor();

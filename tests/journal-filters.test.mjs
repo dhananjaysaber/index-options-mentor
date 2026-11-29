@@ -53,8 +53,8 @@ const own = { ...pair, id: 'z', initiatedBy: 'USER', strategyTier: 'MANUAL', man
 const real = { ...own, id: 'r', mode: 'LIVE', executionMode: 'REAL', pnl: 40 };
 
 test('each recorder has one clear label and points to its likely copy', () => {
-  assert.equal(tradeLabel(a), '4/5 · Research A');
-  assert.equal(tradeLabel(b), '4/5 · Research B');
+  assert.equal(tradeLabel(a), '4/5 · Score 60+ Test');
+  assert.equal(tradeLabel(b), '4/5 · Score 72+ Test');
   assert.equal(tradeLabel({ strategyTier: 'SCALP', strategyTierLabel: 'Scalp research · Manual' }), 'Scalp practice · Manual');
   assert.equal(matchingCopy(a, [a, b, own]), b);
   assert.equal(matchingCopy(b, [a, b, own]), a);
@@ -75,4 +75,20 @@ test('totals never add the two recorders, your trades or real money together', (
 test('the weekday comparison leaves out research and real money', () => {
   const result = analyseExpiryProxy([a, b, own, real]);
   assert.equal(result.tuesday.pnl + result.other.pnl, 500);
+});
+
+test('the Journal starts on 30 Nov in India time; older trades go to the archive and none are lost', async () => {
+  const { isArchived, journalPeriod } = await import('../src/services/journalFilters.js');
+  const rows = [
+    { id: 'before', openedAt: '2026-11-29T18:29:59Z', closedAt: '2026-11-30T05:00:00Z' },
+    { id: 'first', openedAt: '2026-11-29T18:30:00Z' },
+    { id: 'later', openedAt: '2026-12-02T05:00:00Z' },
+    { id: 'no-open', closedAt: '2026-11-26T05:00:00Z' },
+    { id: 'no-dates' }
+  ];
+  const copy = JSON.stringify(rows);
+  assert.deepEqual(journalPeriod(rows, false).map(row => row.id), ['first', 'later']);
+  assert.deepEqual(journalPeriod(rows, true).map(row => row.id), ['before', 'no-open', 'no-dates']);
+  assert.equal(isArchived(rows[1]), false);
+  assert.equal(JSON.stringify(rows), copy, 'Saved records are not changed');
 });

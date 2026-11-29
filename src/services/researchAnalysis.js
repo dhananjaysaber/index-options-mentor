@@ -2,9 +2,9 @@ import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 
 export const COHORTS = [
   { id: 'legacy', label: 'Legacy Mentor', short: 'Legacy', copy: 'Earlier Mentor simulation records using the older target/target-zone position manager.' },
-  { id: 'research_a', label: 'Research A · practice', short: 'Research A', copy: 'Practice trades saved by research recorder A. It has its own rules. Never added to Research B, because both can save the same trade.' },
-  { id: 'research_b', label: 'Research B · practice', short: 'Research B', copy: 'Practice trades saved by research recorder B. It has its own rules. Never added to Research A, because both can save the same trade.' },
-  { id: 'research_other', label: 'Research · recorder not saved', short: 'Research ?', copy: 'Older research records that do not say which recorder saved them.' },
+  { id: 'research_a', label: 'Score 60+ Test · practice', short: 'Score 60+ Test', copy: 'Practice trades saved by the Score 60+ Test. It has its own rules. Never added to the Score 72+ Test, because both can save the same trade.' },
+  { id: 'research_b', label: 'Score 72+ Test · practice', short: 'Score 72+ Test', copy: 'Practice trades saved by the Score 72+ Test. It has its own rules. Never added to the Score 60+ Test, because both can save the same trade.' },
+  { id: 'research_other', label: 'Other test · type not saved', short: 'Other test', copy: 'Older test records that do not say which test saved them.' },
   { id: 'server_practice', label: 'Server practice', short: 'Server practice', copy: 'Pretend-money trades run on your server with the same trading rules and limits as real. No order was sent to FYERS. Before charges.' },
   { id: 'real', label: 'Real money', short: 'Real', copy: 'Trades recorded as real money. Kept apart from all practice trades.' },
   { id: 'core_auto', label: '13-point Auto · practice', short: '13-point Auto', copy: 'Current 13-point research positions opened automatically by the Mentor under the active research-tier rules.' },
@@ -80,7 +80,7 @@ export function buildCohortAnalysis(history = []) {
       trades,
       stats: summariseTrades(trades)
     };
-  }).filter(row => row.trades.length || !['real', 'research_other', 'server_practice'].includes(row.id));
+  }).filter(row => row.trades.length || !['real', 'research_other', 'server_practice', 'legacy'].includes(row.id));
 }
 
 export function summariseTrades(trades = []) {
@@ -135,14 +135,14 @@ export function explainTrade(trade) {
 
   if (cohort === 'shadow') {
     const gates = trade?.entryMandatoryPassCount != null ? String(trade.entryMandatoryPassCount) + '/5 mandatory gates' : 'a partial mandatory-gate setup';
-    reasons.push('A background research recorder opened this practice trade with ' + gates + '.');
+    reasons.push('An automatic practice test opened this practice trade with ' + gates + '.');
     reasons.push('Background research is deliberately broader than the visible Mentor recommendation: hard risk/liquidity safety must remain intact, a completed 5-minute close is required, and the setup is tracked for evidence even when full approval is absent.');
     if (trade?.mentorApprovedAtEntry === false) reasons.push('The visible Mentor did not approve this entry at the time; the trade exists specifically to measure what happened anyway.');
   }
 
   if (cohort === 'core_auto') {
     reasons.push('The current 13-point research engine opened this automatically rather than the user pressing a manual-entry control.');
-    if (trade?.strategyTierLabel || trade?.strategyTier) reasons.push('Research tier at entry: ' + (trade.strategyTierLabel || trade.strategyTier) + '.');
+    if (trade?.strategyTierLabel || trade?.strategyTier) reasons.push('Test group at entry: ' + (trade.strategyTierLabel || trade.strategyTier) + '.');
     if (trade?.entryMandatoryPassCount != null) reasons.push('Entry evidence recorded ' + trade.entryMandatoryPassCount + '/5 mandatory gates and ' + (trade.entryConfirmationPassCount ?? '—') + '/8 confirmations.');
   }
 

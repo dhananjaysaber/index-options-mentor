@@ -11,7 +11,7 @@ import PositionAlertBanner from './PositionAlertBanner.jsx';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory } from './History.jsx';
-import { filterJournal, STRATEGY_FILTERS, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, moneyType, sourceName, totalGroup } from '../services/journalFilters.js';
+import { journalPeriod, filterJournal, STRATEGY_FILTERS, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, moneyType, sourceName, totalGroup } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import SettingsPanel from './SettingsPanel.jsx';
@@ -245,33 +245,36 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     <div className="fyers-ref-position-active">
       {slot==='core'?<><PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/><LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/></>:<><PositionAlertBanner position={scalpPosition} mentor={scalpMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={scalpPosition} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></>}
     </div>
-    <p className="fyers-ref-today-note">Today · practice trades only. Research A, Research B and real trades are not in these figures.</p>
+    <p className="fyers-ref-today-note">Today · practice trades only. The Score 60+ Test, Score 72+ Test and real trades are not in these figures.</p>
     <div className="fyers-ref-today"><Value label="Trades today" value={today.length}/><Value label="Wins" value={count(today,t=>Number(t.pnl)>0)} tone="positive"/><Value label="Losses" value={count(today,t=>Number(t.pnl)<0)} tone="danger"/><Value label="Net" value={money(total)} tone={total>=0?'positive':'danger'}/></div>
     <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} slot · {(slot==='core'?scalpPosition:corePosition)?'1 open position':'No position · watching'}</div>
   </div>;
 }
-export function FyersJournal({ history, onNavigate }) {
+// The Journal and Trade Archive are the same screen showing different dates.
+export function FyersJournal({ history, onNavigate, archive = false }) {
   const [source,setSource]=useState('all');
   const [strategy,setStrategy]=useState('all');
   const [tag,setTag]=useState('all');
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
-  const rows=dedupeHistory(history);
+  const rows=dedupeHistory(journalPeriod(history,archive));
   const filtered=filterJournal(rows,{strategy,source,tag});
   const pills=(label,options,value,choose,countKey)=><div role="group" aria-label={label}><b>{label}</b>{options.map(([v,text])=>{
     const count=filterJournal(rows,{strategy,source,tag,[countKey]:v}).length;
-    if((v==='other'||v==='researchOther'||v==='serverPractice')&&!count&&value!==v) return null;
+    if((v==='other'||v==='researchOther'||v==='serverPractice'||(v==='legacy'&&!archive))&&!count&&value!==v) return null;
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
-  return <div className="fyers-ref-page fyers-ref-journal"><div className="fyers-ref-journal-title"><h1>Trade journal</h1><p>Permanent learning loop</p></div>
-    <JournalTabs current="history" onNavigate={onNavigate}/>
+  return <div className="fyers-ref-page fyers-ref-journal"><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
+    <JournalTabs current="history" onNavigate={onNavigate} archive={archive}/>
     <div className="fyers-ref-journal-filters">{pills('Strategy',STRATEGY_FILTERS,strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div>
-    <div className="fyers-ref-journal-layout"><History history={filtered} allRecords={rows}/><JournalInsights trades={filtered} onNavigate={onNavigate}/></div>
+    <div className="fyers-ref-journal-layout"><History history={filtered} allRecords={rows} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
   </div>;
 }
 // The same two tabs stay on both pages, with the open page highlighted.
-export function JournalTabs({ current, onNavigate }) {
-  return <div className="fyers-ref-segment" role="group" aria-label="Journal pages">{[['history','Journal'],['analysis','Analysis']].map(([page,label])=>
-    <button type="button" key={page} className={current===page?'active':''} aria-current={current===page?'page':undefined} onClick={()=>{ if(current!==page) onNavigate(page); }}>{label}</button>)}</div>;
+export function JournalTabs({ current, onNavigate, archive = false }) {
+  const pages=archive?[['archive','Archive'],['archive-analysis','Analysis']]:[['history','Journal'],['analysis','Analysis']];
+  const open=archive?(current==='history'||current==='archive'?'archive':'archive-analysis'):current;
+  return <div className="fyers-ref-segment" role="group" aria-label={archive?'Archive pages':'Journal pages'}>{pages.map(([page,label])=>
+    <button type="button" key={page} className={open===page?'active':''} aria-current={open===page?'page':undefined} onClick={()=>{ if(open!==page) onNavigate(page); }}>{label}</button>)}</div>;
 }
 export function FyersSettings({ settings, onSave }) {
   return <div className="fyers-ref-page fyers-ref-settings">

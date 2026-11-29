@@ -4,7 +4,7 @@ import { explainTrade, researchRecorder } from '../services/researchAnalysis.js'
 import { groupForTotals, matchingCopy, moneyType, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 
-export default function History({ history, allRecords }) {
+export default function History({ history, allRecords, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
   const [filter, setFilter] = useState('all');
   const allHistory = dedupeHistory(history);
   const displayHistory = allHistory.filter(trade => filter === 'all' ? true : filter === 'scalp' ? isScalpTrade(trade) : !isScalpTrade(trade));
@@ -25,11 +25,11 @@ export default function History({ history, allRecords }) {
         <button type="button" className={filter === 'scalp' ? 'active' : ''} onClick={() => setFilter('scalp')}>Scalp</button>
       </div>
 
-      {displayHistory.some(trade => tradeSource(trade).startsWith('research')) && <p className="history-info-line">Research A and B
-        <InfoTip label="What are Research A and Research B?">
-          <p><b>Two automatic practice recorders.</b> They save pretend trades to test setups, including some that miss one or two of the 5 main checks. No real money.</p>
-          <p><b>A:</b> score 60 or more, at least 4 of 8 supporting checks, and the retest held. It can also close a trade after 90 minutes.</p>
-          <p><b>B:</b> score 72 or more, no set number of supporting checks, and the retest has not failed. It has no 90-minute limit.</p>
+      {displayHistory.some(trade => tradeSource(trade).startsWith('research')) && <p className="history-info-line">About the two tests
+        <InfoTip label="What are the Score 60+ Test and Score 72+ Test?">
+          <p><b>Two automatic practice tests.</b> They save pretend trades to test setups, including some that miss one or two of the 5 main checks. No real money.</p>
+          <p><b>Score 60+ Test</b> (earlier called Research A): score 60 or more, at least 4 of 8 supporting checks, and the retest held. It closes a trade at 90 minutes if nothing else has closed it first.</p>
+          <p><b>Score 72+ Test</b> (earlier called Research B): score 72 or more, no set number of supporting checks, and the retest has not failed. It has no 90-minute limit.</p>
           <p>Both can save the same trade, so their totals are never added together.</p>
         </InfoTip>
       </p>}
@@ -52,12 +52,12 @@ export default function History({ history, allRecords }) {
       })}
 
       {displayHistory.length > countedNumber && <p className="history-info-line">{displayHistory.length - countedNumber} {displayHistory.length - countedNumber === 1 ? 'trade' : 'trades'} not counted
-        <InfoTip label="Why are some trades not counted?">These research trades were carried overnight or missed their close, so they are left out of the totals. Saved records are not changed.</InfoTip>
+        <InfoTip label="Why are some trades not counted?">These practice test trades were carried overnight or missed their close, so they are left out of the totals. Saved records are not changed.</InfoTip>
       </p>}
 
       <div className="premium-history-columns" aria-hidden="true"><span>Strategy / contract</span><span>Entry / exit</span><span>Quantity / source</span><span>Profit / loss</span><span>Details</span></div>
       {displayHistory.length === 0 ? (
-        <div className="empty-state"><p>No completed trades are available yet. Saved journal history will appear here after it syncs.</p></div>
+        <div className="empty-state"><p>{emptyText}</p></div>
       ) : (
         <>
           <div className="history-list history-list-v2">

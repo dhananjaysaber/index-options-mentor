@@ -7,8 +7,8 @@ import { chromium } from 'playwright';
 const base='http://127.0.0.1:4173/index-options-mentor-pwa/';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173'],{stdio:'ignore',env:{...process.env,GITHUB_ACTIONS:'true'}});
 let browser;
-const research=(id,by,closedBy)=>({id,symbol:'NSE:NIFTY26D0125800CE',side:'CE',entry:246.5,exit:89.2,quantity:65,pnl:-10224.5,rAchieved:-13.58,strategyFamily:'CORE',strategyTier:'SHADOW_4_OF_5',strategyTierLabel:'Shadow research 4/5',shadowResearch:true,setupId:'made-up',initiatedBy:by,closedBy,openedAt:'2026-11-26T09:44:41Z',closedAt:'2026-11-27T04:00:00Z'});
-const normal={id:'normal',symbol:'NSE:NIFTY26D0125750PE',side:'PE',entry:217.3,exit:212,quantity:130,pnl:-689,rAchieved:-0.16,strategyFamily:'SCALP',strategyTier:'SCALP',initiatedBy:'MENTOR',openedAt:'2026-11-27T07:51:12Z',closedAt:'2026-11-27T08:00:00Z'};
+const research=(id,by,closedBy)=>({id,symbol:'NSE:NIFTY26D0125800CE',side:'CE',entry:246.5,exit:89.2,quantity:65,pnl:-10224.5,rAchieved:-13.58,strategyFamily:'CORE',strategyTier:'SHADOW_4_OF_5',strategyTierLabel:'Shadow research 4/5',shadowResearch:true,setupId:'made-up',initiatedBy:by,closedBy,openedAt:'2026-12-01T09:44:41Z',closedAt:'2026-12-02T04:00:00Z'});
+const normal={id:'normal',symbol:'NSE:NIFTY26D0125750PE',side:'PE',entry:217.3,exit:212,quantity:130,pnl:-689,rAchieved:-0.16,strategyFamily:'SCALP',strategyTier:'SCALP',initiatedBy:'MENTOR',openedAt:'2026-12-02T07:51:12Z',closedAt:'2026-12-02T08:00:00Z'};
 try{
   let ready=false;
   for(let i=0;i<70;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,200));}
@@ -31,9 +31,9 @@ try{
     for(let i=1;i<boxes.length;i++)assert.ok(boxes[i].top-boxes[i-1].bottom>=12,'Cards have a gap');
     assert.doesNotMatch(await page.locator('.history-panel').innerText(),/Likely the same trade|Saved ₹|never added together|carried overnight/i,'Details are not on the screen until asked for');
     const bubble=page.getByRole('tooltip');
-    const about=page.getByRole('button',{name:'What are Research A and Research B?'});
+    const about=page.getByRole('button',{name:'What are the Score 60+ Test and Score 72+ Test?'});
     const detail=cards.filter({hasText:'Not counted'}).first().locator('.info-tip');
-    for(const [tip,words] of [[about,/Two automatic practice recorders/],[detail,/Saved result: ₹-10,224\.50[\s\S]*Likely the same trade as one in Research [AB]/]]){
+    for(const [tip,words] of [[about,/Two automatic practice tests/],[detail,/Saved result: ₹-10,224\.50[\s\S]*Likely the same trade as one in Score (60|72)\+ Test/]]){
       await tip.scrollIntoViewIfNeeded();await page.waitForTimeout(200);
       if(phone)await tip.tap();else await tip.hover();
       await bubble.waitFor();

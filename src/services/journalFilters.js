@@ -3,7 +3,7 @@
 import { classifyTradeCohort, isRealTrade, isServerPractice, researchRecorder } from './researchAnalysis.js';
 
 export const STRATEGY_FILTERS = [['all', 'All'], ['core', '13-point'], ['scalp', 'Scalp']];
-export const SOURCE_FILTERS = [['all', 'Any source'], ['auto', 'Auto'], ['researchA', 'Research A'], ['researchB', 'Research B'], ['researchOther', 'Research ?'], ['serverPractice', 'Server practice'], ['manual', 'Manual'], ['legacy', 'Legacy']];
+export const SOURCE_FILTERS = [['all', 'Any source'], ['auto', 'Auto'], ['researchA', 'Score 60+ Test'], ['researchB', 'Score 72+ Test'], ['researchOther', 'Other test'], ['serverPractice', 'Server practice'], ['manual', 'Manual'], ['legacy', 'Legacy']];
 export const TAG_FILTERS = [['all', 'Any tag'], ['5of5', '5/5'], ['4of5', '4/5'], ['3of5', '3/5'], ['manual', 'Manual'], ['scalp', 'Scalp'], ['legacy', 'Legacy'], ['other', 'Other']];
 
 const COHORT_SOURCE = { shadow: 'shadow', core_auto: 'auto', scalp_auto: 'auto', core_manual: 'manual', scalp_manual: 'manual', legacy: 'legacy' };
@@ -16,8 +16,17 @@ export function tradeSource(trade) {
   return source === 'shadow' ? 'researchOther' : source;
 }
 
-const SOURCE_NAMES = { serverPractice: 'Server practice', auto: 'Auto', researchA: 'Research A', researchB: 'Research B', researchOther: 'Research · recorder not saved', manual: 'Manual', legacy: 'Legacy' };
+const SOURCE_NAMES = { serverPractice: 'Server practice', auto: 'Auto', researchA: 'Score 60+ Test', researchB: 'Score 72+ Test', researchOther: 'Other test · type not saved', manual: 'Manual', legacy: 'Legacy' };
 export const sourceName = trade => SOURCE_NAMES[tradeSource(trade)] || 'Other';
+// The Journal shows trades opened from this date. Older ones are shown in Trade
+// Archive. This only chooses the page: no saved record is changed or removed.
+export const JOURNAL_START = Date.parse('2026-11-30T00:00:00+05:30');
+export function isArchived(trade) {
+  const at = new Date(trade?.openedAt || trade?.closedAt || NaN).getTime();
+  return !(at >= JOURNAL_START);
+}
+export const journalPeriod = (history, archive) => (Array.isArray(history) ? history : []).filter(trade => trade && isArchived(trade) === Boolean(archive));
+
 export const moneyType = trade => (isRealTrade(trade) ? 'Real money' : 'Practice');
 
 // One wording for the pill, so the two recorders cannot be mistaken for two scores.
@@ -28,7 +37,7 @@ export function tradeLabel(trade) {
     return [kind, 'Server practice'].filter(Boolean).join(' · ');
   }
   if (!tradeSource(trade).startsWith('research')) {
-    // Saved wording calls ordinary practice trades "research"; only A and B use that word on screen.
+    // Saved wording calls ordinary practice trades "research"; on screen they are practice.
     const saved = trade?.strategyTierLabel || trade?.strategyTier || 'Legacy trade';
     return saved.replace(/\bresearch\b/i, isRealTrade(trade) ? '' : 'practice').replace(/\s{2,}/g, ' ').trim();
   }
@@ -51,7 +60,7 @@ export function matchingCopy(trade, rows) {
 }
 
 // Totals are kept per group and never added across groups.
-const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practice · same rules as real, pretend money'], ['practice', 'App practice trades · not Research A or B'], ['researchA', 'Research A · practice'], ['researchB', 'Research B · practice'], ['researchOther', 'Research, recorder not saved · practice']];
+const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practice · same rules as real, pretend money'], ['practice', 'App practice trades · not the two tests'], ['researchA', 'Score 60+ Test · practice'], ['researchB', 'Score 72+ Test · practice'], ['researchOther', 'Other test, type not saved · practice']];
 export function totalGroup(trade) {
   if (isRealTrade(trade)) return 'real';
   if (isServerPractice(trade)) return 'serverPractice';

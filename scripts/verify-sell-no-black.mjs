@@ -1,6 +1,7 @@
 // Browser smoke: SELL from each strategy must close only that position,
 // keep rendering all four mobile tabs, and write one journal record per ID.
 // Usage after npm run build: node scripts/verify-sell-no-black.mjs
+import { openTodaysRecords } from './lib/open-records.mjs';
 import { fakeSignedIn } from './lib/fake-signed-in.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -62,6 +63,7 @@ try {
   const positionText = await page.locator('.fyers-ref-positions').innerText();
   assert.match(positionText, /No simulated positions|No simulated position/i);
   await page.locator('.premium-mobile-bottom-nav button').nth(3).click();
+  await openTodaysRecords(page);
   const historyText = await page.locator('.history-panel').innerText();
   assert.match(historyText, /NIFTY26NOV25450CE/);
   assert.match(historyText, /NIFTY26NOV25600CE/);

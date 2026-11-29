@@ -32,7 +32,7 @@ export default function JournalInsights({ trades, onNavigate }) {
         <i aria-hidden="true"><b className={group.stats.pnl < 0 ? 'down' : 'up'} style={{ width: `${Math.abs(group.stats.pnl) / largest * 100}%` }}/></i>
         <strong className={group.stats.pnl < 0 ? 'danger' : 'positive'}>{rupees(group.stats.pnl)}</strong>
       </div>)}
-      <button type="button" onClick={() => onNavigate('analysis')}>Legacy vs current runner and more in Analysis ›</button>
+      <button type="button" onClick={() => onNavigate('analysis')}>More in Analysis ›</button>
     </section>}
   </aside>;
 }
