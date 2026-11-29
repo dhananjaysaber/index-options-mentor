@@ -41,6 +41,25 @@ export async function practiceCall(fetcher, action, body) {
   return data;
 }
 
+// Weekdays 9:15 to 3:30 India time. Market holidays are not known here.
+export function inMarketHours(now) {
+  const india = new Date(now + 330 * 60000);
+  const minute = india.getUTCHours() * 60 + india.getUTCMinutes();
+  return india.getUTCDay() >= 1 && india.getUTCDay() <= 5 && minute >= 555 && minute < 930;
+}
+
+// What the live price box shows. Green only while a fresh NIFTY price is arriving.
+export function priceView(state, now) {
+  if (state.kind === 'checking') return { tone: 'grey', badge: 'Checking…', button: 'Checking…', disabled: true, steps: ['Wait a few seconds.'] };
+  if (state.kind === 'old') return { tone: 'amber', badge: 'Server update needed', button: 'Connect live prices', disabled: true, steps: ['Your server cannot report this yet. It needs the update for this button.'] };
+  if (state.kind === 'unknown') return { tone: 'amber', badge: 'Cannot check', button: 'Connect live prices', disabled: false, steps: [state.message, 'This does not tell you whether prices are connected.'] };
+  if (state.kind === 'on') return { tone: 'green', badge: '🟢 Connected', button: '✓ Live prices connected', disabled: true, steps: ['Prices are arriving. You do not need to tap anything.'] };
+  if (inMarketHours(now)) return { tone: 'red', badge: '🔴 Not connected', button: 'Tap to connect live prices', disabled: false, steps: [
+    'Tap the red button.', 'Sign in on the FYERS page.', 'Come back to this app and wait about 2 minutes. Do not tap again while waiting.', 'This turns green when prices arrive. If today is a market holiday, red is normal.'] };
+  return { tone: 'grey', badge: '⚪ Market closed', button: 'Connect live prices', disabled: false, steps: [
+    'No prices are arriving. This is normal while the market is closed.', 'Green cannot be shown until prices arrive, even if you have signed in.', 'On the next market day, check again after 9:15 am.'] };
+}
+
 /** The FYERS page to open for live prices. Anything that is not FYERS is refused. */
 export async function startPriceLogin(fetcher) {
   const data = await serverCall(fetcher, 'prices-login', {});

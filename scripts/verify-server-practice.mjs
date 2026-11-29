@@ -13,7 +13,7 @@ try{
   assert.ok(ready,'Preview unavailable');
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:1440,height:1000},serviceWorkers:'block'});
-  const errors=[],actions=[],buys=[];let held=false;
+  const errors=[],actions=[],buys=[];let held=false,receiving=false;
   const shown={available:true,symbol:'NSE:NIFTY26D0126000PE',quantity:130,lots:2,buyPrice:230,premiumCost:29900,feeReserve:100,initialStop:220};
   const positions=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -22,7 +22,7 @@ try{
     const send=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
     if(!path.includes('/api/orders/'))return send({error:'Offline UI test'},401);
     const action=path.split('/').at(-1);actions.push(action);
-    if(action==='status')return send({ok:true,realMoneyEnabled:false,exitsAllowed:false,actualBrokerAcceptanceVerified:false,attentionRequired:false,positions:[],needsChecking:[],partSales:[],settings:{},livePrices:{receiving:false},practiceAvailable:true});
+    if(action==='status')return send({ok:true,realMoneyEnabled:false,exitsAllowed:false,actualBrokerAcceptanceVerified:false,attentionRequired:false,positions:[],needsChecking:[],partSales:[],settings:{},livePrices:{receiving},practiceAvailable:true});
     if(action==='practice-status')return send({ok:true,practice:true,practiceStatus:{practice:true,settings:{tradeAmount:30000,mentorAutoOpen:false,scalpAutoOpen:false},positions,attentionRequired:false,needsChecking:[]}});
     if(action==='practice-preview')return send({ok:true,practice:true,preview:{trades:{CORE:{available:false,reason:'MENTOR_ENTRY_NOT_READY'},SCALP:shown}}});
     if(action==='practice-buy'){buys.push(route.request().postDataJSON());held=true;positions.push({id:'p1',strategy:'SCALP',state:'MANAGING',symbol:shown.symbol,quantity:130,entry:229.5,lastPrice:232,stop:220,selling:false});return new Promise(done=>setTimeout(done,600)).then(()=>send({ok:true,practice:true,order:{state:'MANAGING'}}));}
@@ -35,7 +35,7 @@ try{
   await page.getByRole('button',{name:/Advanced connection and full settings/}).click();
   const prices=page.getByRole('region',{name:'Live prices'});
   const card=page.getByRole('region',{name:'Server practice'});
-  await prices.getByText('No prices now',{exact:true}).waitFor();
+  await prices.locator('.prices-badge').filter({hasText:/Market closed|Not connected/}).waitFor();
   const scalp=card.getByRole('region',{name:'Scalp practice buy'});
   await scalp.getByText(shown.symbol).waitFor();
   assert.match(await card.innerText(),/PRACTICE · PRETEND MONEY/);
@@ -59,7 +59,15 @@ try{
   for(const real of ['buy','exit','settings'])assert.ok(!actions.includes(real),`Practice screens never send the real "${real}" request`);
   assert.ok(actions.includes('practice-buy')&&actions.includes('practice-exit'));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'No sideways scrolling on a phone');
-  await prices.getByRole('button',{name:'Connect live prices',exact:true}).click();
+  receiving=true;
+  await prices.getByText('🟢 Connected',{exact:true}).waitFor({timeout:20000});
+  assert.equal(await prices.getByRole('button',{name:'✓ Live prices connected'}).isDisabled(),true);
+  await prices.screenshot({path:'test-artifacts/premium-design/prices-green.png'});
+  receiving=false;
+  await page.clock.setFixedTime(new Date('2026-11-30T11:00:00+05:30'));
+  await prices.getByText('🔴 Not connected',{exact:true}).waitFor({timeout:20000});
+  await prices.screenshot({path:'test-artifacts/premium-design/prices-red.png'});
+  await prices.getByRole('button',{name:'Tap to connect live prices',exact:true}).click();
   await page.waitForURL('https://api-t1.fyers.in/api/v3/generate-authcode?client_id=FAKE-100');
   assert.deepEqual(errors,[]);
   console.log('PASS server practice and live prices screens (fake data only)');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createPracticeBuy, practiceCall, startPriceLogin } from '../src/services/serverPractice.js';
+import { createPracticeBuy, practiceCall, priceView, startPriceLogin } from '../src/services/serverPractice.js';
 import { tradeSource, sourceName, moneyType, tradeLabel, totalGroup, filterJournal } from '../src/services/journalFilters.js';
 import { buildCohortAnalysis, researchRecorder } from '../src/services/researchAnalysis.js';
 
@@ -48,6 +48,15 @@ test('only a FYERS sign-in page is opened for live prices', async () => {
   for (const bad of ['https://evil.example/api/v3/generate-authcode?x=1', 'http://api-t1.fyers.in/api/v3/generate-authcode?x=1', 'https://api-t1.fyers.in.evil.example/api/v3/generate-authcode?x=1', undefined]) {
     await assert.rejects(startPriceLogin(() => answer({ priceLoginUrl: bad })), /not recognised/);
   }
+});
+
+test('the price button is green only while prices arrive', () => {
+  const at = text => Date.parse(text);
+  const monday = at('2026-11-30T11:00:00+05:30');
+  assert.equal(priceView({ kind: 'on' }, monday).tone, 'green');
+  assert.equal(priceView({ kind: 'off' }, monday).tone, 'red');
+  for (const closed of ['2026-11-29T11:00:00+05:30', '2026-11-30T09:14:59+05:30', '2026-11-30T15:30:00+05:30']) assert.equal(priceView({ kind: 'off' }, at(closed)).tone, 'grey');
+  for (const kind of ['checking', 'old', 'unknown']) assert.notEqual(priceView({ kind, message: 'x' }, monday).tone, 'green');
 });
 
 test('server practice has its own journal label, total and group', () => {

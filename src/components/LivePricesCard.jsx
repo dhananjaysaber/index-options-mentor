@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import './TradingSetup.css';
-import { serverCall, startPriceLogin } from '../services/serverPractice.js';
+import { priceView, serverCall, startPriceLogin } from '../services/serverPractice.js';
 
 // The server needs its own daily FYERS sign-in to receive live prices.
 export default function LivePricesCard() {
@@ -31,23 +31,16 @@ export default function LivePricesCard() {
     catch (failure) { setError(failure.message); setBusy(false); }
   }
 
-  const badge = { checking: 'Checking…', on: 'Prices arriving', off: 'No prices now', old: 'Server update needed', unknown: 'Not checked' }[state.kind];
-  const lead = {
-    checking: 'Checking whether your server is receiving prices.',
-    on: 'Your server is receiving a fresh NIFTY price right now.',
-    off: 'Your server has no fresh NIFTY price right now. Outside market hours this is normal. In market hours, tap Connect live prices.',
-    old: 'Your server cannot report this yet. It needs the update for this button.',
-    unknown: state.message
-  }[state.kind];
+  const view = priceView(state, Date.now());
 
   return <section className="settings-card live-setup-card live-prices-card" aria-label="Live prices">
     <header className="live-setup-header">
       <div><span className="live-setup-eyebrow">LIVE PRICES</span><h2>Prices to your server</h2></div>
-      <span className={`prices-badge is-${state.kind}`} role="status">{badge}</span>
+      <span className={`prices-badge is-${view.tone}`} role="status">{view.badge}</span>
     </header>
-    <p className="live-setup-lead">{lead}</p>
-    <button className="live-setup-button" type="button" disabled={busy || state.kind === 'old'} onClick={connect}>{busy ? 'Opening FYERS…' : 'Connect live prices'}</button>
-    <p>Do this each trading day. Sign in on the FYERS page, then come back to the app. Prices can take about 2 minutes to start. This sign-in is for prices and sends no order.</p>
+    <button className={`live-setup-button prices-button is-${view.tone}`} type="button" disabled={busy || view.disabled} onClick={connect}>{busy ? 'Opening FYERS…' : view.button}</button>
+    <ol className={`prices-steps${view.steps.length === 1 ? ' is-single' : ''}`}>{view.steps.map(step => <li key={step}>{step}</li>)}</ol>
+    <p>The price sign-in is needed each trading day. It sends no order.</p>
     {error && <p className="live-setup-error" role="alert">{error}</p>}
   </section>;
 }

@@ -85,8 +85,15 @@
 .premium-fintech-shell .live-setup-card .live-setup-button.practice-exit { background: #5b4a1d; border-color: #d7a950; }
 .practice-position .practice-tag { margin-right: 10px; margin-bottom: 8px; }
 .prices-badge { display: inline-flex; padding: 8px 12px; border: 1px solid #3c566d; border-radius: 999px; background: #1a3044; color: #dceaff; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.prices-badge.is-on { border-color: #21876b; background: #0c3b30; color: #89f4ca; }
-.prices-badge.is-off, .prices-badge.is-old { border-color: #9e783d; background: #392f20; color: #ffdf9c; }
+.prices-badge.is-green { border-color: #2fbf8f; background: #0c3b30; color: #89f4ca; }
+.prices-badge.is-red { border-color: #e0697a; background: #451f2a; color: #ffd5db; }
+.prices-badge.is-amber { border-color: #9e783d; background: #392f20; color: #ffdf9c; }
+.prices-steps { margin: 14px 0 4px; padding-left: 22px; color: #dceaff; font-size: 15px; line-height: 1.7; }
+.prices-steps.is-single { list-style: none; padding-left: 0; }
+html[data-theme] #root .premium-design-shell .live-setup-button.prices-button.is-green { background: #0f7a58 !important; color: #fff !important; opacity: 1 !important; border: 1px solid #2fbf8f !important; }
+html[data-theme] #root .premium-design-shell .live-setup-button.prices-button.is-red { background: #b7344a !important; color: #fff !important; }
+html[data-theme] #root .premium-design-shell .live-setup-button.prices-button.is-grey { background: #3b4b5c !important; color: #fff !important; }
+html[data-theme] #root .premium-design-shell .live-setup-button.prices-button.is-amber { background: #8a6410 !important; color: #fff !important; }
 @media (max-width: 680px) { .practice-position > button, .live-prices-card > button { width: 100%; } }
 /* The app theme forces blue buttons and plain cards, so practice must win over it. */
 html[data-theme] #root .premium-design-shell .live-setup-card.practice-card { border: 2px dashed #f0c25a !important; }
