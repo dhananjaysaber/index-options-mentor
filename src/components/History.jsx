@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import InfoTip from './InfoTip.jsx';
 import { explainTrade, researchRecorder } from '../services/researchAnalysis.js';
 import { groupForTotals, matchingCopy, moneyType, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
@@ -24,7 +25,14 @@ export default function History({ history, allRecords }) {
         <button type="button" className={filter === 'scalp' ? 'active' : ''} onClick={() => setFilter('scalp')}>Scalp</button>
       </div>
 
-      {displayHistory.some(trade => tradeSource(trade).startsWith('research')) && <p className="history-research-key" role="note"><b>Research A and Research B are practice only.</b> They use different rules and can both save the same trade, so their totals are never added together.</p>}
+      {displayHistory.some(trade => tradeSource(trade).startsWith('research')) && <p className="history-info-line">Research A and B
+        <InfoTip label="What are Research A and Research B?">
+          <p><b>Two automatic practice recorders.</b> They save pretend trades to test setups, including some that miss one or two of the 5 main checks. No real money.</p>
+          <p><b>A:</b> score 60 or more, at least 4 of 8 supporting checks, and the retest held. It can also close a trade after 90 minutes.</p>
+          <p><b>B:</b> score 72 or more, no set number of supporting checks, and the retest has not failed. It has no 90-minute limit.</p>
+          <p>Both can save the same trade, so their totals are never added together.</p>
+        </InfoTip>
+      </p>}
 
       {groups.map(group => {
         const summary = summariseHistory(group.rows);
@@ -43,7 +51,9 @@ export default function History({ history, allRecords }) {
         );
       })}
 
-      {displayHistory.length > countedNumber && <p className="history-excluded-note" role="note">{displayHistory.length - countedNumber} research {displayHistory.length - countedNumber === 1 ? 'trade is' : 'trades are'} not counted in these totals (carried overnight or missed close). Saved records are not changed.</p>}
+      {displayHistory.length > countedNumber && <p className="history-info-line">{displayHistory.length - countedNumber} {displayHistory.length - countedNumber === 1 ? 'trade' : 'trades'} not counted
+        <InfoTip label="Why are some trades not counted?">These research trades were carried overnight or missed their close, so they are left out of the totals. Saved records are not changed.</InfoTip>
+      </p>}
 
       <div className="premium-history-columns" aria-hidden="true"><span>Strategy / contract</span><span>Entry / exit</span><span>Quantity / source</span><span>Profit / loss</span><span>Details</span></div>
       {displayHistory.length === 0 ? (
@@ -55,10 +65,10 @@ export default function History({ history, allRecords }) {
               <details className="history-card-v2 history-card-expandable" key={trade.id || stableHistoryKey(trade)}>
                 <summary className="history-card-summary">
                   <div className="history-card-head">
-                    <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span><strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? `Opened by ${trade.initiatedBy}` : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small>{matchingCopy(trade, everything) && <em className="history-twin">Likely the same trade as one in {sourceName(matchingCopy(trade, everything))}</em>}</div>
+                    <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span><strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? `Opened by ${trade.initiatedBy}` : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
                     {resultExclusion(trade)
-                      ? <div className="history-pnl excluded"><span>{resultExclusion(trade)}</span><strong>Not counted</strong>{Number.isFinite(trade.pnl) && <small>Saved ₹{formatMoney(trade.pnl)} · {formatR(trade.rAchieved)}</small>}</div>
-                      : <div className={`history-pnl ${Number(trade.pnl) >= 0 ? 'positive' : 'negative'}`}><span>P&amp;L</span><strong>₹{formatMoney(trade.pnl)}</strong><small>{formatR(trade.rAchieved)}</small></div>}
+                      ? <div className="history-pnl excluded"><span>{resultExclusion(trade)}</span><strong>Not counted<CardInfo trade={trade} everything={everything} /></strong></div>
+                      : <div className={`history-pnl ${Number(trade.pnl) >= 0 ? 'positive' : 'negative'}`}><span>P&amp;L</span><strong>₹{formatMoney(trade.pnl)}{matchingCopy(trade, everything) && <CardInfo trade={trade} everything={everything} />}</strong><small>{formatR(trade.rAchieved)}</small></div>}
                   </div>
                   <div className="premium-history-prices"><span>₹{formatMoney(trade.entry)}</span><small>→ {resultExclusion(trade) === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}</small></div>
                   <div className="premium-history-quantity"><span>{trade.quantity ?? '—'} qty</span><small>{sourceName(trade).toUpperCase()} · {moneyType(trade).toUpperCase()}</small></div>
@@ -132,6 +142,17 @@ export default function History({ history, allRecords }) {
       )}
     </section>
   );
+}
+
+// One "i" beside the result holds what used to be extra lines on the card.
+function CardInfo({ trade, everything }) {
+  const excluded = resultExclusion(trade);
+  const twin = matchingCopy(trade, everything);
+  return <InfoTip label={`Details about ${trade.symbol}`}>
+    {excluded && <p><b>Not counted: {excluded}.</b> It is left out of the totals.</p>}
+    {excluded && Number.isFinite(trade.pnl) && <p>Saved result: ₹{formatMoney(trade.pnl)} · {formatR(trade.rAchieved)}. The record is not changed.</p>}
+    {twin && <p>Likely the same trade as one in {sourceName(twin)}.</p>}
+  </InfoTip>;
 }
 
 function TradeAnalysisPanel({ trade }) {

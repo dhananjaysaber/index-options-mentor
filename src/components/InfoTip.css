@@ -1,0 +1,11 @@
+html[data-theme] #root .premium-design-shell .info-tip { display: inline-grid !important; place-items: center; flex: none; width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; margin: 0; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; cursor: help; vertical-align: middle; }
+html[data-theme] #root .premium-design-shell .info-tip > span { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid #8fb6ff; border-radius: 50%; color: #8fb6ff; font: 700 italic 13px/1 Georgia, serif; text-transform: none; letter-spacing: 0; }
+.info-tip-bubble { position: fixed; z-index: 4000; box-sizing: border-box; max-height: 45vh; overflow: auto; padding: 12px 14px; border: 1px solid #44597a; border-radius: 10px; background: #1b2638; color: #edf4ff; box-shadow: 0 10px 28px rgb(0 0 0 / .5); font-size: 13px; line-height: 1.5; text-align: left; }
+.info-tip-bubble p { margin: 0 0 8px; }
+.info-tip-bubble p:last-child { margin: 0; }
+
+/* Journal: space between trade cards, and short lines with an "i". */
+html[data-theme] #root .premium-design-shell .fyers-ref-journal .history-list-v2 { display: flex !important; flex-direction: column !important; gap: 14px !important; }
+html[data-theme] #root .premium-design-shell .fyers-ref-journal .history-list-v2 > .history-card-v2 { margin: 0 !important; border-radius: 12px !important; }
+html[data-theme] #root .premium-design-shell .fyers-ref-journal .history-info-line { display: flex; align-items: center; gap: 4px; margin: 4px 0 8px; font-size: 13px; }
+html[data-theme] #root .premium-design-shell .fyers-ref-journal .history-pnl strong { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
