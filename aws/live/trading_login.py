@@ -19,7 +19,15 @@ from urllib.parse import urlencode
 from account_connect import APP, BASE, ConnectError, request as fyers_request, verify_owner
 
 # Must match the redirect address saved for the FYERS trading app.
-APP_CALLBACK = 'https://optionsmentor.netlify.app/trading-login'
+APP_ADDRESSES = ('https://optionsmentor.netlify.app', 'https://app.optionsmentor.in')
+APP_CALLBACK = APP_ADDRESSES[0]+'/trading-login'
+
+
+def app_callback(address=None):
+    """Only the two exact app addresses; no setting means the Netlify one."""
+    if address is None: return APP_CALLBACK
+    if address not in APP_ADDRESSES: raise ValueError('INVALID_APP_ADDRESS')
+    return address+'/trading-login'
 VALID_SECONDS = 300
 TOKEN = re.compile(r'[A-Za-z0-9_.-]{20,16384}')
 CODE = re.compile(r'[A-Za-z0-9_.-]{10,6000}')
@@ -60,11 +68,11 @@ def effective_account(base, path):
 
 
 class TradingLogin:
-    def __init__(self, base, secret, folder, load_app, *, requester=fyers_request, clock=time.time):
+    def __init__(self, base, secret, folder, load_app, *, requester=fyers_request, clock=time.time, callback=APP_CALLBACK):
         self.base, self.secret, self.load_app = base, secret, load_app
         self.token_file = Path(folder)/'trading-login.json'
         self.pending_file = Path(folder)/'trading-login-pending.json'
-        self.requester, self.clock = requester, clock
+        self.requester, self.clock, self.callback = requester, clock, callback
         self.lock = threading.Lock()
 
     def account(self):
@@ -91,7 +99,7 @@ class TradingLogin:
             state = secrets.token_hex(32)
             write_private(self.pending_file, {'stateHash': hashlib.sha256(state.encode()).hexdigest(), 'at': self.clock()})
         return {'loginUrl': BASE+'generate-authcode?'+urlencode({
-            'client_id': app['appId'], 'redirect_uri': APP_CALLBACK, 'response_type': 'code', 'state': state})}
+            'client_id': app['appId'], 'redirect_uri': self.callback, 'response_type': 'code', 'state': state})}
 
     def finish(self, state, code):
         if not isinstance(state, str) or not isinstance(code, str) or not re.fullmatch(r'[a-f0-9]{64}', state) or not CODE.fullmatch(code):

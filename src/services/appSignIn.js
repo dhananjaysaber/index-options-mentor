@@ -1,8 +1,10 @@
 // What the app shows before it loads. The server makes the real decision on every
 // private request; this only keeps the screens closed when it would refuse.
-export const MAIN_ADDRESS = 'https://optionsmentor.netlify.app';
+// The own-server build sets its address when it is built. Netlify builds do not.
+export const MAIN_ADDRESS = import.meta.env?.VITE_MAIN_ADDRESS === 'https://app.optionsmentor.in'
+  ? 'https://app.optionsmentor.in' : 'https://optionsmentor.netlify.app';
 // localhost is allowed to ask only so screen tests can use a fake server.
-const MAY_ASK = new Set(['optionsmentor.netlify.app', 'localhost', '127.0.0.1']);
+const MAY_ASK = new Set([new URL(MAIN_ADDRESS).hostname, 'localhost', '127.0.0.1']);
 
 export async function checkSignIn(fetcher, hostname) {
   if (!MAY_ASK.has(hostname)) return { state: 'wrong-address' };

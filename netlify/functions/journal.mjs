@@ -16,8 +16,8 @@ async function forwardToSheet(payload) {
       return jsonResponse({ ok: false, configured: true, error: 'Journal is temporarily unavailable.' }, 503);
     }
   }
-  const webAppUrl = Netlify.env.get('JOURNAL_WEB_APP_URL');
-  const sharedSecret = Netlify.env.get('JOURNAL_SHARED_SECRET');
+  const webAppUrl = setting('JOURNAL_WEB_APP_URL');
+  const sharedSecret = setting('JOURNAL_SHARED_SECRET');
 
   if (!webAppUrl || !sharedSecret) {
     return jsonResponse({ ok: false, configured: false, error: 'Journal is not configured.' }, 503);

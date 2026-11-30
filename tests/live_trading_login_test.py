@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'aws/live'))
 import order_host
 from account_connect import ConnectError, proof_for
 from bridge import signature
-from trading_login import APP_CALLBACK, TradingLogin, effective_account
+from trading_login import APP_CALLBACK, TradingLogin, app_callback, effective_account
 
 SECRET = 'only-test-key-'*4
 APP = 'TESTTRADE-200'
@@ -54,6 +54,14 @@ class LoginTests(Case):
         self.assertTrue(url.startswith('https://api-t1.fyers.in/api/v3/generate-authcode?'))
         self.assertEqual((query['client_id'], query['redirect_uri']), ([APP], [APP_CALLBACK]))
         self.assertNotIn(APP_SECRET, url); self.assertEqual(self.calls, [])
+    def test_only_the_two_app_addresses_can_receive_the_sign_in(self):
+        self.assertEqual(app_callback(), 'https://optionsmentor.netlify.app/trading-login')
+        own = app_callback('https://app.optionsmentor.in')
+        self.assertEqual(own, 'https://app.optionsmentor.in/trading-login')
+        login = TradingLogin(self.base, SECRET, self.folder, lambda: self.app, requester=self.fyers, callback=own)
+        self.assertEqual(parse_qs(urlsplit(login.start()['loginUrl']).query)['redirect_uri'], [own])
+        for address in ('', 'https://evil.test', 'http://app.optionsmentor.in'):
+            with self.assertRaisesRegex(ValueError, 'INVALID_APP_ADDRESS'): app_callback(address)
     def test_good_sign_in_is_saved_privately_and_used(self):
         self.assertEqual(self.login.finish(self.state(), CODE), {'connected': True})
         file = self.folder/'trading-login.json'

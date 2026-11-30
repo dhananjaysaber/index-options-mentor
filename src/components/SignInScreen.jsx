@@ -60,7 +60,7 @@ export default function SignInScreen({ state }) {
       </>}
       {state === 'wrong-address' && <>
         <p>This copy of the app is closed. Open the app at its main address.</p>
-        <a className="app-sign-in-action" href={MAIN_ADDRESS}>optionsmentor.netlify.app</a>
+        <a className="app-sign-in-action" href={MAIN_ADDRESS}>{MAIN_ADDRESS.replace('https://', '')}</a>
       </>}
       {state === 'not-configured' && <p>Sign-in has not been set up on the server yet, so the app stays locked.</p>}
       {state === 'unavailable' && <>

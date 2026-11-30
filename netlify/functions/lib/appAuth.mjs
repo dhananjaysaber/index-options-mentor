@@ -4,7 +4,11 @@
 // Anything that cannot be checked is refused.
 import crypto from 'node:crypto';
 
-export const MAIN_ORIGIN = 'https://optionsmentor.netlify.app';
+// One main address at a time. Only these two exact addresses can ever be chosen;
+// anything else, or no setting, means the Netlify address.
+export const APP_ADDRESSES = Object.freeze(['https://optionsmentor.netlify.app', 'https://app.optionsmentor.in']);
+const env = name => String(globalThis.Netlify?.env?.get(name) ?? process.env[name] ?? '').trim();
+export const MAIN_ORIGIN = APP_ADDRESSES.find(address => address === env('APP_MAIN_ORIGIN')) ?? APP_ADDRESSES[0];
 export const APP_COOKIE = '__Host-iom_app';
 export const NONCE_COOKIE = '__Host-iom_nonce';
 const GOOGLE_KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -12,10 +16,11 @@ const GENERATION = 'sign-in-generation';
 const IST_OFFSET = 19800;
 
 let testServices = null;
+let recordStore = null;
 let keyCache = { keys: null, until: 0 };
 export function setTestServices(services) { testServices = services; }
-
-const env = name => String(globalThis.Netlify?.env?.get(name) ?? process.env[name] ?? '').trim();
+/** A host without Netlify's storage supplies its own record store. */
+export function setRecordStore(records) { recordStore = records; }
 
 export function config() {
   const value = {
@@ -80,6 +85,7 @@ export function approved(identity, settings = config()) {
 // ---- "sign out all devices" record ----
 async function store() {
   if (testServices?.store) return testServices.store;
+  if (recordStore) return recordStore;
   const { getStore } = await import('@netlify/blobs');
   const blobs = getStore({ name: 'iom-app-sign-in', consistency: 'strong' });
   return { get: key => blobs.get(key), set: (key, value, options) => blobs.set(key, value, options) };

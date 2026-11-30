@@ -10,6 +10,7 @@ DATA=Path('/var/lib/index-options-mentor/order-host')
 SERVICE='index-options-order-host.service'
 TIMER='index-options-order-backup.timer'
 NETLIFY='https://optionsmentor.netlify.app'
+OWN_ADDRESS='https://app.optionsmentor.in'
 PUBLIC_API='https://api.optionsmentor.in'
 UNIT_DIR=Path('/etc/systemd/system')
 NGINX_DIRS=('/etc/nginx/sites-enabled','/etc/nginx/conf.d')
@@ -29,12 +30,14 @@ def states():
     if any(v!='active' for v in result.values()):raise RuntimeError('An existing app/feed/journal/backup service is not active. No installation changes made.')
     return result
 
-def host_config(prior):
-    """Buying stays OFF. The trade limit and fee reserve already saved are kept."""
+def host_config(prior,app_address=None):
+    """Buying stays OFF. The saved trade limit, fee reserve and app address are kept."""
     config={'version':1,'realMoneyEnabled':False,'maxTradeAmount':30000,'feeReserve':100}
     for name in ('maxTradeAmount','feeReserve'):
         value=prior.get(name)
         if type(value) in (int,float) and 0<value<float('inf'):config[name]=value
+    address=app_address or prior.get('appAddress')
+    if address in (NETLIFY,OWN_ADDRESS):config['appAddress']=address
     return config
 
 def status_request(base,path,secret,owner):
@@ -49,6 +52,7 @@ def status_request(base,path,secret,owner):
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--verify-only',action='store_true');parser.add_argument('--journal-store',type=Path)
     parser.add_argument('--site-is-private',action='store_true',help='The website has a Netlify private lock: check the public server address, then check the website in the app.')
+    parser.add_argument('--app-address',choices=(NETLIFY,OWN_ADDRESS),help='Move the app to this address. Leave out to keep the saved one.')
     args=parser.parse_args()
     if sys.version_info<(3,12):raise RuntimeError('Python 3.12 or later required.')
     if not args.verify_only and (os.geteuid()!=0 or args.journal_store):raise RuntimeError('Use sudo python3 from SSH.')
@@ -161,7 +165,8 @@ WantedBy=multi-user.target
         old_active=active(SERVICE)=='active';old_enabled=subprocess.run(['systemctl','is-enabled','--quiet',SERVICE]).returncode==0
         old_timer=active(TIMER)=='active';old_timer_enabled=subprocess.run(['systemctl','is-enabled','--quiet',TIMER]).returncode==0
         try:
-            config_file.write_text(json.dumps(host_config(prior)));os.chown(config_file,0,user.pw_gid);os.chmod(config_file,0o640)
+            config=host_config(prior,args.app_address);website=config.get('appAddress',NETLIFY)
+            config_file.write_text(json.dumps(config));os.chown(config_file,0,user.pw_gid);os.chmod(config_file,0o640)
             for p,value in ((unit,unit_text),(backup_unit,backup_text),(timer,timer_text)):p.write_text(value);os.chmod(p,0o644)
             for p in targets:
                 source=p.read_text()
@@ -177,9 +182,9 @@ WantedBy=multi-user.target
                 except Exception:
                     if attempt==79:raise RuntimeError('The disabled order host could not start.')
                     time.sleep(.5)
-            print('Checking Netlify → signed AWS order host. No buy/sell requests are sent.',flush=True)
+            print('Checking '+website+' → signed AWS order host. No buy/sell requests are sent.',flush=True)
             website_checked=True
-            try:result=status_request(NETLIFY,'/api/orders/maintenance-status',secret,owner)
+            try:result=status_request(website,'/api/orders/maintenance-status',secret,owner)
             except urllib.error.HTTPError as error:
                 # Netlify's private lock answers 401 before the website sees the check.
                 # The app itself calls website -> server, so check that part there.

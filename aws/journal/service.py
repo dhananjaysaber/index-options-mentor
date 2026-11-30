@@ -25,7 +25,7 @@ def credentials():
     if len(data.get("secret", "")) < 32:
         raise RuntimeError("JOURNAL_SECRET_NOT_CONFIGURED")
     url = data.get("netlify", "")
-    if not re.fullmatch(r"https://[a-z0-9-]+\.netlify\.app", url):
+    if url != "https://app.optionsmentor.in" and not re.fullmatch(r"https://[a-z0-9-]+\.netlify\.app", url):
         raise RuntimeError("INVALID_NETLIFY_ORIGIN")
     return data
 

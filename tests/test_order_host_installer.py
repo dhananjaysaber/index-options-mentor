@@ -76,6 +76,13 @@ class HostInstallerTests(unittest.TestCase):
         self.assertEqual(self.site.read_text(),self.source);self.assertEqual(list(self.units.iterdir()),[])
     def test_signed_check_goes_to_the_single_main_address(self):
         self.assertEqual(self.mod.NETLIFY,'https://optionsmentor.netlify.app')
+    def test_the_new_app_address_is_saved_checked_and_kept_on_later_updates(self):
+        self.install(flags=['--app-address',self.mod.OWN_ADDRESS])
+        self.assertEqual(json.loads(self.mod.HOST_CONFIG.read_text())['appAddress'],'https://app.optionsmentor.in')
+        self.assertIn(('https://app.optionsmentor.in','/api/orders/maintenance-status'),self.asked)
+        self.assertEqual(self.mod.host_config(json.loads(self.mod.HOST_CONFIG.read_text()))['appAddress'],self.mod.OWN_ADDRESS)
+        self.assertNotIn('appAddress',self.mod.host_config({'appAddress':'https://evil.test'}))
+        self.assertEqual(self.mod.host_config({'appAddress':self.mod.OWN_ADDRESS},self.mod.NETLIFY)['appAddress'],self.mod.NETLIFY)
     def test_private_website_is_accepted_only_with_the_flag_and_checks_the_public_server_address(self):
         self.install(flags=['--site-is-private'],website_code=401)
         self.assertIn((self.mod.PUBLIC_API,'/monitor/orders/status'),self.asked)

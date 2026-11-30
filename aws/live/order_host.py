@@ -18,7 +18,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import urllib.request
 from account_connect import secure_json,verify_owner,NoRedirect
-from trading_login import TradingLogin
+from trading_login import TradingLogin,app_callback
 from bridge import signature
 from orders import Orders,encoded
 from planner import EntryPlanner
@@ -254,7 +254,8 @@ def main():
     config={'version':1,'realMoneyEnabled':False,'maxTradeAmount':30000,'feeReserve':100} if preflight else startup('HOST_CONFIGURATION',lambda:secure_json(CONFIG))
     account=startup('ACCOUNT_CONFIGURATION',lambda:secure_json(ACCOUNT))
     secret=startup('JOURNAL_CONFIGURATION',lambda:secure_json('/etc/index-options-journal.json'))['secret']
-    login=TradingLogin(account,secret,DATA,lambda:secure_json(TRADING_APP))
+    callback=startup('HOST_CONFIGURATION',lambda:app_callback(config.get('appAddress')))
+    login=TradingLogin(account,secret,DATA,lambda:secure_json(TRADING_APP),callback=callback)
     # The newest sign-in, including the app's Connect trading account, also in preflight.
     account=login.account()
     try:runtime=build(config,account,secret)

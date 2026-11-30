@@ -6,11 +6,11 @@ export const CLIENT_ID = 'test-client.apps.googleusercontent.com';
 export const APPROVED = { email: 'test.owner@gmail.com', sub: '1000000001' };
 const keys = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 
-export function setUpAppAuth() {
+export function setUpAppAuth({ ownRecords = false } = {}) {
   const world = { values: new Map(), storeDown: false };
   const check = () => { if (world.storeDown) throw Error('STORE_DOWN'); };
   setTestServices({
-    store: {
+    store: ownRecords ? null : {
       async get(key) { check(); return world.values.get(key) ?? null; },
       async set(key, value, options = {}) {
         check();
