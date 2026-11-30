@@ -53,7 +53,7 @@ try {
  await page.clock.install({time:new Date(fixed)});
  const started=Date.now(),now=()=>new Date(Date.parse(fixed)+Date.now()-started).toISOString();
  const pageErrors=[],actions=[],buys=[],sells=[];
- let held=[],serverSide='CE',serverDown=false;
+ let held=[],finished=[],serverSide='CE',serverDown=false;
  page.on('pageerror',error=>pageErrors.push(error.message));
  await page.addInitScript(()=>{
    // The old app switches are left ON: they must no longer open any app trade.
@@ -75,14 +75,16 @@ try {
      const symbol='NSE:NIFTY26D0125800'+serverSide;
      const plan={available:true,symbol,quantity:130,lots:2,buyPrice:140,premiumCost:18200,feeReserve:100,initialStop:131};
      if(action==='practice-status')return serverDown?send({ok:false,error:'PRACTICE_NOT_AVAILABLE'},503):send({ok:true,practice:true,
-       practiceStatus:{practice:true,settings:{tradeAmount:35000,mentorAutoOpen:false,scalpAutoOpen:false},positions:held,attentionRequired:false,needsChecking:[]}});
+       practiceStatus:{practice:true,settings:{tradeAmount:35000,mentorAutoOpen:false,scalpAutoOpen:false},positions:held,closedToday:finished,attentionRequired:false,needsChecking:[]}});
      if(action==='practice-preview')return send({ok:true,practice:true,preview:{trades:{CORE:{available:false,reason:'MENTOR_ENTRY_NOT_READY'},SCALP:plan}}});
      if(action==='practice-buy'){
        const asked=request.postDataJSON();buys.push(asked);
-       held=[{id:'srv-1',strategy:asked.strategy,state:'MANAGING',symbol:asked.symbol,quantity:130,entry:139.95,lastPrice:142.5,stop:131,selling:false}];
+       held=[{id:'srv-1',strategy:asked.strategy,state:'MANAGING',symbol:asked.symbol,quantity:130,entry:139.95,lastPrice:142.5,stop:131,selling:false,
+         details:{side:'CE',openedAt:fixed,underlyingEntry:25845,underlyingStop:25832,underlyingTarget:25858,scalpMaxHoldMinutes:12,scalpTrailingActive:false}}];
        return send({ok:true,practice:true,order:{state:'MANAGING'}});
      }
-     if(action==='practice-exit'){sells.push(request.postDataJSON());held=[];return send({ok:true,practice:true,order:{state:'CLOSED'}});}
+     if(action==='practice-exit'){sells.push(request.postDataJSON());held=[];
+       finished=[{id:'srv-1',strategy:'SCALP',symbol:mockSymbol,quantity:130,entry:139.95,exit:142.4,pnl:318.5,reason:'USER_EXIT'}];return send({ok:true,practice:true,order:{state:'CLOSED'}});}
      return send({ok:true,realMoneyEnabled:false,positions:[],attentionRequired:false,settings:{},livePrices:{receiving:true},practiceAvailable:true});
    }
    if(path==='/api/fyers/status')data={configured:true,authenticated:true};
@@ -150,6 +152,12 @@ try {
  await buy.evaluate(node=>{node.click();node.click();node.click();});
  const card=page.locator('.fyers-ref-scalp .server-trade-card');
  await card.waitFor({state:'visible',timeout:20000});
+ const notices=page.locator('.server-trade-notices');
+ await waitText('.server-trade-notices','Practice BOUGHT: Scalp NIFTY26D0125800CE, qty 130, at ₹139.95');
+ assert.match(await text(card),/NIFTY entry 25,845.*NIFTY stop 25,832.*NIFTY target 25,858.*Time limit 12 minutes/i);
+ await waitText('.fyers-ref-scalp-chart','ENTRY 25,845');
+ await page.locator('.fyers-ref-scalp-chart .nifty-chart-canvas').first().evaluate(node=>node.scrollIntoView({block:'center'}));
+ await page.waitForTimeout(800);await shot('4b-open-trade-lines');
  assert.equal(buys.length,1,'Repeated taps send one practice buy');
  assert.deepEqual({strategy:buys[0].strategy,quantity:buys[0].quantity,tradeAmount:buys[0].tradeAmount},{strategy:'SCALP',quantity:130,tradeAmount:35000});
  await waitText('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy','Trade already open');
@@ -172,6 +180,10 @@ try {
  await positions.getByRole('button',{name:'PRACTICE SELL'}).first().click();
  await positions.locator('.server-trade-card').waitFor({state:'detached',timeout:20000});
  assert.deepEqual(sells,[{entryId:'srv-1'}]);
+ await waitText('.server-trade-notices','Practice SOLD.*at ₹142.4.*\\+₹318.5 before charges. Why: you tapped Sell');
+ await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(500);await shot('8-sold-message');
+ await notices.getByRole('button',{name:'OK'}).click();
+ await notices.waitFor({state:'detached'});
  await nav.nth(1).click();
  await waitText('.fyers-ref-scalp .main-practice-note','The practice trade has closed');
 

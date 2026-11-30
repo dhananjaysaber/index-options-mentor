@@ -114,11 +114,13 @@ test('integration preserves option-profit trail, stop, Scalp and journal', () =>
   assert.match(app, /updateLivePosition/);
   const panel = readFileSync(new URL('../src/components/LivePositionPanel.jsx', import.meta.url), 'utf8');
   const history = readFileSync(new URL('../src/components/History.jsx', import.meta.url), 'utf8');
-  assert.match(app, /computeCoreTargetIndexTrail/);
-  assert.match(app, /isCoreTargetIndexTrailBreached\(corePosition\)/);
-  assert.match(app, /CORE_TARGET_INDEX_TRAIL/);
-  assert.match(app, /isCoreOptionTrailBreached\(corePosition\)/);
-  assert.match(app, /SCALP_OPTION_PROFIT_TRAIL/);
+  const server = readFileSync(new URL('../aws/live/exitSignals.mjs', import.meta.url), 'utf8');
+  assert.match(server, /isCoreTargetIndexTrailBreached\(next,nowMs\)/);
+  assert.match(server, /CORE_TARGET_INDEX_TRAIL/);
+  assert.match(server, /isCoreOptionTrailBreached\(next,nowMs\)/);
+  assert.match(server, /SCALP_OPTION_PROFIT_TRAIL/);
+  assert.match(managed, /computeCoreTargetIndexTrail/);
+  assert.doesNotMatch(app, /isCoreTargetIndexTrailBreached|closedBy: 'MENTOR'/);
   assert.match(managed, /lastUnderlyingQuoteAt:/);
   assert.match(panel, /TARGET-BASED NIFTY TRAIL/);
   assert.match(history, /CORE_TARGET_INDEX_TRAIL/);

@@ -10,6 +10,7 @@ import { coreScreenRule } from './CoreQuickActions.jsx';
 import MentorWorkflow from './MentorWorkflow.jsx';
 import CoreQuickActions from './CoreQuickActions.jsx';
 import PositionAlertBanner from './PositionAlertBanner.jsx';
+import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory } from './History.jsx';
@@ -143,7 +144,7 @@ export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketData
   return <div className="fyers-ref-page fyers-ref-core">
     <div className="fyers-ref-trade-grid">
       <div className="fyers-ref-chart-column">
-        <div className="fyers-ref-chart"><TraderMarketPanel snapshot={snapshot} availableTimeframes={['3','5','15']} /></div>
+        <div className="fyers-ref-chart"><TraderMarketPanel snapshot={snapshot} availableTimeframes={['3','5','15']} position={chartPosition(tradeFor(server.trades,'CORE')) || corePosition} /></div>
         <div className="fyers-ref-livepath"><MentorWorkflow snapshot={snapshot}/></div>
         <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={scalpPosition} coreMentor={coreMentor} scalpMentor={scalpMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit} server={server}/></div>
       </div>
@@ -185,7 +186,7 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
   return <div className="fyers-ref-page fyers-ref-scalp">
     <div className="fyers-ref-scalp-grid">
       <div className="fyers-ref-chart-column">
-        <section className="fyers-ref-card fyers-ref-scalp-chart"><NiftyStrategyChart snapshot={snapshot} position={position} defaultTimeframe="3" scalp={ev} strategyNote="5m context · 3m execution" availableTimeframes={['3','5']} /></section>
+        <section className="fyers-ref-card fyers-ref-scalp-chart"><NiftyStrategyChart snapshot={snapshot} position={chartPosition(tradeFor(server.trades,'SCALP')) || position} defaultTimeframe="3" scalp={ev} strategyNote="5m context · 3m execution" availableTimeframes={['3','5']} /></section>
         <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={position} coreMentor={coreMentor} scalpMentor={positionMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit} server={server}/></div>
       </div>
       <div className="fyers-ref-decision-column">

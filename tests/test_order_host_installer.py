@@ -109,6 +109,13 @@ class HostInstallerTests(unittest.TestCase):
     def test_trade_confirmed_sold_outside_the_app_does_not_block_reinstall(self):
         self.ledger(outside=65);self.install()
         self.assertNotIn('operatorApprovedAppId',json.loads(self.mod.HOST_CONFIG.read_text()))
+    def test_update_keeps_the_saved_trade_limit_and_leaves_real_money_off(self):
+        self.mod.HOST_CONFIG.write_text(json.dumps({'version':1,'realMoneyEnabled':False,'maxTradeAmount':1000000,'feeReserve':150,'operatorApprovedAppId':'TRADINGAPP-200'}))
+        self.install();config=json.loads(self.mod.HOST_CONFIG.read_text())
+        self.assertEqual(config,{'version':1,'realMoneyEnabled':False,'maxTradeAmount':1000000,'feeReserve':150})
+    def test_unusable_saved_limits_fall_back_to_the_defaults(self):
+        for bad in (True,-5,0,'1000000',None,float('inf')):
+            self.assertEqual(self.mod.host_config({'maxTradeAmount':bad,'feeReserve':bad}),{'version':1,'realMoneyEnabled':False,'maxTradeAmount':30000,'feeReserve':100})
     def test_every_local_import_is_inside_each_setup_package(self):
         import ast,base64,posixpath,re,zlib
         for name in ('order-host','execution-connect','live-connect'):

@@ -29,6 +29,14 @@ def states():
     if any(v!='active' for v in result.values()):raise RuntimeError('An existing app/feed/journal/backup service is not active. No installation changes made.')
     return result
 
+def host_config(prior):
+    """Buying stays OFF. The trade limit and fee reserve already saved are kept."""
+    config={'version':1,'realMoneyEnabled':False,'maxTradeAmount':30000,'feeReserve':100}
+    for name in ('maxTradeAmount','feeReserve'):
+        value=prior.get(name)
+        if type(value) in (int,float) and 0<value<float('inf'):config[name]=value
+    return config
+
 def status_request(base,path,secret,owner):
     body=b'{}';stamp=str(int(time.time()));nonce=uuid.uuid4().hex
     message='\n'.join(['v1',stamp,nonce,owner,'POST',path,hashlib.sha256(body).hexdigest()])
@@ -74,7 +82,8 @@ def main():
         from trading_login import effective_account
         step('checking the running services, settings and order records')
         before=states();config_file=HOST_CONFIG;no_links(config_file);no_links(DATA)
-        if config_file.exists() and secure_json(config_file).get('realMoneyEnabled') is not False:raise RuntimeError('An enabled order host exists. It was not changed.')
+        prior=secure_json(config_file) if config_file.exists() else {}
+        if config_file.exists() and prior.get('realMoneyEnabled') is not False:raise RuntimeError('An enabled order host exists. It was not changed.')
         database=DATA/'orders.sqlite3'
         if database.exists():
             no_links(database)
@@ -152,7 +161,7 @@ WantedBy=multi-user.target
         old_active=active(SERVICE)=='active';old_enabled=subprocess.run(['systemctl','is-enabled','--quiet',SERVICE]).returncode==0
         old_timer=active(TIMER)=='active';old_timer_enabled=subprocess.run(['systemctl','is-enabled','--quiet',TIMER]).returncode==0
         try:
-            config_file.write_text(json.dumps({'version':1,'realMoneyEnabled':False,'maxTradeAmount':30000,'feeReserve':100}));os.chown(config_file,0,user.pw_gid);os.chmod(config_file,0o640)
+            config_file.write_text(json.dumps(host_config(prior)));os.chown(config_file,0,user.pw_gid);os.chmod(config_file,0o640)
             for p,value in ((unit,unit_text),(backup_unit,backup_text),(timer,timer_text)):p.write_text(value);os.chmod(p,0o644)
             for p in targets:
                 source=p.read_text()

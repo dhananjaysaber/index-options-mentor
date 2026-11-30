@@ -119,6 +119,22 @@ class SameRulesTests(Case):
         position = self.practice.status()['positions'][0]
         self.assertEqual((position['quantity'], position['entry'], position['stop']), (130, 230, 220))
 
+    def test_status_shows_chart_levels_then_how_the_trade_ended(self):
+        id, _ = self.buy()
+        status = self.practice.status()
+        self.assertEqual(status['closedToday'], [])
+        details = status['positions'][0]['details']
+        self.assertEqual((details['side'], details['underlyingStop'], details['underlyingTarget']), ('PE', 25100, 24900))
+        self.assertIn('openedAt', details)
+        self.practice.request_exit(id); self.tick(); self.tick()
+        status = self.practice.status()
+        self.assertEqual(status['positions'], [])
+        (closed,) = status['closedToday']
+        self.assertEqual((closed['id'], closed['quantity'], closed['entry'], closed['reason']), (id, 130, 230, 'USER_EXIT'))
+        self.assertEqual(closed['pnl'], round((closed['exit'] - 230) * 130, 2))
+        self.day_time += 86400
+        self.assertEqual(self.practice.status()['closedToday'], [])
+
     def test_two_lots_and_one_buy_open_at_a_time_across_strategies(self):
         self.buy()
         self.assertEqual(self.practice.preview(30000)['trades']['CORE'], {'available': False, 'reason': 'LOT_LIMIT_IN_USE'})

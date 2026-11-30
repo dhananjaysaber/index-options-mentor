@@ -100,19 +100,22 @@ try {
   // This page's clock is fixed on a later date, so its fake sign-in must match.
   await auto.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({signedIn:true,expiresAt:Date.parse('2026-12-01T06:30:00Z')/1000})}));
   await auto.goto(base,{waitUntil:'domcontentloaded'});
-  await auto.locator('.premium-mobile-bottom-nav button').nth(3).click();
-  await auto.locator('.history-panel').getByText('NIFTY26NOV25400CE',{exact:false}).first().waitFor();
-  const automatic=await auto.evaluate(async()=>{
+  // The app no longer sells by itself, even with the old switch left ON and the
+  // profit trail already crossed. The older trade stays until you tap Sell.
+  await auto.locator('.premium-mobile-bottom-nav button').nth(1).click();
+  await auto.locator('.older-app-trade-note').first().waitFor({state:'visible'});
+  await auto.waitForTimeout(3000);
+  const kept=await auto.evaluate(()=>JSON.parse(localStorage.getItem('index-options-mentor-scalp-position-v41'))?.id);
+  assert.equal(kept,'quota-auto','The app did not auto-sell the older trade');
+  await auto.locator('.fyers-ref-scalp-sell').click();
+  await auto.locator('.older-app-trade-note').first().waitFor({state:'detached'});
+  const manual=await auto.evaluate(async()=>{
     const db=await new Promise(resolve=>{const r=indexedDB.open('index-options-mentor-trading-state-v1');r.onsuccess=()=>resolve(r.result);});
     const row=await new Promise(resolve=>{const r=db.transaction('trades').objectStore('trades').get('quota-auto');r.onsuccess=()=>resolve(r.result);});db.close();return row;
   });
-  assert.equal(automatic.exit,174,'exit uses observed premium, not historical floor');
-  assert.equal(automatic.exitReasonCode,'SCALP_OPTION_PROFIT_TRAIL');
-  await auto.reload();
-  await auto.locator('.premium-mobile-bottom-nav button').nth(3).click();
-  await auto.locator('.history-panel').getByText('NIFTY26NOV25400CE',{exact:false}).first().waitFor();
+  assert.equal(manual.exitMethod,'MANUAL');
   assert.deepEqual(exceptions,[]);
-  console.log('PASS quota-full iPhone: automatic trailing exit saved at observed price and survives reopening');
+  console.log('PASS quota-full iPhone: the app never auto-sells; your Sell tap is saved once');
 } finally {
   if(browser)await browser.close();server.kill('SIGTERM');
 }

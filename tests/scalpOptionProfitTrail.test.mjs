@@ -81,13 +81,15 @@ test('integration keeps the index-R trail, stop, target and 12m time limit indep
   const managed = read('src/engine/managedPosition.js');
   assert.match(app, /updateLivePosition/);
   assert.match(managed, /const trail = scalpTrail\(bestR, current.scalpTrailingFloorR\)/);
-  assert.match(app, /SCALP_TRAILING_STOP/);
-  assert.match(app, /SCALP_OPTION_PROFIT_TRAIL/);
-  assert.match(app, /SCALP_TIME_EXIT/);
-  assert.match(app, /computeScalpOptionTrail/);
+  const server = read('aws/live/exitSignals.mjs');
+  assert.match(server, /SCALP_TRAILING_STOP/);
+  assert.match(server, /isScalpOptionTrailBreached\(next,nowMs\)/);
+  assert.match(server, /SCALP_OPTION_PROFIT_TRAIL/);
+  assert.match(server, /deriveScalpPositionMentor/);
+  assert.match(read('src/engine/positionMentor.js'), /SCALP_TIME_EXIT/);
+  assert.match(managed, /computeScalpOptionTrail/);
   assert.match(managed, /lastOptionQuoteAt: hasCurrentOptionQuote/);
-  assert.match(app, /isScalpOptionTrailBreached\(scalpPosition\)/);
-  assert.match(app, /scalpPosition\?\.lastOptionQuoteAt/);
+  assert.doesNotMatch(app, /isScalpOptionTrailBreached|reasonCode: 'SCALP_TIME_EXIT'|closedBy: 'MENTOR'/);
   assert.doesNotMatch(app, /StockScanner|StockPaperPosition/);
 });
 

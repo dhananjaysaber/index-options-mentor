@@ -109,3 +109,8 @@ html[data-theme] #root .premium-design-shell .fyers-ref-core .strategy-quick-act
 html[data-theme] #root .premium-design-shell .server-trade-card{width:100%;box-sizing:border-box;align-self:stretch;justify-self:stretch;}
 html[data-theme] #root .premium-design-shell .fyers-ref-scalp .fyers-ref-actions:has(.fyers-ref-scalp-sell:not(:disabled)) .fyers-ref-scalp-sell{grid-column:1/-1!important;width:100%!important;}
 html[data-theme] #root .premium-design-shell .fyers-ref-positions .main-practice-note{margin:8px 0;}
+
+/* Server practice buy and sell messages. Stays until OK is tapped. */
+.server-trade-notices{position:sticky;top:76px;z-index:60;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid #3d8bfd;background:#0f1b2d;color:#f2f6fc;display:grid;gap:6px}
+.server-trade-notices p{margin:0;font-size:13px;line-height:1.35}
+.server-trade-notices button{justify-self:end;min-width:72px;min-height:36px;border-radius:9px;border:0;background:#3d8bfd;color:#fff;font-weight:700}

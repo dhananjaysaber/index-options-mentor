@@ -1,0 +1,65 @@
+// Works out which Server practice trades were bought or sold since the last reading.
+// It only reads. The first reading after opening the app announces nothing.
+import { strategyName } from './mainScreenPractice.js';
+
+const REASONS = {
+  USER_EXIT: 'you tapped Sell',
+  END_OF_DAY: 'end-of-day sale',
+  PRACTICE_STOP: 'option stop price reached',
+  STRUCTURE_INVALIDATED: 'NIFTY stop reached',
+  SCALP_TARGET: 'Scalp target reached',
+  SCALP_STOP: 'Scalp NIFTY stop reached',
+  SCALP_CONTEXT_EXIT: 'Scalp momentum lost',
+  SCALP_PROFIT_PROTECT: 'Scalp profit protection',
+  STRATEGY_DETERIORATION: '13-point setup weakened',
+  PROFIT_PROTECTION_EXIT: '13-point profit protection',
+  SCALP_TIME_EXIT: 'Scalp time limit',
+  SCALP_TRAILING_STOP: 'Scalp trailing stop',
+  SCALP_OPTION_PROFIT_TRAIL: 'Scalp profit protection',
+  CORE_OPTION_PROFIT_TRAIL: '13-point profit protection',
+  CORE_TARGET_INDEX_TRAIL: '13-point trailing after target',
+  PROTECTION_FAILED: 'the stop could not be placed',
+  PROTECTION_LOST: 'the stop was lost',
+  STOP_NOT_FILLED: 'the stop did not fill',
+  STOP_PART_FILLED: 'the stop filled only partly'
+};
+
+export const exitReasonText = code => REASONS[code] || String(code || 'strategy exit').replaceAll('_', ' ').toLowerCase();
+
+const rupees = value => '₹' + Math.abs(Number(value)).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const named = trade => `${strategyName(trade.strategy)} ${String(trade.symbol || '').replace('NSE:', '')}`;
+
+/** `seen` is null before the first reading. Returns the new `seen` and the alerts. */
+export function tradeAlerts(seen, status) {
+  if (!status) return { seen, alerts: [] };
+  const open = (status.positions || []).filter(trade => trade.entry != null);
+  const closed = status.closedToday || [];
+  if (!seen) {
+    return { seen: { open: new Map(open.map(t => [t.id, t])), told: new Set(closed.map(t => t.id)) }, alerts: [] };
+  }
+  const alerts = [], told = new Set(seen.told), held = new Map(seen.open);
+  const bought = trade => ({ id: trade.id + ':bought', kind: 'bought',
+    text: `Practice BOUGHT: ${named(trade)}, qty ${trade.quantity}, at ${rupees(trade.entry)}.` });
+  for (const trade of open) {
+    if (!held.has(trade.id) && !told.has(trade.id)) alerts.push(bought(trade));
+    held.set(trade.id, trade);
+  }
+  // Oldest first, including a trade bought and sold between two readings.
+  for (const trade of [...closed].reverse()) {
+    if (told.has(trade.id)) continue;
+    if (!held.has(trade.id)) alerts.push(bought(trade));
+    alerts.push({ id: trade.id + ':sold', kind: 'sold',
+      text: `Practice SOLD: ${named(trade)} at ${rupees(trade.exit)}. Result ${trade.pnl >= 0 ? '+' : '−'}${rupees(trade.pnl)} before charges. Why: ${exitReasonText(trade.reason)}.` });
+    told.add(trade.id); held.delete(trade.id);
+  }
+  // A server without the update lists no finished trades: say only that it closed.
+  const stillThere = new Set((status.positions || []).map(t => t.id));
+  for (const [id, trade] of held) {
+    if (stillThere.has(id)) continue;
+    held.delete(id);
+    if (told.has(id)) continue;
+    told.add(id);
+    alerts.push({ id: id + ':closed', kind: 'sold', text: `Practice trade CLOSED: ${named(trade)}. See the Journal for the result.` });
+  }
+  return { seen: { open: held, told }, alerts };
+}

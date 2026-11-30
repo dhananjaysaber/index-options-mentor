@@ -49,9 +49,11 @@ test('runner exits only on fresh exact-option quotes, never stale snapshot alone
 
 test('integration retains Scalp separate and journal closes outside React position updater', () => {
   const app = readFileSync(new URL('../src/AppV3.jsx', import.meta.url), 'utf8');
-  assert.match(app, /computeCoreOptionTrail/);
-  assert.match(app, /isCoreOptionTrailBreached\(corePosition\)/);
-  assert.match(app, /SCALP_OPTION_PROFIT_TRAIL/);
-  assert.match(app, /CORE_OPTION_PROFIT_TRAIL/);
+  const server = readFileSync(new URL('../aws/live/exitSignals.mjs', import.meta.url), 'utf8');
+  // Only the server sells automatically; it keeps the same profit protection.
+  assert.match(server, /isCoreOptionTrailBreached\(next,nowMs\)/);
+  assert.match(server, /CORE_OPTION_PROFIT_TRAIL/);
+  assert.match(server, /SCALP_OPTION_PROFIT_TRAIL/);
+  assert.doesNotMatch(app, /isCoreOptionTrailBreached|reasonCode: 'CORE_OPTION_PROFIT_TRAIL'|closedBy: 'MENTOR'/);
   assert.doesNotMatch(app, /setter\(current => \{\s*if \(!current\) return current;\s*const closed = closeTrade/);
 });

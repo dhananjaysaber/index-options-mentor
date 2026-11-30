@@ -49,6 +49,8 @@ export default function LivePositionPanel({ position, onExit, history = [], snap
         <span className="simulation-pill open">PAPER</span>
       </div>
 
+      <p className="main-practice-note older-app-trade-note" role="note">Older app practice trade: it will not sell itself. Tap Sell yourself.</p>
+
       <div className="position-live-hero">
         <div className={`position-pnl-hero ${livePnl == null ? '' : livePnl >= 0 ? 'positive' : 'negative'}`}>
           <span>EST. SIM P&amp;L · {mark ? 'FRESH LTP' : 'STALE QUOTE'}</span>

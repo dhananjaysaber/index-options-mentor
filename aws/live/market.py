@@ -13,6 +13,22 @@ import urllib.request
 from account_connect import NoRedirect
 
 TZ=ZoneInfo('Asia/Kolkata')
+# 3 and 5 minute candles both start from 09:15 IST, which falls on these marks.
+CANDLE_SECONDS=(180,300)
+# FYERS is given this long to finish a candle before it is asked for.
+CANDLE_SETTLE_SECONDS=2
+
+
+def last_candle_close(stamp):
+    return max(int(stamp//size)*size for size in CANDLE_SECONDS)
+
+
+def candles_cover(fetched_at,stamp):
+    """True when candles asked for at fetched_at hold every candle closed by stamp.
+
+    A copy asked for earlier still holds the last candle half built, which the
+    strategies would wrongly read as finished."""
+    return fetched_at>=last_candle_close(stamp)+CANDLE_SETTLE_SECONDS
 
 
 def read_nifty_master(stream, *, max_bytes=256*1024*1024, chunk_size=65536, max_record=1024*1024):
@@ -79,8 +95,8 @@ def read_nifty_master(stream, *, max_bytes=256*1024*1024, chunk_size=65536, max_
     return result
 
 class Market:
-    def __init__(self,client,settings,clock=time.time):
-        self.client,self.settings,self.clock=client,settings,clock
+    def __init__(self,client,settings,clock=time.time,sleep=time.sleep):
+        self.client,self.settings,self.clock,self.sleep=client,settings,clock,sleep
         self.lock=threading.RLock();self.master={};self.master_at=0;self.history={};self.history_at=0
         self.latest=None;self.last_error='STRATEGY_NOT_LOADED';self.refresh_lock=threading.Lock()
     def session_open(self):
@@ -116,15 +132,25 @@ class Market:
         with self.refresh_lock:
             now=datetime.fromtimestamp(self.clock(),TZ);today=now.strftime('%Y-%m-%d')
             self.refresh_master()
-            if self.clock()-self.history_at>60 or not self.history:
+            asked_at=self.clock()
+            if asked_at-self.history_at>60 or not self.history or not candles_cover(self.history_at,asked_at):
+                # Just after a candle closes, give FYERS a moment first. A short
+                # wait keeps the last reading from running out meanwhile.
+                if not candles_cover(asked_at,asked_at):
+                    self.sleep(last_candle_close(asked_at)+CANDLE_SETTLE_SECONDS-asked_at)
+                    asked_at=self.clock()
                 histories={}
                 for resolution in ('5','3'):
                     histories[resolution]=self.client.market('/history',{'symbol':'NSE:NIFTY50-INDEX','resolution':resolution,'date_format':'1','range_from':(now-timedelta(days=8)).strftime('%Y-%m-%d'),'range_to':today,'cont_flag':'1'})
-                self.history,self.history_at=histories,self.clock()
+                # Timed from when it was asked for, not when the answer arrived.
+                self.history,self.history_at=histories,asked_at
             market={'quoteResponse':self.client.market('/quotes',{'symbols':'NSE:NIFTY50-INDEX'}),
                     'historyResponse':self.history['5'],
                     'chainResponse':self.client.market('/options-chain-v3',{'symbol':'NSE:NIFTY50-INDEX','strikecount':12,'greeks':'1'})}
-            data={'market':market,'threeMinute':self.history['3'].get('candles',[]),'settings':self.settings(), 'nowMs':self.clock()*1000,'masterAt':self.master_at*1000,'symbolLots':{s:{'minLotSize':r.get('minLotSize')} for s,r in self.master.items()}}
+            read_at=self.clock()
+            # A candle may have closed while prices were loading.
+            if not candles_cover(self.history_at,read_at):return None
+            data={'market':market,'threeMinute':self.history['3'].get('candles',[]),'settings':self.settings(), 'nowMs':read_at*1000,'masterAt':self.master_at*1000,'symbolLots':{s:{'minLotSize':r.get('minLotSize')} for s,r in self.master.items()}}
             proc=subprocess.run(['node',str(Path(__file__).with_name('entrySignals.mjs'))],input=json.dumps(data),text=True,capture_output=True,check=True,timeout=20)
             value=json.loads(proc.stdout)
             if not isinstance(value.get('tickets'),dict):raise ValueError('INVALID_STRATEGY_RESULT')

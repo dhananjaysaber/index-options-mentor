@@ -1,4 +1,5 @@
 import { journalPeriod } from './services/journalFilters.js';
+import { tradeAlerts } from './services/serverTradeAlerts.js';
 import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, JournalTabs, FyersSettings } from './components/FyersReferenceViews.jsx';
 import { updateLivePosition } from './engine/managedPosition.js';
 import { readTradingJson, writeTradingJson, commitPaperClose } from './services/tradingStorage.js';
@@ -19,9 +20,6 @@ import ScalpFooter from './components/ScalpFooter.jsx';
 import useLiveQuote from './hooks/useLiveQuote.js';
 import { useServerPractice } from './hooks/useServerPractice.js';
 import { useScalpResearch } from './hooks/useScalpResearch.js';
-import { computeScalpOptionTrail, isScalpOptionTrailBreached } from './engine/scalpOptionTrail.js';
-import { computeCoreOptionTrail, isCoreOptionTrailBreached } from './engine/coreOptionTrail.js';
-import { computeCoreTargetIndexTrail, isCoreTargetIndexTrailBreached } from './engine/coreTargetIndexTrail.js';
 import CoreResearchPanel from './components/CoreResearchPanel.jsx';
 import CoreQuickActions from './components/CoreQuickActions.jsx';
 import MobileMentorDashboardV41 from './components/MobileMentorDashboardV41.jsx';
@@ -94,7 +92,6 @@ export default function AppV3() {
   const [alertsEnabled, setAlertsEnabled] = useState(() => readString(ALERTS_KEY, '0') === '1');
   const [notificationPermission, setNotificationPermission] = useState(() => typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const audioRef = useRef(null);
-  const autoExitRef = useRef({ core: '', scalp: '', trail: '', option: '', coreOption: '', coreTarget: '', time: '' });
   const closingTradeIdsRef = useRef(new Set());
   const positionRefs = useRef({ core: null, scalp: null });
   positionRefs.current = { core: corePosition, scalp: scalpPosition };
@@ -369,166 +366,23 @@ export default function AppV3() {
   // Automatic buying happens only on the server (Settings → Practice), so that one
   // record decides what is open. This app no longer opens practice trades by itself.
   const server = useServerPractice(settings, Boolean(corePosition || scalpPosition));
+  const [tradeNotices, setTradeNotices] = useState([]);
+  const seenTrades = useRef(null);
 
+  // Tells you when your server buys or sells a practice trade. Display and sound only.
   useEffect(() => {
-    if (!corePosition || !coreMentor || settings.mentorAutoClose === false || coreMentor.alertLevel !== 'exit') {
-      autoExitRef.current.core = '';
-      return;
+    const { seen, alerts } = tradeAlerts(seenTrades.current, server.status);
+    seenTrades.current = seen;
+    if (!alerts.length) return;
+    setTradeNotices(old => [...old, ...alerts].slice(-4));
+    if (alertsEnabled) {
+      playExitTone(audioRef);
+      alerts.forEach(sendTradeNotification);
     }
-    const signature = `${corePosition.id}:${coreMentor.reasonCode}`;
-    if (autoExitRef.current.core === signature) return;
-    autoExitRef.current.core = signature;
-    exitStrategy('core', {
-      mentorState: coreMentor.title,
-      reasonCode: coreMentor.reasonCode,
-      reason: coreMentor.reason,
-      rMultiple: coreMentor.rMultiple,
-      closedBy: 'MENTOR'
-    });
-  }, [corePosition?.id, coreMentor?.alertLevel, coreMentor?.reasonCode, settings.mentorAutoClose]);
+  }, [server.status]);
 
-  useEffect(() => {
-    if (!scalpPosition || !scalpMentor || settings.scalpAutoClose === false || scalpMentor.alertLevel !== 'exit') {
-      autoExitRef.current.scalp = '';
-      return;
-    }
-    const signature = `${scalpPosition.id}:${scalpMentor.reasonCode}`;
-    if (autoExitRef.current.scalp === signature) return;
-    autoExitRef.current.scalp = signature;
-    exitStrategy('scalp', {
-      mentorState: scalpMentor.title,
-      reasonCode: scalpMentor.reasonCode,
-      reason: scalpMentor.reason,
-      rMultiple: scalpMentor.rMultiple,
-      closedBy: 'MENTOR'
-    });
-  }, [scalpPosition?.id, scalpMentor?.alertLevel, scalpMentor?.reasonCode, settings.scalpAutoClose]);
-
-  useEffect(() => {
-    if (!scalpPosition || settings.scalpAutoClose === false || !scalpPosition.scalpTrailingActive) {
-      autoExitRef.current.trail = '';
-      return;
-    }
-    const floor = Number(scalpPosition.scalpTrailingFloorR);
-    const currentR = Number(scalpPosition.currentR);
-    if (!Number.isFinite(floor) || !Number.isFinite(currentR) || currentR > floor) return;
-    const signature = `${scalpPosition.id}:${floor.toFixed(2)}`;
-    if (autoExitRef.current.trail === signature) return;
-    autoExitRef.current.trail = signature;
-    exitStrategy('scalp', {
-      mentorState: 'SCALP TRAILING STOP',
-      reasonCode: 'SCALP_TRAILING_STOP',
-      reason: `Automatic trailing protection was triggered at ${formatR(currentR)} after the trade reached ${formatR(scalpPosition.bestR)}. The protected floor was ${formatR(floor)}.`,
-      rMultiple: currentR,
-      closedBy: 'MENTOR'
-    });
-  }, [scalpPosition?.id, scalpPosition?.currentR, scalpPosition?.scalpTrailingFloorR, scalpPosition?.scalpTrailingActive, settings.scalpAutoClose]);
-
-  // Target becomes the first protected NIFTY stop only AFTER price has moved
-  // +0.25R beyond it. Then the stop climbs 0.50R behind the best NIFTY move.
-  // The option contract must also have a fresh quote to simulate its true LTP
-  // exit; neither NIFTY level nor past option peak is a guaranteed fill.
-  useEffect(() => {
-    if (!corePosition || settings.mentorAutoClose === false ||
-        !brokerStatus.authenticated || document.visibilityState !== 'visible' || !isNseMarketHours()) {
-      autoExitRef.current.coreTarget = '';
-      return;
-    }
-    if (!isCoreTargetIndexTrailBreached(corePosition)) return;
-    const floor = Number(corePosition.coreTargetIndexTrailStop);
-    const nifty = Number(corePosition.underlyingCurrent);
-    const target = Number(corePosition.underlyingTarget);
-    const signature = `${corePosition.id}:${floor.toFixed(2)}`;
-    if (autoExitRef.current.coreTarget === signature) return;
-    autoExitRef.current.coreTarget = signature;
-    exitStrategy('core', {
-      mentorState: '13-POINT TARGET RUNNER EXIT',
-      reasonCode: 'CORE_TARGET_INDEX_TRAIL',
-      reason: `Fresh NIFTY ${nifty.toFixed(2)} crossed the rising 13-Point target-based stop at ${floor.toFixed(2)} (original target ${target.toFixed(2)}). Simulated close uses the latest observed option premium, NOT this NIFTY stop level.`,
-      closedBy: 'MENTOR'
-    });
-  }, [
-    corePosition?.id, corePosition?.coreTargetIndexTrailActive,
-    corePosition?.coreTargetIndexTrailStop, corePosition?.underlyingCurrent,
-    corePosition?.lastUnderlyingQuoteAt, corePosition?.lastOptionQuoteAt,
-    settings.mentorAutoClose, brokerStatus.authenticated
-  ]);
-
-  // Paper option-P&L protection is independent of NIFTY-index R trailing.
-  // Trigger only against fresh contract quotes, never stale/cached LTP.
-  // The 13-Point runner uses its own *option-premium* profit trail.
-  // Keep its structural stop and strategy-deterioration exits unchanged.
-  // This is a simulated exit at the current observed option LTP, not a broker order.
-  useEffect(() => {
-    if (!corePosition || settings.mentorAutoClose === false ||
-        !brokerStatus.authenticated || document.visibilityState !== 'visible' || !isNseMarketHours()) {
-      autoExitRef.current.coreOption = '';
-      return;
-    }
-    if (!isCoreOptionTrailBreached(corePosition)) return;
-    const floor = Number(corePosition.coreOptionTrailingFloorPnl);
-    const pnl = Number(corePosition.currentUnrealizedPnl);
-    const peak = Number(corePosition.peakUnrealizedPnl);
-    const signature = `${corePosition.id}:${floor.toFixed(2)}`;
-    if (autoExitRef.current.coreOption === signature) return;
-    autoExitRef.current.coreOption = signature;
-    exitStrategy('core', {
-      mentorState: '13-POINT RUNNER PROFIT TRAIL',
-      reasonCode: 'CORE_OPTION_PROFIT_TRAIL',
-      reason: `Option P&L ${formatCurrencyPnl(pnl)} fell through the 13-Point runner floor ${formatCurrencyPnl(floor)} after peaking at ${formatCurrencyPnl(peak)}. Simulated exit at the current observed option LTP (not a guaranteed floor fill).`,
-      closedBy: 'MENTOR'
-    });
-  }, [
-    corePosition?.id, corePosition?.coreOptionTrailingActive,
-    corePosition?.coreOptionTrailingFloorPnl, corePosition?.currentUnrealizedPnl,
-    corePosition?.lastOptionQuoteAt, settings.mentorAutoClose, brokerStatus.authenticated
-  ]);
-
-  useEffect(() => {
-    if (!scalpPosition || settings.scalpAutoClose === false ||
-        document.visibilityState !== 'visible' || !isNseMarketHours()) {
-      autoExitRef.current.option = '';
-      return;
-    }
-    if (!isScalpOptionTrailBreached(scalpPosition)) return;
-    const floor = Number(scalpPosition.optionTrailingFloorPnl);
-    const pnl = Number(scalpPosition.currentUnrealizedPnl);
-    const peak = Number(scalpPosition.peakUnrealizedPnl);
-    const signature = `${scalpPosition.id}:${floor.toFixed(2)}`;
-    if (autoExitRef.current.option === signature) return;
-    autoExitRef.current.option = signature;
-    exitStrategy('scalp', {
-      mentorState: 'SCALP OPTION PROFIT TRAIL',
-      reasonCode: 'SCALP_OPTION_PROFIT_TRAIL',
-      reason: `Observed gross option P&L ${formatCurrencyPnl(pnl)} crossed the paper trailing floor ${formatCurrencyPnl(floor)} after peaking at ${formatCurrencyPnl(peak)}. Simulated exit uses the current observed option quote, not the historical floor price.`,
-      closedBy: 'MENTOR'
-    });
-  }, [
-    scalpPosition?.id, scalpPosition?.optionTrailingActive,
-    scalpPosition?.optionTrailingFloorPnl, scalpPosition?.currentUnrealizedPnl,
-    scalpPosition?.lastOptionQuoteAt, settings.scalpAutoClose
-  ]);
-
-  useEffect(() => {
-    if (!scalpPosition || settings.scalpAutoClose === false) return undefined;
-    const opened = new Date(scalpPosition.openedAt || 0).getTime();
-    if (!Number.isFinite(opened)) return undefined;
-    const limitMs = Math.max(1, Number(scalpPosition.scalpMaxHoldMinutes) || 12) * 60000;
-    const deadline = opened + limitMs;
-    const delay = Math.max(0, deadline - Date.now());
-    const signature = `${scalpPosition.id}:${deadline}`;
-    const timer = window.setTimeout(() => {
-      if (autoExitRef.current.time === signature) return;
-      autoExitRef.current.time = signature;
-      exitStrategy('scalp', {
-        mentorState: 'SCALP TIME EXIT',
-        reasonCode: 'SCALP_TIME_EXIT',
-        reason: `The scalp reached its hard ${Math.max(1, Number(scalpPosition.scalpMaxHoldMinutes) || 12)}-minute holding limit.`,
-        closedBy: 'MENTOR'
-      });
-    }, delay);
-    return () => window.clearTimeout(timer);
-  }, [scalpPosition?.id, scalpPosition?.openedAt, scalpPosition?.scalpMaxHoldMinutes, settings.scalpAutoClose]);
+  // The app never sells by itself. Only the server sells automatically; an older
+  // app practice trade is sold only when you tap Sell.
 
   useEffect(() => {
     if (!alertsEnabled) return undefined;
@@ -608,7 +462,6 @@ export default function AppV3() {
       }
     } catch (error) {
       closingTradeIdsRef.current.delete(current.id);
-      autoExitRef.current={core:'',scalp:'',trail:'',option:'',coreOption:'',coreTarget:'',time:''};
       setOperationError(error?.message || 'Exit could not be recorded. Position remains open; retry SELL.');
       console.error('Simulated SELL/exit failed:', error);
     }
@@ -677,6 +530,10 @@ export default function AppV3() {
 
       <TradeStorageNotice />
         {operationError && <div className="alert-bar" role="alert">{operationError}</div>}
+        {tradeNotices.length > 0 && <div className="server-trade-notices" role="alert">
+          {tradeNotices.map(notice => <p key={notice.id} className={notice.kind}>{notice.text}</p>)}
+          <button type="button" onClick={() => setTradeNotices([])}>OK</button>
+        </div>}
       <main className="mentor-v2-content fyers-reference-main">
         {view === 'dashboard' && (
           <>
@@ -921,7 +778,7 @@ function closeTrade(current, meta, snapshot, scalpStatus, settings) {
     } : null,
     scalpScoreAtExit: current.strategyFamily === 'SCALP' ? scalpStatus?.score ?? null : null,
     scalpChecksPassAtExit: current.strategyFamily === 'SCALP' && Array.isArray(scalpStatus?.checks) ? scalpStatus.checks.filter(item => item.pass).length : null,
-    autoCloseEnabledAtExit: current.strategyFamily === 'SCALP' ? settings.scalpAutoClose !== false : settings.mentorAutoClose !== false,
+    autoCloseEnabledAtExit: false,
     peakUnrealizedPnl: peakPnl,
     finalUnrealizedPnlBeforeClose: currentPnl,
     maxProfitGivebackPnl: maxGivebackPnl,
@@ -1009,6 +866,13 @@ function playExitTone(audioRef) {
   try {
     primeAlertAudio(audioRef); const ctx = audioRef.current; if (!ctx) return; const now = ctx.currentTime;
     [{ at: 0, freq: 880, duration: 0.18 }, { at: 0.24, freq: 880, duration: 0.18 }, { at: 0.48, freq: 660, duration: 0.32 }].forEach(note => { const oscillator = ctx.createOscillator(); const gain = ctx.createGain(); oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(note.freq, now + note.at); gain.gain.setValueAtTime(0.0001, now + note.at); gain.gain.exponentialRampToValueAtTime(0.18, now + note.at + 0.015); gain.gain.exponentialRampToValueAtTime(0.0001, now + note.at + note.duration); oscillator.connect(gain); gain.connect(ctx.destination); oscillator.start(now + note.at); oscillator.stop(now + note.at + note.duration + 0.02); });
+  } catch {}
+}
+function sendTradeNotification(alert) {
+  try {
+    // Some phones do not allow this kind of pop-up; the message in the app still shows.
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    new Notification('Options Mentor', { body: alert.text, tag: alert.id });
   } catch {}
 }
 function sendBrowserExitNotification(position, meta) {

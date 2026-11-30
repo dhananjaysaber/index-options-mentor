@@ -33,6 +33,12 @@ NOTE = 'Server practice: pretend money. No order was sent to FYERS. Result is be
 CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not closed on the day it was opened. '
               'No sale price or profit and loss is recorded.')
 SETTINGS = {'tradeAmount', 'mentorAutoOpen', 'scalpAutoOpen'}
+# What the app is shown about an open trade: chart levels and profit protection.
+DETAILS = ('side', 'openedAt', 'underlyingEntry', 'underlyingStop', 'underlyingTarget', 'scalpMaxHoldMinutes',
+           'scalpTrailingActive', 'scalpTrailingFloorR', 'optionTrailingActive', 'optionTrailingFloorPnl',
+           'coreOptionTrailingActive', 'coreOptionTrailingFloorPnl', 'coreTargetIndexTrailActive',
+           'coreTargetIndexTrailStop')
+CLOSED_SHOWN = 6
 
 
 def day(stamp):
@@ -224,11 +230,42 @@ class Practice:
                     item.update({'quantity': held.get('quantity'), 'entry': held.get('entry'),
                                  'lastPrice': held.get('currentPrice'),
                                  'stop': json.loads(stop['payload']).get('stopPrice') if stop else None,
-                                 'selling': bool(managed['exit_intent'])})
+                                 'selling': bool(managed['exit_intent']),
+                                 'details': {k: held[k] for k in DETAILS if held.get(k) is not None}})
                 positions.append(item)
             return {'practice': True, 'settings': {k: full['settings'][k] for k in SETTINGS}, 'positions': positions,
+                    'closedToday': self._closed_today(),
                     'attentionRequired': full['attentionRequired'], 'strategyReadingStale': full['strategyReadingStale'],
                     'needsChecking': full['needsChecking']}
+
+    def _closed_today(self):
+        """Today's latest finished trades, so the app can announce how each ended.
+
+        Only a trade with a recorded pretend sale of every unit gets a result."""
+        runtime, orders = self.runtime, self.runtime.orders
+        today = day(self.day_clock())
+        with orders.transaction() as db:
+            rows = [dict(r) for r in db.execute(
+                "SELECT id,strategy,created FROM live_requests WHERE state='CLOSED' ORDER BY created DESC LIMIT ?",
+                (CLOSED_SHOWN,))]
+        result = []
+        for row in rows:
+            entry, managed = orders.get(row['id']), runtime.manager.get(row['id'])
+            if day(row['created']) != today or not entry or not managed:
+                continue
+            with orders.transaction() as db:
+                sales = [dict(r) for r in db.execute(
+                    'SELECT filled_qty,average_price FROM live_intents WHERE parent_id=? AND filled_qty>0', (row['id'],))]
+            sold = sum(s['filled_qty'] for s in sales)
+            if not sold or sold != entry['filled_qty']:
+                continue
+            value = sum(s['filled_qty'] * s['average_price'] for s in sales)
+            result.append({'id': row['id'], 'strategy': row['strategy'],
+                           'symbol': json.loads(entry['payload'])['symbol'], 'quantity': sold,
+                           'entry': entry['average_price'], 'exit': round(value / sold, 2),
+                           'pnl': round(value - entry['average_price'] * sold, 2),
+                           'reason': managed['exit_reason'] or 'PRACTICE_STOP'})
+        return result
 
     def set_settings(self, payload):
         if not isinstance(payload, dict) or set(payload) - SETTINGS:
