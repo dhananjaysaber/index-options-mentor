@@ -15,7 +15,7 @@ export default function History({ history, allRecords, emptyText = 'No completed
   return (
     <section className="panel history-panel history-panel-v2">
       <div className="panel-heading compact">
-        <div><div className="eyebrow">LEARNING LOOP</div><h2>Trade history</h2></div>
+        <div><h2>Trade history</h2></div>
         <span className="muted">{displayHistory.length} records</span>
       </div>
 
@@ -137,7 +137,6 @@ export default function History({ history, allRecords, emptyText = 'No completed
               </details>
             ))}
           </div>
-          <p className="history-storage-note">Saved journal · completed trades and their detailed entry/exit context are kept for later analysis.</p>
         </>
       )}
     </section>

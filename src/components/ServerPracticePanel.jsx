@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './TradingSetup.css';
 import { plainReason } from '../services/oneTapBuy.js';
+import InfoTip from './InfoTip.jsx';
 import { createPracticeBuy, practiceCall } from '../services/serverPractice.js';
 
 const STRATEGIES = [['CORE', '13-point'], ['SCALP', 'Scalp']];
@@ -8,7 +9,7 @@ const FRESH_MS = 6000;
 const fetcher = (url, init) => fetch(url, init);
 const money = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value)) : '—';
 
-export default function ServerPracticePanel({ tradeAmount }) {
+export default function ServerPracticePanel({ tradeAmount, unsaved }) {
   const [status, setStatus] = useState(null);
   const [problem, setProblem] = useState('');
   const [error, setError] = useState('');
@@ -19,6 +20,8 @@ export default function ServerPracticePanel({ tradeAmount }) {
   const [now, setNow] = useState(Date.now);
   const tapBuy = useRef(null);
   const lookNow = useRef(() => {});
+  const sentAmount = useRef(null);
+  const [amountProblem, setAmountProblem] = useState('');
   if (!tapBuy.current) tapBuy.current = createPracticeBuy({ fetcher });
   const amount = Number(tradeAmount);
 
@@ -35,7 +38,20 @@ export default function ServerPracticePanel({ tradeAmount }) {
       if (!asking && document.visibilityState === 'visible') {
         asking = true;
         try {
-          const data = await practiceCall(fetcher, 'practice-status', {});
+          let data = await practiceCall(fetcher, 'practice-status', {});
+          // Automatic buying uses the amount held on the server. Send the saved amount
+          // once for each change, so two open screens cannot keep overwriting each other.
+          if (live && amount > 0 && sentAmount.current !== amount) {
+            if (Number(data.practiceStatus.settings.tradeAmount) !== amount) {
+              try {
+                await sendAmount(amount);
+                data = await practiceCall(fetcher, 'practice-status', {});
+              } catch (failure) {
+                if (failure.code === 'AMOUNT_LIMIT_EXCEEDED') sentAmount.current = amount;
+                if (live) setAmountProblem(failure.message);
+              }
+            } else { sentAmount.current = amount; if (live) setAmountProblem(''); }
+          }
           if (live) { setStatus(data.practiceStatus); setProblem(''); }
           if (amount > 0) {
             const askedAt = Date.now();
@@ -66,6 +82,12 @@ export default function ServerPracticePanel({ tradeAmount }) {
     void lookNow.current();
   }
 
+  async function sendAmount(value) {
+    await practiceCall(fetcher, 'practice-settings', { settings: { tradeAmount: value } });
+    sentAmount.current = value;
+    setAmountProblem('');
+  }
+
   async function change(action, body, unclear) {
     setBusy(true); setError('');
     try { await practiceCall(fetcher, action, body); }
@@ -73,17 +95,22 @@ export default function ServerPracticePanel({ tradeAmount }) {
     finally { setBusy(false); void lookNow.current(); }
   }
 
+  // Switching on also sends the saved amount. Switching off never depends on it.
+  const auto = (key, on) => on && amount > 0 ? { [key]: on, tradeAmount: amount } : { [key]: on };
+
   return <section className="settings-card live-setup-card practice-card" aria-label="Server practice">
     <header className="live-setup-header">
       <div><span className="live-setup-eyebrow">SERVER PRACTICE</span><h2>Practise in the live market</h2></div>
       <span className="practice-badge">PRACTICE · PRETEND MONEY</span>
     </header>
-    <p className="practice-banner" role="note">No order is ever sent to FYERS from this box. It uses live prices and the same trading rules and limits as real: up to 2 lots, one buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</p>
+    <p className="practice-banner" role="note">No order is sent to FYERS.<InfoTip label="How server practice works">It uses live prices and the same trading rules and limits as real: up to 2 lots, one buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</InfoTip></p>
     {!status && <p className="live-setup-note" role="status">{problem || 'Checking server practice…'}</p>}
     {status?.attentionRequired && <p className="live-setup-error" role="alert">A practice trade needs attention. This can happen when fresh prices stop. This is practice only.</p>}
 
     {status && <>
-      <div className="live-setup-budget"><span>Amount per practice trade</span><strong>{money(tradeAmount)}</strong><small>Uses the amount under Trade amount. Practice assumes you have enough money for it.</small></div>
+      <div className="live-setup-budget"><span>Automatic buying amount on your server</span><strong>{money(status.settings.tradeAmount)}</strong><small>{Number(status.settings.tradeAmount) === amount ? 'Same as your saved Trade amount.' : `Your saved Trade amount here is ${money(amount)}.`}<InfoTip label="About the practice amount">Manual and automatic practice buys use your saved Trade amount. Practice assumes you have enough money for it. Each phone or computer saves its own amount; opening this page sends that device’s saved amount to your server.</InfoTip></small></div>
+      {unsaved && <p className="live-setup-note" role="status">Your new Trade amount is not saved. Tap Save settings under Trade amount.</p>}
+      {Number(status.settings.tradeAmount) !== amount && <div className="live-setup-error" role="alert"><p>Automatic practice buying uses {money(status.settings.tradeAmount)}, not {money(amount)}. {amountProblem}</p><button className="live-setup-button" type="button" disabled={busy} onClick={() => change('practice-settings', { settings: { tradeAmount: amount } }, 'The amount was not changed.')}>Use {money(amount)}</button></div>}
       <div className="live-setup-buy-list">
         {STRATEGIES.map(([strategy, name]) => {
           const current = preview && preview.amount === amount && now - preview.askedAt <= FRESH_MS ? preview.trades[strategy] : null;
@@ -123,13 +150,13 @@ export default function ServerPracticePanel({ tradeAmount }) {
 
       {status.needsChecking?.length > 0 && <div className="live-setup-step"><h3>Practice trades needing a check</h3>{status.needsChecking.map(trade => <p key={trade.id}>{trade.symbol} · quantity {trade.quantity}: not closed on the day it was opened. No profit or loss was recorded.</p>)}</div>}
 
-      <details className="live-setup-details"><summary>Automatic practice buying</summary><p>These work on your server, even when the app is closed. They never send a real order.</p>
-        <Auto title="13-point automatic practice buying" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: { mentorAutoOpen: checked } }, 'The setting change was not confirmed.')} />
-        <Auto title="Scalp automatic practice buying" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: { scalpAutoOpen: checked } }, 'The setting change was not confirmed.')} />
+      <details className="live-setup-details"><summary>Automatic practice buying</summary><p>Works with the app closed. One practice trade at a time, manual or automatic.</p>
+        <Auto title="13-point automatic practice buying" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('mentorAutoOpen', checked) }, 'The setting change was not confirmed.')} />
+        <Auto title="Scalp automatic practice buying" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('scalpAutoOpen', checked) }, 'The setting change was not confirmed.')} />
       </details>
     </>}
     {error && <p className="live-setup-error" role="alert">{error}</p>}
-    <p>Closed trades appear in the Journal as “Server practice”. Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s own paper switches, under More settings, are separate.</p>
+    <p>Closed trades show in the Journal as “Server practice”.<InfoTip label="What practice cannot show">Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s own paper switches, under More settings, are separate.</InfoTip></p>
   </section>;
 }
 

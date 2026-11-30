@@ -14,7 +14,7 @@ export default function LivePositionPanel({ position, onExit, history = [], snap
     const losses = todayTrades.filter(t => Number(t.pnl) < 0).length;
     return (
       <section className="panel compact-position-card">
-        <div className="position-empty-left"><div className="eyebrow">POSITION</div><h2>No simulated position</h2><p>The Mentor can open eligible research positions automatically, or you can open one manually from the trade box.</p></div>
+        <div className="position-empty-left"><div className="eyebrow">POSITION</div><h2>No simulated position</h2></div>
         <div className="session-stat-row"><div><span>Practice trades today · not the two tests</span><strong>{todayTrades.length}</strong></div><div><span>Wins</span><strong>{wins}</strong></div><div><span>Losses</span><strong>{losses}</strong></div><div><span>Realised sim P&amp;L</span><strong className={pnl >= 0 ? 'pnl-pos' : 'pnl-neg'}>₹{pnl.toFixed(0)}</strong></div></div>
       </section>
     );

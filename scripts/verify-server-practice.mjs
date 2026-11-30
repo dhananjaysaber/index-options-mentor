@@ -13,7 +13,7 @@ try{
   assert.ok(ready,'Preview unavailable');
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:1440,height:1000},serviceWorkers:'block'});
-  const errors=[],actions=[],buys=[];let held=false,receiving=false;
+  const errors=[],actions=[],buys=[],changes=[];let held=false,receiving=false,saved=22000;
   const shown={available:true,symbol:'NSE:NIFTY26D0126000PE',quantity:130,lots:2,buyPrice:230,premiumCost:29900,feeReserve:100,initialStop:220};
   const positions=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -23,9 +23,10 @@ try{
     if(!path.includes('/api/orders/'))return send({error:'Offline UI test'},401);
     const action=path.split('/').at(-1);actions.push(action);
     if(action==='status')return send({ok:true,realMoneyEnabled:false,exitsAllowed:false,actualBrokerAcceptanceVerified:false,attentionRequired:false,positions:[],needsChecking:[],partSales:[],settings:{},livePrices:{receiving},practiceAvailable:true});
-    if(action==='practice-status')return send({ok:true,practice:true,practiceStatus:{practice:true,settings:{tradeAmount:30000,mentorAutoOpen:false,scalpAutoOpen:false},positions,attentionRequired:false,needsChecking:[]}});
+    if(action==='practice-status')return send({ok:true,practice:true,practiceStatus:{practice:true,settings:{tradeAmount:saved,mentorAutoOpen:false,scalpAutoOpen:false},positions,attentionRequired:false,needsChecking:[]}});
     if(action==='practice-preview')return send({ok:true,practice:true,preview:{trades:{CORE:{available:false,reason:'MENTOR_ENTRY_NOT_READY'},SCALP:shown}}});
     if(action==='practice-buy'){buys.push(route.request().postDataJSON());held=true;positions.push({id:'p1',strategy:'SCALP',state:'MANAGING',symbol:shown.symbol,quantity:130,entry:229.5,lastPrice:232,stop:220,selling:false});return new Promise(done=>setTimeout(done,600)).then(()=>send({ok:true,practice:true,order:{state:'MANAGING'}}));}
+    if(action==='practice-settings'){const change=route.request().postDataJSON().settings;changes.push(change);if(change.tradeAmount)saved=change.tradeAmount;return send({ok:true,practice:true,settings:{}});}
     if(action==='prices-login')return send({ok:true,priceLoginUrl:'https://api-t1.fyers.in/api/v3/generate-authcode?client_id=FAKE-100'});
     return send({ok:true});
   });
@@ -40,8 +41,34 @@ try{
   const scalp=card.getByRole('region',{name:'Scalp practice buy'});
   await scalp.getByText(shown.symbol).waitFor();
   assert.match(await card.innerText(),/PRACTICE · PRETEND MONEY/);
-  assert.match(await card.innerText(),/No order is ever sent to FYERS/);
+  assert.match(await card.innerText(),/No order is sent to FYERS/);
   assert.equal(await card.getByRole('button',{name:'Practice buy · 13-point',exact:true}).isDisabled(),true);
+  // The saved Trade amount reaches the server once, so automatic buying uses it.
+  await card.getByText('Same as your saved Trade amount.').waitFor();
+  await page.waitForTimeout(5000);
+  assert.deepEqual(changes,[{tradeAmount:30000}],'The saved amount is sent once, not on every check');
+  // Typing a new amount does nothing until Save settings is tapped.
+  const field=page.getByLabel(/Amount per trade/);
+  await field.fill('20000');
+  await card.getByText('Your new Trade amount is not saved.',{exact:false}).waitFor();
+  assert.equal(changes.length,1);
+  await page.locator('#settings-amount').getByRole('button',{name:'Save settings'}).click();
+  await card.locator('.live-setup-budget').filter({hasText:'20,000'}).waitFor({timeout:15000});
+  assert.deepEqual(changes.at(-1),{tradeAmount:20000});
+  // A different amount saved from another device is shown, not silently overwritten.
+  saved=15000;
+  await card.getByRole('button',{name:'Use ₹20,000'}).waitFor({timeout:15000});
+  assert.equal(changes.length,2);
+  await card.getByRole('button',{name:'Use ₹20,000'}).click();
+  await card.getByText('Same as your saved Trade amount.').waitFor({timeout:15000});
+  // The "i" beside a switch must not flip it.
+  const row=page.locator('.settings-toggle-row').first(),flip=row.getByRole('checkbox'),was=await flip.isChecked();
+  await row.evaluate(n=>n.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForTimeout(1200);
+  await row.getByRole('button',{name:/About/}).click();
+  assert.equal(await flip.isChecked(),was);
+  await page.getByRole('tooltip').waitFor({timeout:2000});
+  await page.keyboard.press('Escape');
   mkdirSync('test-artifacts/premium-design',{recursive:true});
   await page.setViewportSize({width:390,height:844});
   const button=scalp.getByRole('button',{name:'Practice buy · Scalp',exact:true});
@@ -56,6 +83,9 @@ try{
   await card.getByText('Automatic practice buying',{exact:true}).click();
   assert.equal(await card.getByRole('checkbox').nth(0).isChecked(),false);
   assert.equal(await card.getByRole('checkbox').nth(1).isChecked(),false);
+  await card.getByRole('checkbox').nth(0).click();
+  await page.waitForTimeout(500);
+  assert.deepEqual(changes.at(-1),{mentorAutoOpen:true,tradeAmount:20000},'Switching on sends the saved amount too');
   for(const real of ['buy','exit','settings'])assert.ok(!actions.includes(real),`Practice screens never send the real "${real}" request`);
   assert.ok(actions.includes('practice-buy')&&actions.includes('practice-exit'));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'No sideways scrolling on a phone');

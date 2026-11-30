@@ -212,15 +212,11 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
         <div>
           <div className="eyebrow">READ ONLY</div>
           <h1>Trade Analysis</h1>
-          <p>See how your saved trades have done. Looking at this page changes nothing.</p>
+          <p>See how your saved trades have done.</p>
         </div>
         <span>NO STRATEGY CHANGES</span>
       </div>
 
-      <section className="analysis-safety-banner">
-        <strong>This page observes; it does not trade.</strong>
-        <p>The 13-point rules, Scalp rules and the two score tests stay as they are.</p>
-      </section>
 
       {brokerStatus?.authenticated && <AnalysisLoadStatus
         stage={loadStage}
@@ -492,27 +488,6 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
         )}
       </section>
 
-      <section className="analysis-section analysis-integrity">
-        <div className="analysis-section-head">
-          <div>
-            <span>REPLAY INTEGRITY</span>
-            <h2>What we will and will not call a six-month backtest</h2>
-          </div>
-        </div>
-        <div className="analysis-integrity-grid">
-          <article className="pass">
-            <strong>Evidence we can use now</strong>
-            <p>Actual Trade Journal outcomes, exact recorded entry/exit metadata, 3-minute NIFTY candles, 5-minute NIFTY candles, session range and regime comparisons.</p>
-          </article>
-          <article className="caution">
-            <strong>Evidence still required for exact strategy replay</strong>
-            <p>Point-in-time option chain, bid/ask, liquidity, Greeks and the option contract that would have been selected at every historical entry. The app will not substitute today’s option chain and pretend the result is historical.</p>
-          </article>
-        </div>
-        <p className="analysis-method-note">
-          That distinction protects us from improving a strategy on fabricated hindsight. Historical NIFTY context is useful now; exact option-strategy replay should only be labelled complete when the required point-in-time option evidence is available.
-        </p>
-      </section>
     </div>
   );
 }

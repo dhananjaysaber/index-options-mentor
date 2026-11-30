@@ -13,7 +13,7 @@ export default function JournalInsights({ trades, onNavigate }) {
   const largest = Math.max(1, ...groups.map(group => Math.abs(group.stats.pnl)));
   return <aside className="fyers-ref-journal-insights" aria-label="Journal insights">
     {latest && <section className="fyers-ref-card">
-      <h3>Learning loop · latest shown trade</h3>
+      <h3>Latest shown trade</h3>
       <p className="fyers-ref-insight-name">{latest.side} · {latest.symbol} · {tradeLabel(latest)} · {moneyType(latest)}</p>
       <dl>
         <div><dt>Entry score</dt><dd>{show(latest.score)}</dd></div>

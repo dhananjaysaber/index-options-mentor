@@ -122,7 +122,7 @@ export default function DailyChecklist() {
       </li>;
     })}</ol>}
     {error && <p className="live-setup-error" role="alert">{error}</p>}
-    <p>Checking never places a trade. Only the step that says so changes a switch. Market holidays are not known.</p>
+    <p>Checking never places a trade</p>
     {read && <p className="daily-checked">Last checked {new Date(read.at).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>}
   </section>;
 }
