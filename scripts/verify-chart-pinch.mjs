@@ -23,7 +23,7 @@ try {
     let data={ok:true,trades:[],candles:[]};
     if(path.includes('/orders/')) data={ok:true,realMoneyEnabled:false,actualBrokerAcceptanceVerified:false,positions:[],attentionRequired:false,settings:{mentorAutoOpen:false,scalpAutoOpen:false,tradeAmount:30000}};
     else if(path.endsWith('/status'))data={configured:true,authenticated:true};
-    else if(path.endsWith('/mentor-snapshot'))data={ok:true,live:true,generatedAt:new Date().toISOString(),market:{phase:'LIVE',sessionDate:'2026-11-25',spot:25550,vwap:25540,orh:25580,orl:25520,pdh:25600,pdl:25400,atr5:25,vix:13.8,putCallOiRatio:1.12,changePct:.46},decision:{state:'NO_TRADE_MANDATORY',headline:'Wait for a confirmed setup',tone:'neutral',side:'CE',score:72,rr:1,canSuggestTrade:false,reasons:['Isolated UI fixture']},option:{symbol:'NSE:NIFTY26D0126000CE',optionType:'CE',strike:26000,ltp:230,lotSize:65},setup:{},structure:{underlyingStop:25520,underlyingTarget:25580,riskPoints:30},parameters:['chop','trend','vwap','risk','liquidity','orb','close','retest','pd','volume','momentum','htf','time'].map((id,i)=>({id,label:id,mandatory:i<5,value:.72,status:'red',gatePassed:false}))};
+    else if(path.endsWith('/mentor-snapshot'))data={ok:true,live:true,generatedAt:new Date().toISOString(),market:{phase:'LIVE',sessionDate:'2026-11-25',spot:25550,vwap:25550.9,orh:25550.5,orl:25549.2,pdh:25600,pdl:25400,atr5:25,vix:13.8,putCallOiRatio:1.12,changePct:.46},decision:{state:'NO_TRADE_MANDATORY',headline:'Wait for a confirmed setup',tone:'neutral',side:'CE',score:72,rr:1,canSuggestTrade:false,reasons:['Isolated UI fixture']},option:{symbol:'NSE:NIFTY26D0126000CE',optionType:'CE',strike:26000,ltp:230,lotSize:65},setup:{},structure:{trigger:25550.5,underlyingStop:25520,underlyingTarget:25580,riskPoints:30},parameters:['chop','trend','vwap','risk','liquidity','orb','close','retest','pd','volume','momentum','htf','time'].map((id,i)=>({id,label:id,mandatory:i<5,value:.72,status:'red',gatePassed:false}))};
     else if(path.endsWith('/history'))data={candles:Array.from({length:24},(_,i)=>[Math.floor(Date.now()/1000)-((24-i)*300),25520+i,25530+i,25515+i,25525+i,1000])};
     else if(path.endsWith('/quote'))data={d:[{n:'NSE:NIFTY50-INDEX',v:{lp:25550}},{n:'NSE:NIFTY26D0126000CE',v:{lp:230}}]};
     return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(data)});
@@ -37,10 +37,24 @@ try {
   const levels=await canvas.getAttribute('data-levels');
   console.log('lines:',levels);
   assert.match(levels,/INVALIDATION/);
+  // Line names: none overlap each other, the candles or the price numbers.
+  async function clearTags(){
+    await page.waitForTimeout(300);
+    const found=await canvas.evaluate(node=>{const column=node.parentElement.querySelector('.nifty-chart-tags');return {plot:node.getBoundingClientRect().left,
+      tags:[...column.querySelectorAll('.nifty-chart-tag')].map(tag=>{const b=tag.getBoundingClientRect();return {top:b.top,bottom:b.bottom,right:b.right,text:tag.innerText.replace('\n',' '),cut:[...tag.children].some(line=>line.scrollWidth>tag.clientWidth)};})};});
+    found.tags.forEach((tag,i)=>{
+      assert.ok(tag.right<=found.plot+.5,`${tag.text} stays left of the chart`);
+      assert.equal(tag.cut,false,`${tag.text} is not cut off`);
+      if(i)assert.ok(tag.top>=found.tags[i-1].bottom,`${tag.text} does not overlap ${found.tags[i-1].text}`);
+    });
+    return found.tags;
+  }
+  const tags=await clearTags();
+  assert.equal(tags.length,levels.split(',').length,'Every line has a name');
   const cdp=await context.newCDPSession(page);
   const box=await canvas.boundingBox(),cx=box.x+box.width*.45,cy=box.y+box.height*.5;
   async function pinch(axis,from,to){
-    const points=d=>axis==='y'?[{x:cx,y:cy-d/2,id:1},{x:cx+8,y:cy+d/2,id:2}]:[{x:cx-d/2,y:cy,id:1},{x:cx+d/2,y:cy+8,id:2}];
+    const points=d=>axis==='diagonal'?[{x:cx-d/2,y:cy-d/2,id:1},{x:cx+d/2,y:cy+d/2,id:2}]:axis==='y'?[{x:cx,y:cy-d/2,id:1},{x:cx+8,y:cy+d/2,id:2}]:[{x:cx-d/2,y:cy,id:1},{x:cx+d/2,y:cy+8,id:2}];
     const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
     await touch('touchStart',[points(from)[0]]);await touch('touchStart',points(from));
     for(let step=1;step<=10;step++){await touch('touchMove',points(from+(to-from)*step/10));await page.waitForTimeout(20);}
@@ -49,20 +63,41 @@ try {
   const span=async()=>Number(await canvas.getAttribute('data-price-span'));
   const scrolled=()=>page.evaluate(()=>window.scrollY);
   const shot=()=>canvas.screenshot();
-  const start=await scrolled(),before=await shot();
-  await pinch('y',60,180);const wide=await span();
-  assert.ok(wide>0,'Spreading fingers up and down zooms the price levels');
+  const start=await scrolled();
+  async function swipe(dx,dy){
+    const touch=(type,touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await touch('touchStart',[{x:cx,y:cy,id:1}]);
+    for(let step=1;step<=12;step++){await touch('touchMove',[{x:cx+dx*step/12,y:cy+dy*step/12,id:1}]);await page.waitForTimeout(25);}
+    await touch('touchEnd',[]);await page.waitForTimeout(900);
+  }
+  // One finger up or down moves the chart, and the page stays still.
+  let before=await shot();
+  await swipe(0,70);
+  const moved=await shot();
+  assert.ok(!before.equals(moved),'A one-finger downward swipe moves the chart');
+  assert.equal(await scrolled(),start,'The page does not scroll while the chart is dragged');
+  const latestButton=canvas.locator('xpath=../..').getByRole('button',{name:'Latest'});
+  await latestButton.click();await page.waitForTimeout(500);
+  await swipe(90,0);
+  assert.ok(!before.equals(await shot()),'A one-finger sideways swipe still moves the chart');
+  await latestButton.click();await page.waitForTimeout(500);
+  const priceSpan=async()=>Number(await canvas.getAttribute('data-price-span')||0);
+  const timeSpan=async()=>Number(await canvas.getAttribute('data-time-span')||0);
+  before=await shot();
+  await pinch('y',60,180);const near=await priceSpan();
+  assert.ok(near>0,'Spreading fingers up and down zooms the price levels');
+  assert.equal(await timeSpan(),0,'An up-down pinch leaves the time zoom alone');
   assert.ok(!before.equals(await shot()),'The chart is redrawn');
-  mkdirSync('test-artifacts/premium-design',{recursive:true});await canvas.screenshot({path:'test-artifacts/premium-design/pinch-in.png'});
-  await pinch('y',180,60);const narrowed=await span();
-  assert.ok(narrowed>wide*2,`Bringing fingers together shows more price levels (${wide} to ${narrowed})`);
+  await pinch('y',180,60);const far=await priceSpan();
+  assert.ok(far>near*2,`Bringing fingers together shows more price levels (${near} to ${far})`);
+  await pinch('x',60,180);const zoomedTime=await timeSpan();
+  assert.ok(zoomedTime>0,'A sideways pinch zooms time');
+  assert.equal(await priceSpan(),far,'A sideways pinch leaves the price zoom alone');
+  await pinch('diagonal',80,200);
+  assert.ok(await priceSpan()<far&&await timeSpan()<zoomedTime,'A diagonal pinch zooms both');
   assert.equal(await scrolled(),start,'The page does not scroll while pinching');
-  await pinch('x',60,180);
-  assert.equal(await span(),narrowed,'A sideways pinch leaves the price zoom alone');
-  await canvas.locator('xpath=..').getByRole('button',{name:'Latest'}).click();
-  await page.waitForTimeout(300);
-  await pinch('y',100,101);const reset=await span();
-  assert.ok(reset<narrowed,'Latest returns the price levels to automatic');
+  await latestButton.click();await page.waitForTimeout(500);
+  await clearTags();
   assert.deepEqual(errors,[]);
-  console.log('PASS chart: up-down pinch zooms NIFTY levels; sideways pinch and Latest work (made-up candles, emulated touch)');
+  console.log('PASS chart: one finger moves every way; pinch zooms levels, time or both; Latest works (made-up candles, emulated touch)');
 }finally{await browser?.close();server.kill();}

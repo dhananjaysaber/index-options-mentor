@@ -14,38 +14,67 @@ const LEVEL_STYLE = {
   target: { color: '#2ECC8F', lineStyle: LineStyle.Dashed }
 };
 
-// The chart library's own pinch only zooms sideways. Two fingers held one above
-// the other are handled here and zoom the NIFTY price levels instead.
-function upDownPinch(element, chart) {
-  let pinch = null;
-  const gap = touches => Math.abs(touches[0].clientY - touches[1].clientY);
+// Two fingers zoom sideways (time), up and down (NIFTY levels), or both when
+// held diagonally. The library's own pinch can only zoom sideways. One finger
+// moves the chart in every direction.
+const AXIS_GAP = 40;
+function touchControls(element, chart) {
+  let pinch = null, drag = null;
+  const gaps = ([a, b]) => ({ x: Math.abs(a.clientX - b.clientX), y: Math.abs(a.clientY - b.clientY) });
+  const factor = (from, to) => Math.min(8, Math.max(1 / 8, from / Math.max(20, to)));
+  const block = event => { event.preventDefault(); event.stopPropagation(); };
   const start = event => {
-    if (event.touches.length !== 2) return;
-    const [a, b] = event.touches;
     const scale = chart.priceScale('right');
-    const range = scale.getVisibleRange();
-    if (!range || gap(event.touches) < 30 || gap(event.touches) <= Math.abs(a.clientX - b.clientX)) return;
-    pinch = { scale, gap: gap(event.touches), middle: (range.from + range.to) / 2, half: (range.to - range.from) / 2 };
-    event.preventDefault();
-    event.stopPropagation();
+    if (event.touches.length === 1 && !pinch) {
+      // The library moves the price levels with the finger only when they are not automatic.
+      const auto = scale.options().autoScale;
+      drag = { y: event.touches[0].clientY, auto, upDown: false };
+      scale.setAutoScale(false);
+      return;
+    }
+    if (event.touches.length !== 2) return;
+    block(event);
+    drag = null;
+    const time = chart.timeScale(), times = time.getVisibleLogicalRange(), prices = scale.getVisibleRange();
+    if (!times || !prices) return;
+    const [a, b] = event.touches, gap = gaps(event.touches);
+    const left = element.getBoundingClientRect().left;
+    const share = Math.min(1, Math.max(0, ((a.clientX + b.clientX) / 2 - left) / Math.max(1, time.width())));
+    pinch = { scale, time, gap, share, width: times.to - times.from, anchor: times.from + share * (times.to - times.from),
+      middle: (prices.from + prices.to) / 2, half: (prices.to - prices.from) / 2 };
   };
   const move = event => {
+    if (drag && Math.abs((event.touches[0]?.clientY ?? drag.y) - drag.y) > 8) drag.upDown = true;
     if (!pinch) return;
-    // Until every finger lifts, the chart and the page must not also move.
-    event.preventDefault();
-    event.stopPropagation();
+    // Until every finger lifts, the library and the page must not also move.
+    block(event);
     if (event.touches.length !== 2) return;
-    const half = pinch.half * Math.min(8, Math.max(1 / 8, pinch.gap / Math.max(20, gap(event.touches))));
-    pinch.scale.setVisibleRange({ from: pinch.middle - half, to: pinch.middle + half });
-    element.dataset.priceSpan = String(half * 2);
+    const gap = gaps(event.touches);
+    if (pinch.gap.x >= AXIS_GAP) {
+      const width = Math.min(2000, Math.max(10, pinch.width * factor(pinch.gap.x, gap.x)));
+      const from = pinch.anchor - pinch.share * width;
+      pinch.time.setVisibleLogicalRange({ from, to: from + width });
+      element.dataset.timeSpan = String(width);
+    }
+    if (pinch.gap.y >= AXIS_GAP) {
+      const half = pinch.half * factor(pinch.gap.y, gap.y);
+      pinch.scale.setVisibleRange({ from: pinch.middle - half, to: pinch.middle + half });
+      element.dataset.priceSpan = String(half * 2);
+    }
   };
-  const end = event => { if (!event.touches.length) pinch = null; };
+  const end = event => {
+    if (event.touches.length) return;
+    // A tap or a sideways swipe leaves automatic price levels as they were.
+    if (drag && !drag.upDown && drag.auto) chart.priceScale('right').setAutoScale(true);
+    drag = null;
+    pinch = null;
+  };
   const options = { capture: true, passive: false };
   element.addEventListener('touchstart', start, options);
   element.addEventListener('touchmove', move, options);
   element.addEventListener('touchend', end, true);
   element.addEventListener('touchcancel', end, true);
-  element.style.touchAction = 'pan-y';
+  element.style.touchAction = 'none';
   return () => {
     element.removeEventListener('touchstart', start, options);
     element.removeEventListener('touchmove', move, options);
@@ -54,40 +83,61 @@ function upDownPinch(element, chart) {
   };
 }
 
-// Line names are drawn at the left, so the NIFTY numbers on the right stay clear.
-// Names that would overlap sit side by side on their own lines.
-function leftLabels(series, current) {
-  const renderer = {
-    draw: target => target.useMediaCoordinateSpace(({ context }) => {
-      context.save();
-      context.font = '600 10px -apple-system, system-ui, sans-serif';
-      context.textBaseline = 'middle';
-      const placed = [];
-      current()
-        .map(level => ({ ...level, y: series.priceToCoordinate(level.value) }))
-        .filter(level => level.y != null)
-        .sort((a, b) => a.y - b.y)
-        .forEach(level => {
-          const text = `${level.name} ${Math.round(level.value * 100) / 100}`;
-          const width = context.measureText(text).width + 10;
-          let x = 4;
-          placed.filter(box => Math.abs(box.y - level.y) < 15).sort((a, b) => a.x - b.x)
-            .forEach(box => { if (x < box.x + box.width + 3 && x + width + 3 > box.x) x = box.x + box.width + 3; });
-          placed.push({ x, y: level.y, width });
-          context.fillStyle = LEVEL_STYLE[level.key].color;
-          context.fillRect(x, level.y - 7, width, 14);
-          context.fillStyle = '#0b1220';
-          context.fillText(text, x + 5, level.y + .5);
-        });
-      context.restore();
-    })
-  };
-  const views = [{ zOrder: () => 'top', renderer: () => renderer }];
+// Line names sit in their own column left of the chart, so they cover neither the
+// candles nor the NIFTY numbers. Names for close lines are spaced apart, and a
+// short connector joins each one to its line.
+const TAG_HEIGHT = 26;
+const TAG_STEP = TAG_HEIGHT + 3;
+export function spaceTags(lines, height) {
+  const tags = [...lines].sort((a, b) => a.y - b.y).map(line => ({ ...line, top: line.y - TAG_HEIGHT / 2 }));
+  tags.forEach((tag, i) => { tag.top = Math.max(tag.top, i ? tags[i - 1].top + TAG_STEP : 0); });
+  for (let i = tags.length - 1; i >= 0; i -= 1) {
+    tags[i].top = Math.min(tags[i].top, i === tags.length - 1 ? height - TAG_HEIGHT : tags[i + 1].top - TAG_STEP);
+  }
+  return tags;
+}
+
+function drawTags(column, chart, series, levels, paneHeight) {
+  // A line that has been moved out of view has no name until it is back.
+  const visible = levels.map(level => ({ ...level, y: series.priceToCoordinate(level.value) }))
+    .filter(level => level.y != null && level.y >= 0 && level.y <= paneHeight);
+  const tags = spaceTags(visible, paneHeight);
+  const signature = tags.map(tag => `${tag.name}:${tag.value}:${Math.round(tag.y)}:${Math.round(tag.top)}`).join('|');
+  if (column.dataset.signature === signature) return;
+  column.dataset.signature = signature;
+  const edge = column.clientWidth;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const boxes = tags.map(tag => {
+    const color = LEVEL_STYLE[tag.key].color;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M${edge - 8} ${tag.top + TAG_HEIGHT / 2} L${edge} ${tag.y}`);
+    path.setAttribute('stroke', color);
+    path.setAttribute('fill', 'none');
+    svg.append(path);
+    const box = document.createElement('div');
+    box.className = 'nifty-chart-tag';
+    box.style.top = `${tag.top}px`;
+    box.style.borderLeftColor = color;
+    const name = document.createElement('span');
+    name.textContent = tag.name;
+    name.style.color = color;
+    const value = document.createElement('strong');
+    value.textContent = String(Math.round(tag.value * 100) / 100);
+    box.append(name, value);
+    return box;
+  });
+  column.replaceChildren(svg, ...boxes);
+}
+
+// The chart redraws on every zoom, drag and price change; the names follow it.
+function followRedraws(redrawn) {
+  const views = [{ renderer: () => ({ draw: redrawn }) }];
   return { paneViews: () => views };
 }
 
 export default function CandleCanvas({ candles, levels, viewKey, visibleCandles, onHover, label }) {
   const holder = useRef(null);
+  const column = useRef(null);
   const api = useRef(null);
   const fitted = useRef('');
   const hover = useRef(onHover);
@@ -106,9 +156,9 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 5, minBarSpacing: 1 },
       localization: { locale: 'en-IN' },
-      // A one-finger vertical swipe still scrolls the page; sideways drag and pinch move and zoom the chart.
-      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true }
+      // One finger moves the chart; swipe outside the chart to scroll the page. Pinch is handled below.
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
+      handleScale: { mouseWheel: true, pinch: false, axisPressedMouseMove: true }
     });
     const series = chart.addSeries(CandlestickSeries, {
       // Keep the entry, stop and target lines on screen along with the candles.
@@ -120,15 +170,23 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
       },
       upColor: '#2ECC8F', downColor: '#F0616D', wickUpColor: '#2ECC8F', wickDownColor: '#F0616D', borderVisible: false
     });
-    series.attachPrimitive(leftLabels(series, () => named.current));
+    let frame = 0;
+    series.attachPrimitive(followRedraws(() => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (column.current) drawTags(column.current, chart, series, named.current, element.clientHeight - chart.timeScale().height());
+      });
+    }));
     chart.subscribeCrosshairMove(event => {
       const bar = event.time ? event.seriesData.get(series) : null;
       hover.current?.(bar || null);
     });
     api.current = { chart, series, lines: [] };
-    const stopPinch = upDownPinch(element, chart);
+    const stopPinch = touchControls(element, chart);
     return () => {
       stopPinch();
+      cancelAnimationFrame(frame);
       api.current = null;
       fitted.current = '';
       chart.remove();
@@ -175,8 +233,11 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
 
   return (
     <div className="nifty-chart-canvas-wrap">
-      <div className="nifty-chart-canvas" ref={holder} role="img" aria-label={label}
-        data-candle-count={candles.length} data-levels={levels.map(level => level.name).join(',')} />
+      <div className="nifty-chart-plot">
+        <div className="nifty-chart-tags" ref={column} aria-hidden="true" />
+        <div className="nifty-chart-canvas" ref={holder} role="img" aria-label={label}
+          data-candle-count={candles.length} data-levels={levels.map(level => level.name).join(',')} />
+      </div>
       <div className="nifty-chart-zoom" role="group" aria-label="Chart zoom">
         <button type="button" aria-label="Zoom out" onClick={() => zoom(1.4)}>−</button>
         <button type="button" aria-label="Zoom in" onClick={() => zoom(1 / 1.4)}>+</button>

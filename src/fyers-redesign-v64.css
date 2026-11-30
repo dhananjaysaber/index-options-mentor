@@ -65,3 +65,19 @@ html[data-theme] #root .premium-design-shell .history-research-key{margin:8px 0;
 html[data-theme] #root .premium-design-shell .history-twin{display:block;margin-top:4px;font-style:normal;font-size:11px;line-height:1.35;color:#F2B84B}
 html[data-theme] #root .premium-design-shell .fyers-ref-today-note{margin:10px 0 6px;font-size:12px;color:#9aabbd}
 html[data-theme] #root .premium-design-shell .history-summary-group .history-summary-card.negative strong{color:#ff7b8b!important}
+
+/* Practice buy: title above, lots and cost in one clear strip below. */
+html[data-theme] #root .premium-design-shell .fyers-ref-actions button:is(.fyers-ref-scalp-buy,.strategy-quick-buy):has(.buy-size){display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:56px!important;min-height:56px!important;padding:5px 8px!important}
+html[data-theme] #root .premium-design-shell .fyers-ref-actions button>small.buy-size{display:inline-flex!important;align-items:center;gap:8px;max-width:100%;margin:0!important;padding:3px 11px!important;border-radius:999px;background:rgba(4,30,20,.9)!important;color:#bff3da!important;opacity:1!important;font-size:11.5px!important;font-weight:600!important;line-height:1.35!important;letter-spacing:.01em!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-theme] #root .premium-design-shell .fyers-ref-actions button>small.buy-size>span{font-size:inherit!important;color:inherit!important}
+html[data-theme] #root .premium-design-shell .fyers-ref-actions button>small.buy-size>b{padding-left:8px;border-left:1px solid rgba(191,243,218,.35);color:#fff!important;font-size:12.5px;font-weight:750}
+
+/* Chart line names: their own column, never on the candles or the price numbers. */
+html[data-theme] #root .premium-design-shell .nifty-chart-plot{display:flex;align-items:stretch;width:100%}
+html[data-theme] #root .premium-design-shell .nifty-chart-tags{position:relative;flex:0 0 84px;min-width:0}
+html[data-theme] #root .premium-design-shell .nifty-chart-tags>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+html[data-theme] #root .premium-design-shell .nifty-chart-tag{position:absolute;left:0;width:76px;height:26px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:0 0 0 5px;border-left:3px solid;border-radius:4px;background:rgba(138,148,166,.14);line-height:1.15;white-space:nowrap}
+html[data-theme] #root .premium-design-shell .nifty-chart-tag>span{font-size:9px;font-weight:750;letter-spacing:0}
+html[data-theme] #root .premium-design-shell .nifty-chart-tag>strong{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+html[data-theme] #root .premium-design-shell .nifty-chart-plot>.nifty-chart-canvas{flex:1 1 0!important;min-width:0!important}
+html[data-theme] #root .premium-design-shell .nifty-chart-plot .nifty-chart-tag>strong{color:var(--ui-text,#e8eefc)!important}

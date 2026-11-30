@@ -97,7 +97,7 @@ try {
  },null,{timeout:15000});
  assert.match(await decision.innerText(),/WAITING/);
  assert.match(await decision.innerText(),/4\/7/);
- assert.match(await buy.innerText(),/^PRACTICE BUY CE\n1 lot · ₹[\d,.]+$/);
+ assert.match(await buy.innerText(),/^PRACTICE BUY CE\n1 lot\n₹[\d,.]+$/);
  assert.equal(await sell.isDisabled(),true);
  await buy.click();
  await page.waitForFunction(()=>{

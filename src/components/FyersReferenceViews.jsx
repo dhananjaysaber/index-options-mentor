@@ -183,7 +183,7 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
           <div className="fyers-ref-scalp-order-actions">
             <button type="button" className="fyers-ref-scalp-buy" disabled={!ready} onClick={manual} aria-label={selectedSide ? `Practice buy Mentor-selected ${selectedSide} scalp` : 'Practice buy: wait for Mentor scalp direction'}>
               <span>{selectedSide ? `PRACTICE BUY ${selectedSide}` : 'PRACTICE BUY · WAIT'}</span>
-              {ready && <small>{sizing.lots} {sizing.lots === 1 ? 'lot' : 'lots'} · {money(sizing.premiumCost)}</small>}
+              {ready && <small className="buy-size"><span>{sizing.lots} {sizing.lots === 1 ? 'lot' : 'lots'}</span><b>{money(sizing.premiumCost)}</b></small>}
             </button>
             <button className="fyers-ref-scalp-sell" type="button" disabled={!position} onClick={()=>onExit('scalp',{closedBy:'USER',reasonCode:'MANUAL_EXIT',reason:'Manual scalp exit'})}>PRACTICE SELL</button>
           </div>
