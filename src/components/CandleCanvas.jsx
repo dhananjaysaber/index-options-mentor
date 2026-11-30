@@ -54,12 +54,46 @@ function upDownPinch(element, chart) {
   };
 }
 
+// Line names are drawn at the left, so the NIFTY numbers on the right stay clear.
+// Names that would overlap sit side by side on their own lines.
+function leftLabels(series, current) {
+  const renderer = {
+    draw: target => target.useMediaCoordinateSpace(({ context }) => {
+      context.save();
+      context.font = '600 10px -apple-system, system-ui, sans-serif';
+      context.textBaseline = 'middle';
+      const placed = [];
+      current()
+        .map(level => ({ ...level, y: series.priceToCoordinate(level.value) }))
+        .filter(level => level.y != null)
+        .sort((a, b) => a.y - b.y)
+        .forEach(level => {
+          const text = `${level.name} ${Math.round(level.value * 100) / 100}`;
+          const width = context.measureText(text).width + 10;
+          let x = 4;
+          placed.filter(box => Math.abs(box.y - level.y) < 15).sort((a, b) => a.x - b.x)
+            .forEach(box => { if (x < box.x + box.width + 3 && x + width + 3 > box.x) x = box.x + box.width + 3; });
+          placed.push({ x, y: level.y, width });
+          context.fillStyle = LEVEL_STYLE[level.key].color;
+          context.fillRect(x, level.y - 7, width, 14);
+          context.fillStyle = '#0b1220';
+          context.fillText(text, x + 5, level.y + .5);
+        });
+      context.restore();
+    })
+  };
+  const views = [{ zOrder: () => 'top', renderer: () => renderer }];
+  return { paneViews: () => views };
+}
+
 export default function CandleCanvas({ candles, levels, viewKey, visibleCandles, onHover, label }) {
   const holder = useRef(null);
   const api = useRef(null);
   const fitted = useRef('');
   const hover = useRef(onHover);
   hover.current = onHover;
+  const named = useRef([]);
+  named.current = levels;
   const keep = useRef([]);
   keep.current = levels.filter(level => ['entry', 'stop', 'target'].includes(level.key)).map(level => level.value);
 
@@ -86,6 +120,7 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
       },
       upColor: '#2ECC8F', downColor: '#F0616D', wickUpColor: '#2ECC8F', wickDownColor: '#F0616D', borderVisible: false
     });
+    series.attachPrimitive(leftLabels(series, () => named.current));
     chart.subscribeCrosshairMove(event => {
       const bar = event.time ? event.seriesData.get(series) : null;
       hover.current?.(bar || null);
@@ -119,7 +154,7 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
     if (!current) return;
     current.lines.forEach(line => current.series.removePriceLine(line));
     current.lines = levels.map(level => current.series.createPriceLine({
-      price: level.value, title: level.name, lineWidth: 1, axisLabelVisible: true, ...LEVEL_STYLE[level.key]
+      price: level.value, title: '', lineWidth: 1, axisLabelVisible: false, ...LEVEL_STYLE[level.key]
     }));
   }, [levelKey]);
 
