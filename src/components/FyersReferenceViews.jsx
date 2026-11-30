@@ -61,11 +61,6 @@ export function FyersMarketContext({ snapshot }) {
 function PracticeNote() {
   return <div className="fyers-ref-notice" role="note">PRACTICE ONLY · these buttons send nothing to FYERS. Real money: Settings → Your trading connection.</div>;
 }
-// Same saved practice settings as Settings → Paper automation. Real automatic buying is a separate server switch.
-function PracticeAutoSwitches({ settings, onSetting, openKey, closeKey, openOn, closeOn, name }) {
-  const item = (key, text, isOn) => <label className="fyers-ref-auto-switch"><input type="checkbox" role="switch" checked={Boolean(isOn)} aria-label={`${name} practice ${text}`} onChange={event=>onSetting?.(key,event.target.checked)}/><i aria-hidden="true"/><span>Practice {text}</span></label>;
-  return <div className="fyers-ref-auto-row">{item(openKey,'auto entry',openOn)}{item(closeKey,'auto close',closeOn)}</div>;
-}
 function FyersCoreDecision({ snapshot, liveQuote, settings, onDetail, onTicket, marketDataReady, mode }) {
   const s = snapshot || {};
   const classification = classifyResearchSetup(snapshot);
@@ -133,7 +128,7 @@ function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMent
     </div>})}</>}
   </section>;
 }
-export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketDataReady, corePosition, scalpPosition, coreMentor, scalpMentor, history, onTakeTrade, onExit, onNavigate, onSetting, alertsEnabled }) {
+export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketDataReady, corePosition, scalpPosition, coreMentor, scalpMentor, history, onTakeTrade, onExit, onNavigate, alertsEnabled }) {
   return <div className="fyers-ref-page fyers-ref-core">
     <div className="fyers-ref-trade-grid">
       <div className="fyers-ref-chart-column">
@@ -149,14 +144,13 @@ export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketData
         <div className="fyers-ref-actions">
 
           <PracticeNote/>
-          <PracticeAutoSwitches name="13-Point" settings={settings} onSetting={onSetting} openKey="mentorAutoOpen" closeKey="mentorAutoClose" openOn={settings.mentorAutoOpen} closeOn={settings.mentorAutoClose}/>
           <CoreQuickActions snapshot={snapshot} liveQuote={liveQuote} marketDataReady={marketDataReady} settings={settings} position={corePosition} onTakeTrade={onTakeTrade} onExit={meta=>onExit('core',meta)}/>
         </div>
       </div>
     </div>
   </div>;
 }
-export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, positionMentor, marketDataReady, settings, liveQuote, history, alertsEnabled, coreMentor, onTakeTrade, onExit, onNavigate, onSetting }) {
+export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, positionMentor, marketDataReady, settings, liveQuote, history, alertsEnabled, coreMentor, onTakeTrade, onExit, onNavigate }) {
   const ev = evaluation || {};
   const checks = Array.isArray(ev.checks) ? ev.checks : [];
   const option = snapshot?.option || {};
@@ -192,7 +186,6 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
         <div className="fyers-ref-actions">
 
           <PracticeNote/>
-          <PracticeAutoSwitches name="Scalp" settings={settings} onSetting={onSetting} openKey="scalpAutoOpen" closeKey="scalpAutoClose" openOn={settings.scalpAutoOpen !== false} closeOn={settings.scalpAutoClose !== false}/>
           <div className="fyers-ref-scalp-order-actions">
             <button type="button" className="fyers-ref-scalp-buy" disabled={!ready} onClick={manual} aria-label={selectedSide ? `Practice buy Mentor-selected ${selectedSide} scalp` : 'Practice buy: wait for Mentor scalp direction'}>
               <span>{selectedSide ? `PRACTICE BUY ${selectedSide}` : 'PRACTICE BUY · WAIT'}</span>

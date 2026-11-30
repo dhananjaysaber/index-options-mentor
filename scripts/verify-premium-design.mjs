@@ -104,8 +104,8 @@ try {
         const sell=page.locator('.fyers-ref-scalp-order-actions .fyers-ref-scalp-sell');
         assert.equal(await buy.count(),1,'Only one Mentor-directed Scalp BUY button');
         assert.equal(await sell.count(),1,'Independent Scalp SELL remains available');
-        assert.equal(await page.locator('.fyers-ref-scalp .fyers-ref-actions input[role="switch"]').count(),2,
-          'Scalp shows the two practice automation switches from the design');
+        assert.equal(await page.locator('.fyers-ref-scalp .fyers-ref-actions input').count(),0,
+          'Scalp has no automation switches above BUY and SELL');
         assert.equal(await buy.isDisabled(),true,'Isolated non-qualified scalp cannot buy');
         assert.ok(/PRACTICE BUY (CE|PE)|PRACTICE BUY · WAIT/.test(await buy.innerText()),
           'Scalp BUY derives side from Mentor, not two selectable buttons');
@@ -114,8 +114,8 @@ try {
         if(mobile){console.log('Dock geometry',JSON.stringify({width,dock,nav:bounds}));assert.ok(dock.y+dock.height<=bounds.y+1,'Action dock is above bottom navigation');}
       }
       if(label==='core'){
-        assert.equal(await page.locator('.fyers-ref-core .fyers-ref-actions input[role="switch"]').count(),2,
-          '13-point shows the two practice automation switches from the design');
+        assert.equal(await page.locator('.fyers-ref-core .fyers-ref-actions input').count(),0,
+          '13-point has no automation switches above BUY and SELL');
       }
       if(label==='core' && mobile){
         const chart=await page.locator('.fyers-ref-chart .nifty-chart-canvas').boundingBox();

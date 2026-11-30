@@ -755,15 +755,13 @@ export default function AppV3() {
               <FyersScalpTrade snapshot={snapshot} evaluation={scalpStatus} position={scalpPosition}
                 corePosition={corePosition} positionMentor={scalpMentor} marketDataReady={marketDataReady}
                 settings={settings} liveQuote={liveQuote} history={history}
-                coreMentor={coreMentor} alertsEnabled={alertsEnabled} onTakeTrade={takeTrade} onExit={exitStrategy} onNavigate={navigate}
-                onSetting={(key,value)=>setSettings(previous=>({ ...previous, [key]:value }))} />
+                coreMentor={coreMentor} alertsEnabled={alertsEnabled} onTakeTrade={takeTrade} onExit={exitStrategy} onNavigate={navigate} />
             ) : (
               <FyersCoreTrade snapshot={snapshot} liveQuote={liveQuote} settings={settings} mode={mode}
                 marketDataReady={marketDataReady}
                 corePosition={corePosition} scalpPosition={scalpPosition} coreMentor={coreMentor}
                 history={history} onTakeTrade={takeTrade} onExit={exitStrategy}
-                scalpMentor={scalpMentor} onNavigate={navigate} alertsEnabled={alertsEnabled}
-                onSetting={(key,value)=>setSettings(previous=>({ ...previous, [key]:value }))}/>
+                scalpMentor={scalpMentor} onNavigate={navigate} alertsEnabled={alertsEnabled}/>
             )}
           </>
         )}
