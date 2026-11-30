@@ -19,7 +19,7 @@ export default function SettingsPanel({ settings, onSave }) {
     setDraft(current => ({ ...current, [key]: value }));
   }
 
-  function save() {
+  function save(fromAmount) {
     if (saving) return;
     const amount = Number(draft.tradeAmount);
     if (!Number.isSafeInteger(Math.floor(amount * 100)) || amount < 1) {
@@ -29,6 +29,8 @@ export default function SettingsPanel({ settings, onSave }) {
     setSizingError('');
     const clean = {
       ...draft,
+      // A new phone's starting amount is never sent to the server until it is saved here.
+      tradeAmountChosen: Boolean(settings.tradeAmountChosen || fromAmount === true || Number(draft.tradeAmount) !== Number(settings.tradeAmount)),
       capital: Math.max(10000, Number(draft.capital) || 50000),
       riskPct: Math.max(0.1, Math.min(10, Number(draft.riskPct) || 1)),
       tradeAmount: Math.floor(amount * 100) / 100
@@ -63,7 +65,7 @@ export default function SettingsPanel({ settings, onSave }) {
         </SettingsCard>
         </div>
       <div className="settings-actions">
-        <button type="button" className={`settings-save-btn ${saving ? 'is-saving' : saved ? 'is-saved' : ''}`} onClick={save} disabled={saving}>
+        <button type="button" className={`settings-save-btn ${saving ? 'is-saving' : saved ? 'is-saved' : ''}`} onClick={() => save(true)} disabled={saving}>
           {saving && <span className="settings-save-spinner" aria-hidden="true" />}
           <span>{saving ? 'Saving…' : saved ? 'Saved' : 'Save settings'}</span>
         </button>
@@ -71,7 +73,7 @@ export default function SettingsPanel({ settings, onSave }) {
       </div>
       </Fold>
       <Fold id="settings-practice" title="Practice" copy="Pretend money. No order goes to FYERS">
-        <ServerPracticePanel tradeAmount={settings.tradeAmount} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
+        <ServerPracticePanel tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
       </Fold>
       <Fold id="settings-real" title="Real money" copy="Real orders, trades and connection checks">
         <LiveOrderPanel tradeAmount={draft.tradeAmount} />
@@ -107,7 +109,7 @@ export default function SettingsPanel({ settings, onSave }) {
         </SettingsCard>
         </div>
       <div className="settings-actions">
-        <button type="button" className={`settings-save-btn ${saving ? 'is-saving' : saved ? 'is-saved' : ''}`} onClick={save} disabled={saving}>
+        <button type="button" className={`settings-save-btn ${saving ? 'is-saving' : saved ? 'is-saved' : ''}`} onClick={() => save(false)} disabled={saving}>
           {saving && <span className="settings-save-spinner" aria-hidden="true" />}
           <span>{saving ? 'Saving…' : saved ? 'Saved' : 'Save settings'}</span>
         </button>

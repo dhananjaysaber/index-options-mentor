@@ -43,17 +43,29 @@ try{
   assert.match(await card.innerText(),/PRACTICE · PRETEND MONEY/);
   assert.match(await card.innerText(),/No order is sent to FYERS/);
   assert.equal(await card.getByRole('button',{name:'Practice buy · 13-point',exact:true}).isDisabled(),true);
-  // The saved Trade amount reaches the server once, so automatic buying uses it.
-  await card.getByText('Same as your saved Trade amount.').waitFor();
+  // A new device with only the starting amount never changes the server amount.
+  await card.getByText('Practice uses this server amount.',{exact:false}).waitFor();
+  await page.waitForTimeout(5000);
+  assert.deepEqual(changes,[],'The starting amount is never sent');
+  await card.getByText('Automatic practice buying',{exact:true}).click();
+  await card.getByRole('checkbox').nth(0).click();
+  await page.waitForTimeout(500);
+  assert.deepEqual(changes,[{mentorAutoOpen:true}],'Switching on before saving sends no amount');
+  await card.getByText('Automatic practice buying',{exact:true}).click();
+  changes.length=0;
+  // Tapping Save settings under Trade amount chooses the amount, even unchanged.
+  await page.locator('#settings-amount').getByRole('button',{name:/Save settings|Saved/}).click();
+  await card.getByText('Same as your saved Trade amount.').waitFor({timeout:15000});
   await page.waitForTimeout(5000);
   assert.deepEqual(changes,[{tradeAmount:30000}],'The saved amount is sent once, not on every check');
+  changes.length=0;changes.push({tradeAmount:30000});
   // Typing a new amount does nothing until Save settings is tapped.
   const field=page.getByLabel(/Amount per trade/);
   await field.fill('20000');
   await card.getByText('Your new Trade amount is not saved.',{exact:false}).waitFor();
   assert.equal(changes.length,1);
-  await page.locator('#settings-amount').getByRole('button',{name:'Save settings'}).click();
-  await card.locator('.live-setup-budget').filter({hasText:'20,000'}).waitFor({timeout:15000});
+  await page.locator('#settings-amount').getByRole('button',{name:/Save settings|Saved/}).click();
+  await card.locator('.live-setup-budget').filter({hasText:'20,000'}).filter({hasText:'Same as your saved Trade amount.'}).waitFor({timeout:15000});
   assert.deepEqual(changes.at(-1),{tradeAmount:20000});
   // A different amount saved from another device is shown, not silently overwritten.
   saved=15000;

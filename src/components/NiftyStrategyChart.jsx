@@ -215,7 +215,7 @@ function strategyLevels(snapshot, position) {
     ['orh', 'ORH', snapshot?.market?.orh],
     ['orl', 'ORL', snapshot?.market?.orl],
     ['entry', position ? 'ENTRY' : 'TRIGGER', position?.underlyingEntry ?? snapshot?.structure?.trigger],
-    ['stop', 'STOP', position?.underlyingStop ?? snapshot?.structure?.underlyingStop],
+    ['stop', 'INVALIDATION', position?.underlyingStop ?? snapshot?.structure?.underlyingStop],
     ['target', 'TARGET', position?.underlyingTarget ?? snapshot?.structure?.underlyingTarget]
   ].map(([key, name, value]) => ({ key, name, value: priceOrNull(value) })).filter(level => level.value != null);
 }

@@ -10,9 +10,11 @@
     <meta name="apple-mobile-web-app-title" content="Options Mentor" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="format-detection" content="telephone=no" />
-    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <!-- The website is locked, so the settings file is asked for with the sign-in. -->
+    <link rel="manifest" href="%BASE_URL%manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="icon" href="%BASE_URL%icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-touch-icon.png" />
+    <!-- iPhone fetches this without signing in, so it comes from the public code copy. -->
+    <link rel="apple-touch-icon" sizes="180x180" href="https://raw.githubusercontent.com/dhananjaysaber/index-options-mentor/main/public/apple-touch-icon.png" />
     <title>Index Options Mentor</title>
   </head>
   <body>

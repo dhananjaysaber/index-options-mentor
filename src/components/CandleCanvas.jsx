@@ -14,6 +14,46 @@ const LEVEL_STYLE = {
   target: { color: '#2ECC8F', lineStyle: LineStyle.Dashed }
 };
 
+// The chart library's own pinch only zooms sideways. Two fingers held one above
+// the other are handled here and zoom the NIFTY price levels instead.
+function upDownPinch(element, chart) {
+  let pinch = null;
+  const gap = touches => Math.abs(touches[0].clientY - touches[1].clientY);
+  const start = event => {
+    if (event.touches.length !== 2) return;
+    const [a, b] = event.touches;
+    const scale = chart.priceScale('right');
+    const range = scale.getVisibleRange();
+    if (!range || gap(event.touches) < 30 || gap(event.touches) <= Math.abs(a.clientX - b.clientX)) return;
+    pinch = { scale, gap: gap(event.touches), middle: (range.from + range.to) / 2, half: (range.to - range.from) / 2 };
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const move = event => {
+    if (!pinch) return;
+    // Until every finger lifts, the chart and the page must not also move.
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.touches.length !== 2) return;
+    const half = pinch.half * Math.min(8, Math.max(1 / 8, pinch.gap / Math.max(20, gap(event.touches))));
+    pinch.scale.setVisibleRange({ from: pinch.middle - half, to: pinch.middle + half });
+    element.dataset.priceSpan = String(half * 2);
+  };
+  const end = event => { if (!event.touches.length) pinch = null; };
+  const options = { capture: true, passive: false };
+  element.addEventListener('touchstart', start, options);
+  element.addEventListener('touchmove', move, options);
+  element.addEventListener('touchend', end, true);
+  element.addEventListener('touchcancel', end, true);
+  element.style.touchAction = 'pan-y';
+  return () => {
+    element.removeEventListener('touchstart', start, options);
+    element.removeEventListener('touchmove', move, options);
+    element.removeEventListener('touchend', end, true);
+    element.removeEventListener('touchcancel', end, true);
+  };
+}
+
 export default function CandleCanvas({ candles, levels, viewKey, visibleCandles, onHover, label }) {
   const holder = useRef(null);
   const api = useRef(null);
@@ -32,7 +72,7 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 5, minBarSpacing: 1 },
       localization: { locale: 'en-IN' },
-      // A vertical swipe still scrolls the page; sideways drag and pinch move and zoom the chart.
+      // A one-finger vertical swipe still scrolls the page; sideways drag and pinch move and zoom the chart.
       handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true }
     });
@@ -51,7 +91,9 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
       hover.current?.(bar || null);
     });
     api.current = { chart, series, lines: [] };
+    const stopPinch = upDownPinch(element, chart);
     return () => {
+      stopPinch();
       api.current = null;
       fitted.current = '';
       chart.remove();

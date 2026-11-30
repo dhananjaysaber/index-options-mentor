@@ -9,7 +9,7 @@ const FRESH_MS = 6000;
 const fetcher = (url, init) => fetch(url, init);
 const money = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value)) : '—';
 
-export default function ServerPracticePanel({ tradeAmount, unsaved }) {
+export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
   const [status, setStatus] = useState(null);
   const [problem, setProblem] = useState('');
   const [error, setError] = useState('');
@@ -23,7 +23,9 @@ export default function ServerPracticePanel({ tradeAmount, unsaved }) {
   const sentAmount = useRef(null);
   const [amountProblem, setAmountProblem] = useState('');
   if (!tapBuy.current) tapBuy.current = createPracticeBuy({ fetcher });
-  const amount = Number(tradeAmount);
+  const saved = Number(tradeAmount);
+  // Until an amount is saved on this device, practice uses the server's amount.
+  const amount = chosen ? saved : Number(status?.settings.tradeAmount);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -41,23 +43,24 @@ export default function ServerPracticePanel({ tradeAmount, unsaved }) {
           let data = await practiceCall(fetcher, 'practice-status', {});
           // Automatic buying uses the amount held on the server. Send the saved amount
           // once for each change, so two open screens cannot keep overwriting each other.
-          if (live && amount > 0 && sentAmount.current !== amount) {
-            if (Number(data.practiceStatus.settings.tradeAmount) !== amount) {
+          if (live && chosen && saved > 0 && sentAmount.current !== saved) {
+            if (Number(data.practiceStatus.settings.tradeAmount) !== saved) {
               try {
-                await sendAmount(amount);
+                await sendAmount(saved);
                 data = await practiceCall(fetcher, 'practice-status', {});
               } catch (failure) {
-                if (failure.code === 'AMOUNT_LIMIT_EXCEEDED') sentAmount.current = amount;
+                if (failure.code === 'AMOUNT_LIMIT_EXCEEDED') sentAmount.current = saved;
                 if (live) setAmountProblem(failure.message);
               }
-            } else { sentAmount.current = amount; if (live) setAmountProblem(''); }
+            } else { sentAmount.current = saved; if (live) setAmountProblem(''); }
           }
           if (live) { setStatus(data.practiceStatus); setProblem(''); }
-          if (amount > 0) {
+          const use = chosen ? saved : Number(data.practiceStatus.settings.tradeAmount);
+          if (use > 0) {
             const askedAt = Date.now();
             try {
-              const shown = await practiceCall(fetcher, 'practice-preview', { tradeAmount: amount });
-              if (live) setPreview({ amount, askedAt, trades: shown.preview.trades });
+              const shown = await practiceCall(fetcher, 'practice-preview', { tradeAmount: use });
+              if (live) setPreview({ amount: use, askedAt, trades: shown.preview.trades });
             } catch { if (live) setPreview(null); }
           }
         } catch (failure) { if (live) { setStatus(null); setPreview(null); setProblem(failure.message); } }
@@ -69,7 +72,7 @@ export default function ServerPracticePanel({ tradeAmount, unsaved }) {
     void look();
     document.addEventListener('visibilitychange', look);
     return () => { live = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', look); };
-  }, [amount]);
+  }, [saved, chosen]);
 
   async function buy(strategy, shown) {
     const result = await tapBuy.current(strategy, shown, preview.amount, () => {
@@ -96,7 +99,7 @@ export default function ServerPracticePanel({ tradeAmount, unsaved }) {
   }
 
   // Switching on also sends the saved amount. Switching off never depends on it.
-  const auto = (key, on) => on && amount > 0 ? { [key]: on, tradeAmount: amount } : { [key]: on };
+  const auto = (key, on) => on && chosen && amount > 0 ? { [key]: on, tradeAmount: amount } : { [key]: on };
 
   return <section className="settings-card live-setup-card practice-card" aria-label="Server practice">
     <header className="live-setup-header">
@@ -108,9 +111,9 @@ export default function ServerPracticePanel({ tradeAmount, unsaved }) {
     {status?.attentionRequired && <p className="live-setup-error" role="alert">A practice trade needs attention. This can happen when fresh prices stop. This is practice only.</p>}
 
     {status && <>
-      <div className="live-setup-budget"><span>Automatic buying amount on your server</span><strong>{money(status.settings.tradeAmount)}</strong><small>{Number(status.settings.tradeAmount) === amount ? 'Same as your saved Trade amount.' : `Your saved Trade amount here is ${money(amount)}.`}<InfoTip label="About the practice amount">Manual and automatic practice buys use your saved Trade amount. Practice assumes you have enough money for it. Each phone or computer saves its own amount; opening this page sends that device’s saved amount to your server.</InfoTip></small></div>
+      <div className="live-setup-budget"><span>Automatic buying amount on your server</span><strong>{money(status.settings.tradeAmount)}</strong><small>{Number(status.settings.tradeAmount) === saved ? 'Same as your saved Trade amount.' : chosen ? `Your saved Trade amount here is ${money(saved)}.` : `Practice uses this server amount. To use ${money(saved)}, tap Save settings under Trade amount.`}<InfoTip label="About the practice amount">Manual and automatic practice buys use your saved Trade amount. A new phone changes nothing until you tap Save settings there. Practice assumes you have enough money for it. Each phone or computer saves its own amount; once saved, opening this page sends it to your server.</InfoTip></small></div>
       {unsaved && <p className="live-setup-note" role="status">Your new Trade amount is not saved. Tap Save settings under Trade amount.</p>}
-      {Number(status.settings.tradeAmount) !== amount && <div className="live-setup-error" role="alert"><p>Automatic practice buying uses {money(status.settings.tradeAmount)}, not {money(amount)}. {amountProblem}</p><button className="live-setup-button" type="button" disabled={busy} onClick={() => change('practice-settings', { settings: { tradeAmount: amount } }, 'The amount was not changed.')}>Use {money(amount)}</button></div>}
+      {chosen && Number(status.settings.tradeAmount) !== saved && <div className="live-setup-error" role="alert"><p>Automatic practice buying uses {money(status.settings.tradeAmount)}, not {money(saved)}. {amountProblem}</p><button className="live-setup-button" type="button" disabled={busy} onClick={() => change('practice-settings', { settings: { tradeAmount: saved } }, 'The amount was not changed.')}>Use {money(saved)}</button></div>}
       <div className="live-setup-buy-list">
         {STRATEGIES.map(([strategy, name]) => {
           const current = preview && preview.amount === amount && now - preview.askedAt <= FRESH_MS ? preview.trades[strategy] : null;
