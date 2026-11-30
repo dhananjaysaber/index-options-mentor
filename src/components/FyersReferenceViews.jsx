@@ -111,7 +111,7 @@ function Pnl({ position, quote }) {
 }
 function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMentor, history, liveQuote, onOpen, onExit }) {
   const [tab,setTab] = useState('open');
-  const today = dedupeHistory(history).filter(row=>row.closedAt && new Date(row.closedAt).toDateString()===new Date().toDateString());
+  const today = countedTrades(dedupeHistory(history)).filter(row=>row.closedAt && new Date(row.closedAt).toDateString()===new Date().toDateString());
   const alerts = [['13-POINT',corePosition,coreMentor],['SCALP',scalpPosition,scalpMentor]].filter(([,position,mentor])=>position && mentor?.alertLevel && mentor.alertLevel!=='none');
   const core = corePosition, scalp = scalpPosition;
   const rows = [['13-POINT',core,'core'],['SCALP',scalp,'scalp']];
@@ -256,7 +256,8 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const [strategy,setStrategy]=useState('all');
   const [tag,setTag]=useState('all');
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
-  const rows=dedupeHistory(journalPeriod(history,archive));
+  // "Not counted" test trades are hidden from the list only; their saved records stay.
+  const rows=countedTrades(dedupeHistory(journalPeriod(history,archive)));
   const filtered=filterJournal(rows,{strategy,source,tag});
   const pills=(label,options,value,choose,countKey)=><div role="group" aria-label={label}><b>{label}</b>{options.map(([v,text])=>{
     const count=filterJournal(rows,{strategy,source,tag,[countKey]:v}).length;

@@ -3,6 +3,7 @@ import {
   analyseExpiryProxy,
   buildCohortAnalysis
 } from '../services/researchAnalysis.js';
+import { countedTrades } from '../engine/researchHours.js';
 import {
   REPLAY_MODELS,
   STRUCTURE_PROBES
@@ -24,7 +25,7 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
   const activeRequestRef = useRef(0);
   historyRef.current = history;
   const cohorts = useMemo(() => buildCohortAnalysis(history), [history]);
-  const shownCohorts = cohorts.filter(row => row.trades.length);
+  const shownCohorts = cohorts.filter(row => row.stats.total);
   const expiryJournal = useMemo(() => analyseExpiryProxy(history), [history]);
   const loading = loadStage === 'five' || loadStage === 'three' || loadStage === 'replay';
 
@@ -240,7 +241,7 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
           <JournalContext title="Tuesdays" stats={expiryJournal.tuesday} />
           <JournalContext title="Other days" stats={expiryJournal.other} />
         </div>
-        <p className="analysis-method-note">Tuesday is usually NIFTY expiry day (holiday changes are not checked). This counts your app practice trades only. The two score tests, server practice, real-money and “not counted” trades are left out. A few trades can look very good or very bad just by chance.</p>
+        <p className="analysis-method-note">Tuesday is usually NIFTY expiry day (holiday changes are not checked). This counts your app practice trades only. The two score tests, server practice and real-money trades are left out. A few trades can look very good or very bad just by chance.</p>
       </section>
 
       <section className="analysis-section">
@@ -249,7 +250,7 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
             <span>YOUR SAVED TRADES</span>
             <h2>Results by type of trade</h2>
           </div>
-          <small>{Array.isArray(history) ? history.length : 0} completed records loaded</small>
+          <small>{countedTrades(history).length} completed records loaded</small>
         </div>
 
         {shownCohorts.length ? <p className="analysis-method-note analysis-r-note">R compares the result with the amount risked. Example: if you risked ₹1,000, +1R means you made ₹1,000 and -1R means you lost ₹1,000.</p> : (
