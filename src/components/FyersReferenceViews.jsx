@@ -58,9 +58,6 @@ export function FyersMarketContext({ snapshot }) {
     <div className="fyers-ref-context-grid bottom">{levels.map(([label,value])=><Value key={label} label={label} value={fmt(value)}/>)}</div>
   </section>;
 }
-function PracticeNote() {
-  return <div className="fyers-ref-notice" role="note">PRACTICE ONLY · these buttons send nothing to FYERS. Real money: Settings → Your trading connection.</div>;
-}
 function FyersCoreDecision({ snapshot, liveQuote, settings, onDetail, onTicket, marketDataReady, mode }) {
   const s = snapshot || {};
   const classification = classifyResearchSetup(snapshot);
@@ -143,7 +140,6 @@ export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketData
         {corePosition && <LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/>}
         <div className="fyers-ref-actions">
 
-          <PracticeNote/>
           <CoreQuickActions snapshot={snapshot} liveQuote={liveQuote} marketDataReady={marketDataReady} settings={settings} position={corePosition} onTakeTrade={onTakeTrade} onExit={meta=>onExit('core',meta)}/>
         </div>
       </div>
@@ -185,7 +181,6 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
         </section>
         <div className="fyers-ref-actions">
 
-          <PracticeNote/>
           <div className="fyers-ref-scalp-order-actions">
             <button type="button" className="fyers-ref-scalp-buy" disabled={!ready} onClick={manual} aria-label={selectedSide ? `Practice buy Mentor-selected ${selectedSide} scalp` : 'Practice buy: wait for Mentor scalp direction'}>
               <span>{selectedSide ? `PRACTICE BUY ${selectedSide}` : 'PRACTICE BUY · WAIT'}</span>
