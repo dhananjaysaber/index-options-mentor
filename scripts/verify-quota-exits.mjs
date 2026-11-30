@@ -64,7 +64,7 @@ try {
   await page.locator('.strategy-quick-sell').click();
   await page.locator('.premium-mobile-bottom-nav button').nth(2).click();
   const positionText = await page.locator('.fyers-ref-positions').innerText();
-  assert.match(positionText, /No simulated positions|No simulated position/i);
+  assert.match(positionText, /No open (13-point|Scalp) trade|Server practice trades cannot be shown/i);
   await page.locator('.premium-mobile-bottom-nav button').nth(3).click();
   await openTodaysRecords(page);
   const historyText = await page.locator('.history-panel').innerText();
@@ -81,7 +81,7 @@ try {
   await openTodaysRecords(page);
   assert.match(await page.locator('.history-panel').innerText(),/NIFTY26NOV25600CE/);
   await page.locator('.premium-mobile-bottom-nav button').nth(2).click();
-  assert.match(await page.locator('.fyers-ref-positions').innerText(),/No simulated positions|No simulated position/i);
+  assert.match(await page.locator('.fyers-ref-positions').innerText(),/No open (13-point|Scalp) trade|Server practice trades cannot be shown/i);
   assert.deepEqual(exceptions,[]);
   console.log('PASS quota-full iPhone: manual SELL for both strategies, one closure each and correct reopening');
   const auto=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

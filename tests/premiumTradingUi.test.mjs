@@ -46,7 +46,7 @@ test('premium design keeps real FYERS data and existing paper buy/sell actions',
   const quote = read('src/services/fyersRefreshPolicy.js');
   assert.match(app, /snapshot\?\.generatedAt/);
   assert.match(app, /role="status" aria-label="NIFTY data connection status"/);
-  assert.match(core, /onTakeTrade/);
+  assert.match(core, /server\.buy\('CORE', screen\)/);
   assert.match(core, /onExit/);
   assert.match(scalp, /onClick=\{openManualScalp\}/);
   assert.match(scalp, /onClick=\{quickSellScalp\}/);
@@ -76,7 +76,7 @@ test('reference handoff layer has real chart, order handlers and narrow-screen l
   assert.match(screen, /<TraderMarketPanel snapshot=\{snapshot\}/);
   assert.match(screen, /<NiftyStrategyChart snapshot=\{snapshot\}/);
   assert.match(screen, /<CoreQuickActions snapshot=\{snapshot\}/);
-  assert.match(screen, /buildScalpTicket\(snapshot, ev, settings, 'USER'/);
+  assert.match(screen, /server\.buy\('SCALP', screen\)/);
   assert.match(screen, /<History history=\{filtered\}/);
   assert.match(read('src/main.jsx'), /import '\.\/fyers-reference-v61\.css';/);
   assert.doesNotMatch(screen, /24,386\.35|₹1,462|25,539\.85/);
@@ -116,8 +116,9 @@ test('v63 Scalp uses a 4-column seven-check grid, one Mentor-selected BUY, SELL,
   assert.doesNotMatch(view, /Buy CE<\/button>|Buy PE<\/button>/);
   assert.doesNotMatch(view, /<RefSwitch/);
   const panel=read('src/components/SettingsPanel.jsx');
-  for(const name of ['mentorAutoOpen','mentorAutoClose','scalpAutoOpen','scalpAutoClose','controlledResearch','experimentalResearch','liveHandoffEnabled'])
+  for(const name of ['mentorAutoOpen','mentorAutoClose','scalpAutoClose','controlledResearch','experimentalResearch','liveHandoffEnabled'])
     assert.match(panel, new RegExp(`update\\('${name}'`));
+  assert.doesNotMatch(panel, /update\('scalpAutoOpen'/);
   assert.match(app, /<FyersScalpTrade snapshot=\{snapshot\}/);
   assert.match(main, /import '\.\/fyers-reference-v63\.css';/);
 });

@@ -1,7 +1,7 @@
 import { journalPeriod } from './services/journalFilters.js';
 import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, JournalTabs, FyersSettings } from './components/FyersReferenceViews.jsx';
 import { updateLivePosition } from './engine/managedPosition.js';
-import { readTradingJson, writeTradingJson, commitPaperOpen, commitPaperClose } from './services/tradingStorage.js';
+import { readTradingJson, writeTradingJson, commitPaperClose } from './services/tradingStorage.js';
 import TradeStorageNotice, { TradeRecoveryPanel } from './components/TradeStorageNotice.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import TraderDecisionBanner from './components/TraderDecisionBanner.jsx';
@@ -17,8 +17,8 @@ import SettingsPanel from './components/SettingsPanel.jsx';
 import ScalpMentorDashboard from './components/ScalpMentorDashboard.jsx';
 import ScalpFooter from './components/ScalpFooter.jsx';
 import useLiveQuote from './hooks/useLiveQuote.js';
+import { useServerPractice } from './hooks/useServerPractice.js';
 import { useScalpResearch } from './hooks/useScalpResearch.js';
-import { buildScalpTicket } from './engine/scalpStrategy.js';
 import { computeScalpOptionTrail, isScalpOptionTrailBreached } from './engine/scalpOptionTrail.js';
 import { computeCoreOptionTrail, isCoreOptionTrailBreached } from './engine/coreOptionTrail.js';
 import { computeCoreTargetIndexTrail, isCoreTargetIndexTrailBreached } from './engine/coreTargetIndexTrail.js';
@@ -26,7 +26,7 @@ import CoreResearchPanel from './components/CoreResearchPanel.jsx';
 import CoreQuickActions from './components/CoreQuickActions.jsx';
 import MobileMentorDashboardV41 from './components/MobileMentorDashboardV41.jsx';
 import { derivePositionMentor, deriveScalpPositionMentor } from './engine/positionMentor.js';
-import { buildSimulatedTicket, classifyManualResearchSetup, classifyResearchSetup, tierEnabled } from './engine/researchStrategy.js';
+import { classifyManualResearchSetup, classifyResearchSetup } from './engine/researchStrategy.js';
 import { syncJournalHistory } from './services/tradeJournal.js';
 import { clearFyersSession, getFyersLoginUrl } from './services/apiBridge.js';
 import { queuePaperOpen, queuePaperClose, acknowledgeAwsPaperExit, findVerifiedAwsPaperExit } from './services/paperSync.js';
@@ -46,8 +46,6 @@ const SCALP_POSITION_KEY = 'index-options-mentor-scalp-position-v41';
 const ALERTS_KEY = 'index-options-mentor-alerts-enabled-v07';
 const THEME_KEY = 'index-options-mentor-theme-v1';
 const SETTINGS_KEY = 'index-options-mentor-settings-v2';
-const AUTO_SETUP_KEY = 'index-options-mentor-auto-setups-v1';
-const SCALP_LEDGER_KEY = 'index-options-mentor-scalp-ledger-v1';
 const STRATEGY_MODE_KEY = 'index-options-mentor-strategy-mode-v1';
 
 const DEFAULT_SETTINGS = {
@@ -98,7 +96,6 @@ export default function AppV3() {
   const audioRef = useRef(null);
   const autoExitRef = useRef({ core: '', scalp: '', trail: '', option: '', coreOption: '', coreTarget: '', time: '' });
   const closingTradeIdsRef = useRef(new Set());
-  const openingStrategiesRef = useRef(new Set());
   const positionRefs = useRef({ core: null, scalp: null });
   positionRefs.current = { core: corePosition, scalp: scalpPosition };
 
@@ -369,41 +366,9 @@ export default function AppV3() {
     return Number.isFinite(underlying) ? deriveScalpPositionMentor(scalpPosition, snapshot, underlying) : null;
   }, [scalpPosition, snapshot, clockTick]);
 
-  useEffect(() => {
-    if (!marketDataReady || document.visibilityState !== 'visible' || !isNseMarketHours() ||
-      !settings.mentorAutoOpen || corePosition || !setupClassification.eligible ||
-      !tierEnabled(setupClassification, settings)) return;
-    const ledger = readJson(AUTO_SETUP_KEY, {});
-    const key = setupClassification.setupId;
-    if (!key || ledger[key]) return;
-    const ticket = buildSimulatedTicket(snapshot, settings, 'MENTOR');
-    if (!ticket) return;
-    ledger[key] = { openedAt: ticket.openedAt, tier: ticket.strategyTier };
-    pruneLedger(ledger);
-    writeTradingJson(AUTO_SETUP_KEY, ledger);
-    takeTrade({ ...ticket, researchQualificationTier: setupClassification.tier, researchQualificationLabel: setupClassification.label, researchTagAtEntry: `${setupClassification.label} · auto entry` });
-  }, [snapshot?.generatedAt, marketDataReady, corePosition?.id, settings.mentorAutoOpen, settings.controlledResearch, settings.experimentalResearch, settings.tradeAmount, settings.defaultLots, settings.lotCap]);
-
-  // Both Index strategies monitor and simulate entries independently of which
-  // view is selected. The Scalp dashboard is now presentation-only; no extra
-  // FYERS quote loop or duplicate auto-entry effect is created.
-  useEffect(() => {
-    if (!marketDataReady || document.visibilityState !== 'visible' || !isNseMarketHours() ||
-        !settings.scalpAutoOpen || scalpPosition || !scalpStatus?.eligible ||
-        !scalpStatus.setupId) return;
-    const ledger = readJson(SCALP_LEDGER_KEY, {});
-    if (ledger[scalpStatus.setupId]) return;
-    const ticket = buildScalpTicket(snapshot, scalpStatus, settings, 'MENTOR');
-    if (!ticket) return;
-    ledger[scalpStatus.setupId] = {
-      openedAt: ticket.openedAt, side: ticket.side, score: ticket.score
-    };
-    pruneLedger(ledger);
-    writeTradingJson(SCALP_LEDGER_KEY, ledger);
-    takeTrade(ticket);
-  }, [snapshot?.generatedAt, scalpStatus?.setupId, scalpStatus?.eligible,
-      marketDataReady, scalpPosition?.id, settings.scalpAutoOpen,
-      settings.tradeAmount, settings.defaultLots, settings.lotCap]);
+  // Automatic buying happens only on the server (Settings → Practice), so that one
+  // record decides what is open. This app no longer opens practice trades by itself.
+  const server = useServerPractice(settings, Boolean(corePosition || scalpPosition));
 
   useEffect(() => {
     if (!corePosition || !coreMentor || settings.mentorAutoClose === false || coreMentor.alertLevel !== 'exit') {
@@ -596,29 +561,6 @@ export default function AppV3() {
     setAlertsEnabled(true);
   }
 
-  async function takeTrade(ticket) {
-    // Old 5m/3m structure may remain visible when the calculation endpoint
-    // fails. It must not open NEW positions until a fresh snapshot succeeds.
-    if (!ticket?.quantity || !marketDataReady) return;
-    const initiatedBy = ticket.initiatedBy || 'USER';
-    const enriched = {
-      ...ticket,
-      initiatedBy,
-      openedByMentor: ticket.openedByMentor === true || initiatedBy === 'MENTOR'
-    };
-    const strategy=ticket.strategyFamily==='SCALP'?'scalp':'core';
-    if(positionRefs.current[strategy]||openingStrategiesRef.current.has(strategy))return;
-    openingStrategiesRef.current.add(strategy);
-    try {
-      await commitPaperOpen(strategy==='scalp'?SCALP_POSITION_KEY:CORE_POSITION_KEY,enriched);
-      positionRefs.current[strategy]=enriched;
-      if(strategy==='scalp')setScalpPosition(current => current ? current : enriched);
-      else setCorePosition(current => current ? current : enriched);
-      setOperationError('');
-    } catch(error) {setOperationError(error?.message||'The paper position could not be saved and was not opened.');}
-    finally {openingStrategiesRef.current.delete(strategy);}
-  }
-
   async function exitStrategy(strategy, meta = {}) {
     // NEVER call setHistory from inside a setPosition functional updater:
     // React can invoke those updaters during rendering, crashing the PWA.
@@ -729,9 +671,9 @@ export default function AppV3() {
         </button>
       </div>
 
-      <DesktopNav view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} settings={settings} setup={setupClassification} positionCount={positionCount} corePosition={corePosition} scalpPosition={scalpPosition} />
+      <DesktopNav server={server} view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} settings={settings} setup={setupClassification} positionCount={positionCount + server.trades.length} corePosition={corePosition} scalpPosition={scalpPosition} />
 
-      {mobileMenuOpen && <MobileDrawer view={view} navigate={navigate} positionCount={positionCount} activePosition={activePosition || corePosition || scalpPosition} onClose={() => setMobileMenuOpen(false)} brokerStatus={brokerStatus} mode={mode} setMode={setMode} settings={settings} theme={theme} setTheme={setTheme} alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} refreshing={refreshing} refreshSnapshot={refreshSnapshot} liveError={liveError} authRequired={authRequired} onReconnect={reconnectFyers} />}
+      {mobileMenuOpen && <MobileDrawer view={view} navigate={navigate} positionCount={positionCount + server.trades.length} activePosition={activePosition || corePosition || scalpPosition} onClose={() => setMobileMenuOpen(false)} brokerStatus={brokerStatus} mode={mode} setMode={setMode} settings={settings} theme={theme} setTheme={setTheme} alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} refreshing={refreshing} refreshSnapshot={refreshSnapshot} liveError={liveError} authRequired={authRequired} onReconnect={reconnectFyers} />}
 
       <TradeStorageNotice />
         {operationError && <div className="alert-bar" role="alert">{operationError}</div>}
@@ -755,12 +697,12 @@ export default function AppV3() {
               <FyersScalpTrade snapshot={snapshot} evaluation={scalpStatus} position={scalpPosition}
                 corePosition={corePosition} positionMentor={scalpMentor} marketDataReady={marketDataReady}
                 settings={settings} liveQuote={liveQuote} history={history}
-                coreMentor={coreMentor} alertsEnabled={alertsEnabled} onTakeTrade={takeTrade} onExit={exitStrategy} onNavigate={navigate} />
+                coreMentor={coreMentor} alertsEnabled={alertsEnabled} onExit={exitStrategy} onNavigate={navigate} server={server} />
             ) : (
               <FyersCoreTrade snapshot={snapshot} liveQuote={liveQuote} settings={settings} mode={mode}
                 marketDataReady={marketDataReady}
                 corePosition={corePosition} scalpPosition={scalpPosition} coreMentor={coreMentor}
-                history={history} onTakeTrade={takeTrade} onExit={exitStrategy}
+                history={history} onExit={exitStrategy} server={server}
                 scalpMentor={scalpMentor} onNavigate={navigate} alertsEnabled={alertsEnabled}/>
             )}
           </>
@@ -769,7 +711,7 @@ export default function AppV3() {
         {view === 'ticket' && <FyersTicket snapshot={snapshot} settings={settings} liveQuote={liveQuote} onBack={() => navigate('dashboard')}/>}
         {view === 'position' && <FyersPositions defaultSlot={strategyMode} corePosition={corePosition} scalpPosition={scalpPosition}
           history={history} snapshot={snapshot} coreMentor={coreMentor} scalpMentor={scalpMentor}
-          alertsEnabled={alertsEnabled} onExit={exitStrategy}/>}
+          alertsEnabled={alertsEnabled} onExit={exitStrategy} server={server}/>}
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {(view === 'analysis' || view === 'archive-analysis') && <div className="fyers-ref-page fyers-ref-analysis">
@@ -792,7 +734,7 @@ export default function AppV3() {
         </button>
         <button type="button" className={view === 'position' ? 'active' : ''}
           aria-current={view === 'position' ? 'page' : undefined} onClick={() => navigate('position')}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{positionCount ? ` · ${positionCount}` : ''}</span>
+          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{positionCount + server.trades.length ? ` · ${positionCount + server.trades.length}` : ''}</span>
         </button>
         <button type="button" className={view === 'history' || view === 'analysis' ? 'active' : ''}
           aria-current={view === 'history' || view === 'analysis' ? 'page' : undefined} onClick={() => navigate('history')}>
@@ -829,7 +771,7 @@ function ResearchStatus({ classification, position, settings, manualReady }) {
   );
 }
 
-function DesktopNav({ view, navigate, strategyMode, setStrategyMode, settings, setup, positionCount, corePosition, scalpPosition }) {
+function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, settings, setup, positionCount, corePosition, scalpPosition }) {
   return (
     <aside className="mentor-sidebar-v2" aria-label="Desktop navigation">
       <div className="premium-rail-brand" aria-label="Index Options Mentor">IO</div>
@@ -843,8 +785,10 @@ function DesktopNav({ view, navigate, strategyMode, setStrategyMode, settings, s
       <NavButton active={view === 'settings'} onClick={() => navigate('settings')} icon="⚙" label="Settings" />
       <div className="sidebar-divider" />
       <div className="sidebar-section-label">AUTOMATION</div>
-      <div className={`sidebar-auto-card ${settings.mentorAutoOpen ? 'active' : ''}`}><span>13-point auto research</span><strong>{settings.mentorAutoOpen ? 'ON' : 'OFF'}</strong><small>{corePosition ? 'Managing open 13-point' : setup?.eligible ? `${setup.label} ready` : 'Watching setups'}</small></div>
-      <div className={`sidebar-auto-card ${settings.scalpAutoOpen !== false ? 'active' : ''}`}><span>Scalp auto research</span><strong>{settings.scalpAutoOpen !== false ? 'ON' : 'OFF'}</strong><small>{scalpPosition ? 'Managing open scalp' : 'Independent slot'}</small></div>
+      {[['13-point', 'mentorAutoOpen', 'CORE'], ['Scalp', 'scalpAutoOpen', 'SCALP']].map(([name, key, strategy]) => {
+        const on = server.status?.settings?.[key];
+        return <div className={`sidebar-auto-card ${on ? 'active' : ''}`} key={key}><span>{name} server auto practice</span><strong>{on == null ? '—' : on ? 'ON' : 'OFF'}</strong><small>{server.trades.some(trade => trade.strategy === strategy) ? 'Trade open' : 'Change in Settings → Practice'}</small></div>;
+      })}
       <div className="sidebar-mini-grid"><div><span>Capital</span><strong>₹{Number(settings.capital).toLocaleString('en-IN')}</strong></div><div><span>Per trade</span><strong>₹{Number(settings.tradeAmount).toLocaleString('en-IN')}</strong></div></div>
       <button className="sidebar-settings-link" onClick={() => navigate('settings')}>Adjust research settings</button>
     </aside>
@@ -1038,11 +982,6 @@ function finite(value) {
   return Number.isFinite(n) ? n : null;
 }
 
-function pruneLedger(ledger) {
-  const keys = Object.keys(ledger);
-  if (keys.length <= 120) return;
-  keys.sort((a, b) => String(ledger[a]?.openedAt || '').localeCompare(String(ledger[b]?.openedAt || ''))).slice(0, keys.length - 120).forEach(key => delete ledger[key]);
-}
 
 function readJson(key, fallback) { return readTradingJson(key, fallback); }
 function readString(key, fallback) { const value=readTradingJson(key,undefined); if(value!==undefined)return String(value); try{return localStorage.getItem(key)||fallback;}catch{return fallback;} }

@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { classifyResearchSetup, calculateSimulationSizing } from '../engine/researchStrategy.js';
 import { scalpScreenStop } from '../engine/scalpPremiumEstimate.js';
 import { calculateTradeAmountSizing } from '../engine/tradeAmount.js';
-import { buildScalpTicket } from '../engine/scalpStrategy.js';
 import TraderMarketPanel from './TraderMarketPanel.jsx';
 import NiftyStrategyChart from './NiftyStrategyChart.jsx';
+import ServerTradeCard from './ServerTradeCard.jsx';
+import { tradeFor } from '../services/mainScreenPractice.js';
+import { coreScreenRule } from './CoreQuickActions.jsx';
 import MentorWorkflow from './MentorWorkflow.jsx';
 import CoreQuickActions from './CoreQuickActions.jsx';
 import PositionAlertBanner from './PositionAlertBanner.jsx';
@@ -58,14 +60,14 @@ export function FyersMarketContext({ snapshot }) {
     <div className="fyers-ref-context-grid bottom">{levels.map(([label,value])=><Value key={label} label={label} value={fmt(value)}/>)}</div>
   </section>;
 }
-function FyersCoreDecision({ snapshot, liveQuote, settings, onDetail, onTicket, marketDataReady, mode }) {
+function FyersCoreDecision({ snapshot, liveQuote, settings, onDetail, onTicket, marketDataReady, mode, serverPlan }) {
   const s = snapshot || {};
   const classification = classifyResearchSetup(snapshot);
   const mandatory = (s.parameters || []).filter(row => row.mandatory);
   const confirms = (s.parameters || []).filter(row => !row.mandatory);
   const option = s.option || {};
   const decision = s.decision || {};
-  const sizing = calculateSimulationSizing(snapshot, settings, liveQuote);
+  const sizing = { ...calculateSimulationSizing(snapshot, settings, liveQuote), ...(serverPlan ? { lots:serverPlan.lots, quantity:serverPlan.quantity, premiumCost:serverPlan.premiumCost } : {}) };
   const quotePrice = liveQuote && liveQuote.optionSymbol === option.symbol ? positive(liveQuote.optionPrice) : null;
   const entry = quotePrice ?? positive(option.ltp);
   const qualified = Boolean(classification.eligible && marketDataReady);
@@ -101,7 +103,7 @@ function Pnl({ position, quote }) {
   const pnl = last != null && entry != null ? (last - entry) * Number(position.quantity || 0) : null;
   return <strong title={pnl == null ? 'Option quote is stale or missing. Previous profit is not live.' : 'Estimated paper P&L at last-traded price, before charges; not a guaranteed broker fill.'} className={pnl == null ? '' : pnl >= 0 ? 'positive' : 'danger'}>{pnl == null ? '—' : (pnl >= 0 ? '+' : '−') + money(Math.abs(pnl))}</strong>;
 }
-function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMentor, history, liveQuote, onOpen, onExit }) {
+function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMentor, history, liveQuote, onOpen, onExit, server }) {
   const [tab,setTab] = useState('open');
   const today = countedTrades(dedupeHistory(history)).filter(row=>row.closedAt && new Date(row.closedAt).toDateString()===new Date().toDateString());
   const alerts = [['13-POINT',corePosition,coreMentor],['SCALP',scalpPosition,scalpMentor]].filter(([,position,mentor])=>position && mentor?.alertLevel && mentor.alertLevel!=='none');
@@ -109,7 +111,7 @@ function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMent
   const rows = [['13-POINT',core,'core'],['SCALP',scalp,'scalp']];
   return <section className="fyers-ref-card fyers-ref-position-strip">
     <div className="fyers-ref-position-head">
-      <div role="tablist" aria-label="Positions, trades and alerts">{[['open','Open positions',Number(Boolean(core)) + Number(Boolean(scalp))],['today',"Today's trades",today.length],['alerts','Alerts',alerts.length]].map(([id,text,total])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>setTab(id)} key={id}>{text} · {total}</button>)}</div>
+      <div role="tablist" aria-label="Positions, trades and alerts">{[['open','Open positions',Number(Boolean(core)) + Number(Boolean(scalp)) + server.trades.length],['today',"Today's trades",today.length],['alerts','Alerts',alerts.length]].map(([id,text,total])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>setTab(id)} key={id}>{text} · {total}</button>)}</div>
       <button type="button" className="fyers-ref-open-all" onClick={onOpen}>All positions ›</button>
     </div>
     {tab==='today' && (today.length ? today.map((row,index)=><div className="fyers-ref-list-row" key={row.id||index}><strong>{row.symbol}</strong><span>{isScalpRecord(row)?'Scalp':'13-Point'} · {sourceName(row).toUpperCase()} · {moneyType(row).toUpperCase()}</span>{resultExclusion(row) ? <span>{resultExclusion(row)} · not counted</span> : <span className={Number(row.pnl)>=0?'positive':'danger'}>{Number(row.pnl)>=0?'+':'−'}{money(Math.abs(Number(row.pnl)||0))}</span>}</div>) : <p className="fyers-ref-list-empty">No completed practice trades today.</p>)}
@@ -117,6 +119,16 @@ function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMent
     {tab==='open' && <><div className="fyers-ref-position-columns"><span>Instrument</span><span>Strategy</span><span>Qty</span><span>Entry</span><span>Fresh LTP</span><span>Est. P&L</span><span></span></div>
     {rows.map(([name,position,strategy])=>{
       const mark = position ? freshOptionMark(liveQuote, position.symbol) : null;
+      const held = tradeFor(server.trades, strategy === 'core' ? 'CORE' : 'SCALP');
+      if (!position && held) {
+        const gain = held.entry != null && held.lastPrice != null ? (held.lastPrice - held.entry) * held.quantity : null;
+        return <div className="fyers-ref-position-row" key={strategy}>
+          <strong>{held.symbol}</strong><span>{name + ' · SERVER PRACTICE'}</span><span>{held.quantity ?? '—'}</span><span>{held.entry != null ? money(held.entry) : '—'}</span>
+          <span title="The price your server saw last">{held.lastPrice != null ? money(held.lastPrice) : '—'}</span>
+          <strong className={gain == null ? '' : gain >= 0 ? 'positive' : 'danger'}>{gain == null ? '—' : (gain >= 0 ? '+' : '−') + money(Math.abs(gain))}</strong>
+          <button type="button" disabled={held.selling || held.entry == null} onClick={() => server.sell(held)}>PRACTICE SELL</button>
+        </div>;
+      }
       return <div className="fyers-ref-position-row" key={strategy}>
       <strong>{position?.symbol || name + ' slot'}</strong><span>{position ? name + ' · ' + (position.initiatedBy || 'PAPER') : 'No position · watching'}</span>
       <span>{position?.quantity ?? '—'}</span><span>{position ? money(position.entry) : '—'}</span>
@@ -125,28 +137,31 @@ function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMent
     </div>})}</>}
   </section>;
 }
-export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketDataReady, corePosition, scalpPosition, coreMentor, scalpMentor, history, onTakeTrade, onExit, onNavigate, alertsEnabled }) {
+export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketDataReady, corePosition, scalpPosition, coreMentor, scalpMentor, history, onExit, onNavigate, alertsEnabled, server }) {
+  const screen = coreScreenRule(snapshot, marketDataReady);
+  const check = server.check('CORE', screen);
   return <div className="fyers-ref-page fyers-ref-core">
     <div className="fyers-ref-trade-grid">
       <div className="fyers-ref-chart-column">
         <div className="fyers-ref-chart"><TraderMarketPanel snapshot={snapshot} availableTimeframes={['3','5','15']} /></div>
         <div className="fyers-ref-livepath"><MentorWorkflow snapshot={snapshot}/></div>
-        <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={scalpPosition} coreMentor={coreMentor} scalpMentor={scalpMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit}/></div>
+        <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={scalpPosition} coreMentor={coreMentor} scalpMentor={scalpMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit} server={server}/></div>
       </div>
       <div className="fyers-ref-decision-column">
+        {server.trades.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
         {corePosition && <PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/>}
-        <FyersCoreDecision snapshot={snapshot} liveQuote={liveQuote} settings={settings} marketDataReady={marketDataReady} mode={mode} onDetail={()=>onNavigate('detail')} onTicket={()=>onNavigate('ticket')}/>
+        <FyersCoreDecision snapshot={snapshot} liveQuote={liveQuote} settings={settings} marketDataReady={marketDataReady} mode={mode} onDetail={()=>onNavigate('detail')} onTicket={()=>onNavigate('ticket')} serverPlan={check.plan}/>
         <FyersMarketContext snapshot={snapshot}/>
         {corePosition && <LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/>}
         <div className="fyers-ref-actions">
 
-          <CoreQuickActions snapshot={snapshot} liveQuote={liveQuote} marketDataReady={marketDataReady} settings={settings} position={corePosition} onTakeTrade={onTakeTrade} onExit={meta=>onExit('core',meta)}/>
+          <CoreQuickActions snapshot={snapshot} marketDataReady={marketDataReady} position={corePosition} onExit={meta=>onExit('core',meta)} server={server}/>
         </div>
       </div>
     </div>
   </div>;
 }
-export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, positionMentor, marketDataReady, settings, liveQuote, history, alertsEnabled, coreMentor, onTakeTrade, onExit, onNavigate }) {
+export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, positionMentor, marketDataReady, settings, liveQuote, history, alertsEnabled, coreMentor, onExit, onNavigate, server }) {
   const ev = evaluation || {};
   const checks = Array.isArray(ev.checks) ? ev.checks : [];
   const option = snapshot?.option || {};
@@ -154,27 +169,34 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
   const sizing = calculateTradeAmountSizing(settings, price, Number(option.lotSize));
   const selectedSide = ['CE', 'PE'].includes(ev.side) ? ev.side : null;
   const scalpStop = scalpScreenStop({ price, niftySpot: ev.spot, niftyStop: ev.stop, option });
-  const ready = Boolean(marketDataReady && ev.manualEligible && selectedSide && sizing.lots > 0 && !position);
-  function manual() {
-    // The Mentor alone chooses CE or PE; this button cannot override its direction.
-    if (!ready || !selectedSide || !snapshot) return;
-    const ticket = buildScalpTicket(snapshot, ev, settings, 'USER', { lots:sizing.lots });
-    if (ticket) onTakeTrade(ticket);
+  // This screen's own Scalp rule is unchanged; the server then checks the price and size.
+  const screen = { ready: Boolean(marketDataReady && ev.manualEligible && selectedSide), side: selectedSide };
+  const check = server.check('SCALP', screen);
+  const held = tradeFor(server.trades, 'SCALP');
+  const buying = server.pending.SCALP === 'buy';
+  const ready = !check.blocked && !buying;
+  const shown = check.plan ? { lots:check.plan.lots, quantity:check.plan.quantity, premiumCost:check.plan.premiumCost } : sizing;
+  const message = server.messages.SCALP?.message || (check.blocked && check.why !== check.label ? check.why : '');
+  function manual() { server.buy('SCALP', screen); }
+  function sell() {
+    if (held) server.sell(held);
+    else onExit('scalp',{closedBy:'USER',reasonCode:'MANUAL_EXIT',reason:'Manual scalp exit'});
   }
   return <div className="fyers-ref-page fyers-ref-scalp">
     <div className="fyers-ref-scalp-grid">
       <div className="fyers-ref-chart-column">
-        <section className="fyers-ref-card fyers-ref-scalp-chart"><NiftyStrategyChart snapshot={snapshot} position={position} defaultTimeframe="3" strategyNote="5m context · 3m execution" availableTimeframes={['3','5']} /></section>
-        <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={position} coreMentor={coreMentor} scalpMentor={positionMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit}/></div>
+        <section className="fyers-ref-card fyers-ref-scalp-chart"><NiftyStrategyChart snapshot={snapshot} position={position} defaultTimeframe="3" scalp={ev} strategyNote="5m context · 3m execution" availableTimeframes={['3','5']} /></section>
+        <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={position} coreMentor={coreMentor} scalpMentor={positionMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit} server={server}/></div>
       </div>
       <div className="fyers-ref-decision-column">
+        {server.trades.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
         {position && <><PositionAlertBanner position={position} mentor={positionMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={position} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></>}
         <section className="fyers-ref-card fyers-ref-scalp-decision">
           <div className="fyers-ref-decision-top"><div><div className="fyers-ref-verdict"><strong>{selectedSide ? `BUY ${selectedSide}` : 'WATCH'}</strong><span className={ev.eligible && marketDataReady ? 'fyers-ref-tag good' : 'fyers-ref-tag wait'}>{ev.eligible && marketDataReady ? 'SCALP READY' : 'WAITING'}</span></div><div className="fyers-ref-contract">{option.symbol || 'Waiting for candidate'}</div></div><div className="fyers-ref-score"><b>{Number.isFinite(ev.score) ? ev.score : '—'}</b><small>/100</small></div></div>
           <SectionHead title="CHECKLIST" aside={count(checks,row=>row.pass) + '/' + checks.length}/>
           <div className="fyers-ref-dots scalp">{checks.map(c=><div key={c.id} title={c.detail} className={'fyers-ref-dot ' + (c.pass ? 'pass' : 'fail')}><span>{c.label}</span><strong>{c.pass?'PASS':'WAIT'}</strong></div>)}</div>
           <div className="fyers-ref-price-grid"><Value label="Entry" value={money(price)}/><Value label="Est. stop" value={money(scalpStop)} tone="danger"/><Value label="NIFTY target 1R" value={fmt(ev.target)} tone="positive"/><Value label="Max hold" value="12 min"/></div>
-          <div className="fyers-ref-invalidation">Lots {sizing.lots || '—'} · Qty {sizing.quantity || '—'} · Cost {money(sizing.premiumCost)} · NIFTY trigger {fmt(ev.trigger)} · NIFTY stop {fmt(ev.stop)}</div>
+          <div className="fyers-ref-invalidation">Lots {shown.lots || '—'} · Qty {shown.quantity || '—'} · Cost {money(shown.premiumCost)} · NIFTY trigger {fmt(ev.trigger)} · NIFTY stop {fmt(ev.stop)}</div>
           <div className="fyers-ref-notice">Stop price is an estimate</div>
           <p className="fyers-ref-mentor"><b>MENTOR SAYS · </b>{ev.reason || 'Waiting for confirmed three-minute scalp structure.'}</p>
         </section>
@@ -183,10 +205,11 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
           <div className="fyers-ref-scalp-order-actions">
             <button type="button" className="fyers-ref-scalp-buy" disabled={!ready} onClick={manual} aria-label={selectedSide ? `Practice buy Mentor-selected ${selectedSide} scalp` : 'Practice buy: wait for Mentor scalp direction'}>
               <span>{selectedSide ? `PRACTICE BUY ${selectedSide}` : 'PRACTICE BUY · WAIT'}</span>
-              {ready && <small className="buy-size"><span>{sizing.lots} {sizing.lots === 1 ? 'lot' : 'lots'}</span><b>{money(sizing.premiumCost)}</b></small>}
+              {ready ? <small className="buy-size"><span>{shown.lots} {shown.lots === 1 ? 'lot' : 'lots'}</span><b>{money(shown.premiumCost)}</b></small> : <small>{buying ? 'Sending…' : check.label}</small>}
             </button>
-            <button className="fyers-ref-scalp-sell" type="button" disabled={!position} onClick={()=>onExit('scalp',{closedBy:'USER',reasonCode:'MANUAL_EXIT',reason:'Manual scalp exit'})}>PRACTICE SELL</button>
+            <button className="fyers-ref-scalp-sell" type="button" disabled={held ? held.selling || held.entry == null || server.pending.SCALP === 'sell' : !position} onClick={sell}>PRACTICE SELL</button>
           </div>
+          {message && <p className="main-practice-note" role="status">{message}</p>}
         </div>
       </div>
     </div>
@@ -219,20 +242,29 @@ export function FyersTicket({ snapshot, settings, liveQuote, onBack }) {
     <button className="fyers-ref-copy" onClick={copy} disabled={!option.symbol}>{copied?'Trade details copied':'Copy trade details'}</button>
   </div>;
 }
-export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, onExit }) {
-  const [slot,setSlot] = useState(defaultSlot);
+export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, onExit, server }) {
+  const heldCore = tradeFor(server.trades, 'CORE'), heldScalp = tradeFor(server.trades, 'SCALP');
+  const openCore = Number(Boolean(corePosition)) + Number(Boolean(heldCore)), openScalp = Number(Boolean(scalpPosition)) + Number(Boolean(heldScalp));
+  // Open on the strategy that holds a trade, so an open trade is never hidden behind the other tab.
+  const [slot,setSlot] = useState(() => (openCore ? (openScalp ? defaultSlot : 'core') : openScalp ? 'scalp' : defaultSlot));
   // Practice trades only: research (which can be saved twice) and real money are left out.
-  const completed = countedTrades(dedupeHistory(history)).filter(x=>x.closedAt && totalGroup(x)==='practice');
+  const completed = countedTrades(dedupeHistory(history)).filter(x=>x.closedAt && totalGroup(x)==='serverPractice');
   const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
   const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
-    <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {corePosition?1:0}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {scalpPosition?1:0}</button></div>
+    <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {openCore}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {openScalp}</button></div>
     <div className="fyers-ref-position-active">
-      {slot==='core'?<><PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/><LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/></>:<><PositionAlertBanner position={scalpPosition} mentor={scalpMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={scalpPosition} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></>}
+      {(slot==='core'?heldCore:heldScalp) && <ServerTradeCard trade={slot==='core'?heldCore:heldScalp} server={server}/>}
+      {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}
+      {!server.status && <p className="main-practice-note" role="status">Server practice trades cannot be shown right now. {server.problem}</p>}
+      {slot==='core'
+        ? corePosition ? <><PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/><LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/></> : null
+        : scalpPosition ? <><PositionAlertBanner position={scalpPosition} mentor={scalpMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={scalpPosition} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></> : null}
+      {server.status && !(slot==='core'?openCore:openScalp) && <p className="main-practice-note">No open {slot==='core'?'13-point':'Scalp'} trade.</p>}
     </div>
-    <p className="fyers-ref-today-note">Today · app practice only</p>
+    <p className="fyers-ref-today-note">Today · Server practice only</p>
     <div className="fyers-ref-today"><Value label="Trades today" value={today.length}/><Value label="Wins" value={count(today,t=>Number(t.pnl)>0)} tone="positive"/><Value label="Losses" value={count(today,t=>Number(t.pnl)<0)} tone="danger"/><Value label="Net" value={money(total)} tone={total>=0?'positive':'danger'}/></div>
-    <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} slot · {(slot==='core'?scalpPosition:corePosition)?'1 open position':'No position · watching'}</div>
+    <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} slot · {(slot==='core'?openScalp:openCore)?'1 open position':'No position · watching'}</div>
   </div>;
 }
 // The Journal and Trade Archive are the same screen showing different dates.

@@ -14,13 +14,15 @@ test('production build remains Index-only with Normal and Scalp, no stock scanne
   assert.doesNotMatch(backend, /case 'stock-scanner'|handleStockScanner|runStockUniverse/);
 });
 
-test('both strategies run outside the selected strategy tab without duplicate scalp automation', () => {
+test('both strategies are read outside the selected tab and only the server buys automatically', () => {
   const app = read('src/AppV3.jsx');
   const scalp = read('src/components/ScalpMentorDashboard.jsx');
   const monitor = read('src/hooks/useScalpResearch.js');
   assert.doesNotMatch(app, /strategyMode !== 'core'/);
   assert.match(app, /useScalpResearch/);
-  assert.match(app, /buildScalpTicket\(snapshot, scalpStatus, settings, 'MENTOR'\)/);
+  assert.doesNotMatch(app, /buildScalpTicket|buildSimulatedTicket|takeTrade/);
+  assert.match(app, /useServerPractice/);
+  assert.match(read('aws/live/entrySignals.mjs'), /buildScalpTicket\(snapshot,scalp,settings,'MENTOR'\)/);
   assert.match(app, /marketDataReady/);
   assert.doesNotMatch(scalp, /setInterval|const LEDGER_KEY|localStorage\.setItem\(LEDGER/);
   assert.match(monitor, /FYERS_REFRESH\.scalpCandlesMs/);
@@ -79,11 +81,8 @@ test('temporary FYERS snapshot 429 does not stop the independent NIFTY quote str
   }
 });
 
-test('journal errors never block a simulated position from being created', () => {
-  const app = read('src/AppV3.jsx');
+test('journal errors never block saving or sending', () => {
   const journal = read('src/services/tradeJournal.js');
-  assert.match(app, /function takeTrade\(ticket\)/);
-  assert.match(app, /setScalpPosition\(current => current \? current : enriched\)/);
   assert.match(journal, /await putOutbox\(event\);/);
   assert.match(journal, /void flushJournalQueue\(\)/);
   assert.match(journal, /nextJournalSyncAt/);

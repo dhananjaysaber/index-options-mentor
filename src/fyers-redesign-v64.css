@@ -81,3 +81,31 @@ html[data-theme] #root .premium-design-shell .nifty-chart-tag>span{font-size:9px
 html[data-theme] #root .premium-design-shell .nifty-chart-tag>strong{font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
 html[data-theme] #root .premium-design-shell .nifty-chart-plot>.nifty-chart-canvas{flex:1 1 0!important;min-width:0!important}
 html[data-theme] #root .premium-design-shell .nifty-chart-plot .nifty-chart-tag>strong{color:var(--ui-text,#e8eefc)!important}
+
+/* Chart labels brought back: bias, retest, candle timer and the level values. */
+html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-live-context-row{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;padding:6px 10px!important;}
+html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-chart-badges{display:flex!important;flex-wrap:wrap!important;}
+html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-live-context-row :is(.nifty-chart-bias,.nifty-chart-retest,.nifty-live-countdown){font-size:10px!important;padding:4px 8px!important;}
+html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-chart-level-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;padding:8px!important;}
+html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-chart-level-chip{padding:6px 5px!important;min-height:40px!important;border-radius:9px!important;}
+html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-chart-level-chip span{font-size:8px!important;letter-spacing:.02em!important;}
+html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-chart-level-chip strong{font-size:11px!important;overflow:visible!important;}
+html[data-theme] #root .premium-design-shell .server-trade-card{padding:12px 14px;display:grid;gap:8px;}
+html[data-theme] #root .premium-design-shell .server-trade-card header{display:grid;gap:2px;}
+html[data-theme] #root .premium-design-shell .server-trade-card header span{font-size:10px;font-weight:800;letter-spacing:.05em;opacity:.75;}
+html[data-theme] #root .premium-design-shell .server-trade-card header strong{font-size:14px;overflow-wrap:anywhere;}
+html[data-theme] #root .premium-design-shell .server-trade-card dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;}
+html[data-theme] #root .premium-design-shell .server-trade-card dt{font-size:9px;opacity:.65;}
+html[data-theme] #root .premium-design-shell .server-trade-card dd{margin:0;font-size:12px;font-weight:800;}
+html[data-theme] #root .premium-design-shell .server-trade-card p{margin:0;font-size:12px;}
+html[data-theme] #root .premium-design-shell .server-trade-sell{min-height:44px;border:0;border-radius:11px;background:#d23f3f;color:#fff;font-weight:900;}
+html[data-theme] #root .premium-design-shell .server-trade-sell:disabled{opacity:.5;}
+html[data-theme] #root .premium-design-shell .main-practice-note{margin:6px 0 0;font-size:11px;line-height:1.35;grid-column:1/-1;flex-basis:100%;}
+/* The 13-point Buy button must say why it is off (for example "Trade already open"). */
+html[data-theme] #root .premium-design-shell .fyers-ref-core .strategy-quick-actions button.strategy-quick-buy>small:not(.buy-size){display:block!important;font-size:10px!important;line-height:1.25!important;}
+html[data-theme] #root .premium-design-shell .fyers-ref-chart .trader-market-panel:not(.premium-market-empty) .nifty-chart-level-strip{display:grid!important;}
+html[data-theme] #root .premium-design-shell .fyers-ref-core .strategy-quick-actions button.strategy-quick-buy{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;}
+html[data-theme] #root .premium-design-shell .fyers-ref-core .strategy-quick-actions button.strategy-quick-buy>small:not(.buy-size){display:block!important;max-width:100%;white-space:normal!important;text-align:center;}
+html[data-theme] #root .premium-design-shell .server-trade-card{width:100%;box-sizing:border-box;align-self:stretch;justify-self:stretch;}
+html[data-theme] #root .premium-design-shell .fyers-ref-scalp .fyers-ref-actions:has(.fyers-ref-scalp-sell:not(:disabled)) .fyers-ref-scalp-sell{grid-column:1/-1!important;width:100%!important;}
+html[data-theme] #root .premium-design-shell .fyers-ref-positions .main-practice-note{margin:8px 0;}

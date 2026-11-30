@@ -1,31 +1,26 @@
-import { calculateSimulationSizing, buildManualResearchTicket, classifyManualResearchSetup, classifyResearchSetup } from '../engine/researchStrategy.js';
+import { classifyManualResearchSetup, classifyResearchSetup } from '../engine/researchStrategy.js';
+import { tradeFor } from '../services/mainScreenPractice.js';
 
-export default function CoreQuickActions({ snapshot, liveQuote, marketDataReady = true, settings, position, onTakeTrade, onExit }) {
+export function coreScreenRule(snapshot, marketDataReady) {
   const automatic = classifyResearchSetup(snapshot);
   const manual = classifyManualResearchSetup(snapshot);
-  const sizing = calculateSimulationSizing(snapshot, settings, liveQuote);
-  const manualReady = Boolean(sizing.lots > 0 && marketDataReady && !position && manual?.eligible && automatic?.hardSafetyPassed);
-  const qualification = !marketDataReady && !position ? 'Waiting for fresh Mentor data' : position
-    ? position.researchQualificationLabel || position.strategyTierLabel || position.strategyTier || 'POSITION OPEN'
-    : automatic?.eligible
-      ? automatic.label
-      : manualReady
-        ? 'Manual research ready'
-        : sizing.lots < 1 ? 'Amount cannot cover one lot' : 'Waiting for safe setup';
+  // The same two checks this button has always needed, including hard safety.
+  return { automatic, side: snapshot?.option?.optionType || '', ready: Boolean(marketDataReady && manual?.eligible && automatic?.hardSafetyPassed) };
+}
 
-  function openManual() {
-    if (!manualReady) return;
-    const ticket = buildManualResearchTicket(snapshot, settings);
-    if (!ticket) return;
-    onTakeTrade?.({
-      ...ticket,
-      researchQualificationTier: automatic?.tier || 'MANUAL',
-      researchQualificationLabel: automatic?.eligible ? automatic.label : 'Manual research',
-      researchTagAtEntry: automatic?.eligible ? `${automatic.label} · manual entry` : 'Manual research · safety gates passed'
-    });
-  }
+export default function CoreQuickActions({ snapshot, marketDataReady = true, position, onExit, server }) {
+  const screen = coreScreenRule(snapshot, marketDataReady);
+  const { automatic } = screen;
+  const check = server.check('CORE', screen);
+  const held = tradeFor(server.trades, 'CORE');
+  const message = server.messages.CORE;
+  const buying = server.pending.CORE === 'buy';
+  const qualification = held ? 'Server practice trade open' : position ? 'App practice trade open'
+    : !marketDataReady ? 'Waiting for fresh Mentor data'
+      : automatic?.eligible ? automatic.label : screen.ready ? 'Manual research ready' : 'Waiting for safe setup';
 
   function sell() {
+    if (held) { server.sell(held); return; }
     if (!position) return;
     onExit?.({
       closedBy: 'USER',
@@ -35,23 +30,25 @@ export default function CoreQuickActions({ snapshot, liveQuote, marketDataReady 
     });
   }
 
+  const open = Boolean(held || position);
   return (
     <div className="strategy-quick-actions core-quick-actions" role="group" aria-label="13-point practice buy and sell. These do not send real orders.">
       <div className="strategy-quick-status">
         <span>13-POINT</span>
         <strong>{qualification}</strong>
-        <small>{position ? `${position.side || ''} ${position.strike || ''} · open` : Number.isFinite(Number(automatic?.score)) ? `Score ${automatic.score}/100` : 'Research only'}</small>
+        <small>{open ? `${(held || position).symbol || ''} · open` : Number.isFinite(Number(automatic?.score)) ? `Score ${automatic.score}/100` : 'Research only'}</small>
       </div>
-      <button type="button" className="strategy-quick-buy" disabled={Boolean(position) || !manualReady} onClick={openManual}>
+      <button type="button" className="strategy-quick-buy" disabled={check.blocked || buying} onClick={() => server.buy('CORE', screen)}>
         <span>PRACTICE BUY</span>
-        {!position && manualReady
-          ? <small className="buy-size"><span>{snapshot?.option?.optionType || ''} · {sizing.lots} {sizing.lots === 1 ? 'lot' : 'lots'}</span><b>₹{Number(sizing.premiumCost || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</b></small>
-          : <small>{position ? 'Position open' : 'Waiting'}</small>}
+        {!check.blocked && !buying
+          ? <small className="buy-size"><span>{check.side} · {check.plan.lots} {check.plan.lots === 1 ? 'lot' : 'lots'}</span><b>₹{Number(check.plan.premiumCost || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</b></small>
+          : <small>{buying ? 'Sending…' : check.label}</small>}
       </button>
-      <button type="button" className="strategy-quick-sell" disabled={!position} onClick={sell}>
+      <button type="button" className="strategy-quick-sell" disabled={!open || Boolean(held && (held.selling || held.entry == null || server.pending.CORE === 'sell'))} onClick={sell}>
         <span>PRACTICE SELL</span>
-        <small>{position ? 'Exit 13-point' : 'No 13-point open'}</small>
+        <small>{open ? 'Exit 13-point' : 'No 13-point open'}</small>
       </button>
+      {(message || (check.blocked && check.why !== check.label)) && <p className="main-practice-note" role="status">{message?.message || check.why}</p>}
     </div>
   );
 }

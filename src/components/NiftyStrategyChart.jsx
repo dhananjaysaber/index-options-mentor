@@ -14,7 +14,7 @@ const TIMEFRAMES = {
 const LOOKBACK_DAYS = 5;
 const NO_CANDLES = [];
 
-export default function NiftyStrategyChart({ snapshot, position = null, compact = false, defaultTimeframe = '5', strategyNote = '', availableTimeframes = ['3', '5'] }) {
+export default function NiftyStrategyChart({ scalp = null, snapshot, position = null, compact = false, defaultTimeframe = '5', strategyNote = '', availableTimeframes = ['3', '5'] }) {
   const liveQuote = useLiveQuote();
   const [timeframe, setTimeframe] = useState(TIMEFRAMES[defaultTimeframe] ? defaultTimeframe : '5');
   const [loaded, setLoaded] = useState({ key: '', rows: [] });
@@ -93,8 +93,13 @@ export default function NiftyStrategyChart({ snapshot, position = null, compact 
       : candles),
     [candles, marketOpen, liveSpot, liveTimestamp, timeframeConfig.seconds, timeframeConfig.maxCandles]
   );
-  const levels = strategyLevels(snapshot, position);
-  const side = position?.side || snapshot?.decision?.side || '';
+  // On the Scalp screen the trigger, invalidation and target are Scalp's own,
+  // never the 13-point plan. VWAP and the day ranges are the same for both.
+  const plan = scalp
+    ? { trigger: scalp.trigger, underlyingStop: scalp.stop, underlyingTarget: scalp.target }
+    : snapshot?.structure;
+  const levels = strategyLevels(snapshot?.market, plan, position);
+  const side = position?.side || (scalp ? scalp.side : snapshot?.decision?.side) || '';
   const retest = snapshot?.setup?.retestStatus || 'NOT_STARTED';
   const latest = displayCandles.at(-1) || null;
   const shown = hovered || latest;
@@ -131,7 +136,7 @@ export default function NiftyStrategyChart({ snapshot, position = null, compact 
       <div className="nifty-live-context-row">
         <div className="nifty-chart-badges">
           <span className={`nifty-chart-bias ${side ? `side-${side.toLowerCase()}` : ''}`}>{side ? `${side} BIAS` : 'NO BIAS'}</span>
-          <span className={`nifty-chart-retest retest-${String(retest).toLowerCase()}`}>RETEST {retest}</span>
+          <span className={`nifty-chart-retest retest-${String(retest).toLowerCase()}`}>{scalp ? '13-POINT RETEST' : 'RETEST'} {String(retest).replaceAll('_', ' ')}</span>
         </div>
         <span className="nifty-live-countdown">CANDLE {countdown}</span>
       </div>
@@ -160,9 +165,9 @@ export default function NiftyStrategyChart({ snapshot, position = null, compact 
             <LevelChip label="ORL" value={snapshot?.market?.orl} />
             <LevelChip label="PDH" value={snapshot?.market?.pdh} />
             <LevelChip label="PDL" value={snapshot?.market?.pdl} />
-            <LevelChip label={position ? 'ENTRY' : 'TRIGGER'} value={position?.underlyingEntry ?? snapshot?.structure?.trigger} />
-            <LevelChip label="STOP" value={position?.underlyingStop ?? snapshot?.structure?.underlyingStop} />
-            <LevelChip label="TARGET" value={position?.underlyingTarget ?? snapshot?.structure?.underlyingTarget} />
+            <LevelChip label={position ? 'ENTRY' : 'TRIGGER'} value={position?.underlyingEntry ?? plan?.trigger} />
+            <LevelChip label="INVALIDATION" value={position?.underlyingStop ?? plan?.underlyingStop} />
+            <LevelChip label="TARGET" value={position?.underlyingTarget ?? plan?.underlyingTarget} />
           </div>
           <div className="nifty-chart-rule-note">{strategyNote || 'Mentor entry logic remains based on completed 5-minute candles. The 3-minute tab changes the visual view only.'}</div>
         </>
@@ -209,14 +214,14 @@ function mergeLiveCandle(rows, spot, timestampMs, timeframeSeconds, maxCandles) 
   return next.slice(-maxCandles);
 }
 
-function strategyLevels(snapshot, position) {
+function strategyLevels(market, plan, position) {
   return [
-    ['vwap', 'VWAP', snapshot?.market?.vwap],
-    ['orh', 'ORH', snapshot?.market?.orh],
-    ['orl', 'ORL', snapshot?.market?.orl],
-    ['entry', position ? 'ENTRY' : 'TRIGGER', position?.underlyingEntry ?? snapshot?.structure?.trigger],
-    ['stop', 'INVALIDATION', position?.underlyingStop ?? snapshot?.structure?.underlyingStop],
-    ['target', 'TARGET', position?.underlyingTarget ?? snapshot?.structure?.underlyingTarget]
+    ['vwap', 'VWAP', market?.vwap],
+    ['orh', 'ORH', market?.orh],
+    ['orl', 'ORL', market?.orl],
+    ['entry', position ? 'ENTRY' : 'TRIGGER', position?.underlyingEntry ?? plan?.trigger],
+    ['stop', 'INVALIDATION', position?.underlyingStop ?? plan?.underlyingStop],
+    ['target', 'TARGET', position?.underlyingTarget ?? plan?.underlyingTarget]
   ].map(([key, name, value]) => ({ key, name, value: priceOrNull(value) })).filter(level => level.value != null);
 }
 

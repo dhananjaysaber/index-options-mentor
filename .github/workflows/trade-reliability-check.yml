@@ -37,8 +37,8 @@ jobs:
         run: node scripts/verify-premium-design.mjs
         env:
           GITHUB_ACTIONS: 'true'
-      - name: Isolated manual Scalp BUY, SELL and paper journal (no broker orders)
-        run: node scripts/verify-manual-scalp-paper-entry.mjs
+      - name: Main screens use Server practice, one trade at a time (no broker orders)
+        run: node scripts/verify-main-screen-practice.mjs
         env:
           GITHUB_ACTIONS: 'true'
 
