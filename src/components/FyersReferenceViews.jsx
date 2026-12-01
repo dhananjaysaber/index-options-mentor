@@ -16,9 +16,10 @@ import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory } from './History.jsx';
 import { journalPeriod, filterJournal, STRATEGY_FILTERS, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, moneyType, sourceName, totalGroup } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
+import DesktopJournal from './DesktopJournal.jsx';
+import SettingsScreen from './SettingsScreen.jsx';
+import useDesktop from '../hooks/useDesktop.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
-import SettingsPanel from './SettingsPanel.jsx';
-import DailyChecklist from './DailyChecklist.jsx';
 
 const fmt = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
   ? Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—';
@@ -273,6 +274,7 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const [source,setSource]=useState('all');
   const [strategy,setStrategy]=useState('all');
   const [tag,setTag]=useState('all');
+  const desktop=useDesktop();
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
   // "Not counted" test trades are hidden from the list only; their saved records stay.
   const rows=countedTrades(dedupeHistory(journalPeriod(history,archive)));
@@ -282,10 +284,12 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
     if((v==='other'||v==='researchOther'||v==='serverPractice'||(v==='legacy'&&!archive))&&!count&&value!==v) return null;
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
-  return <div className="fyers-ref-page fyers-ref-journal"><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
+  return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
     <JournalTabs current="history" onNavigate={onNavigate} archive={archive}/>
+    {desktop ? <DesktopJournal rows={rows} archive={archive}/> : <>
     <div className="fyers-ref-journal-filters">{pills('Strategy',STRATEGY_FILTERS,strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div>
     <div className="fyers-ref-journal-layout"><History history={filtered} allRecords={rows} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
+    </>}
   </div>;
 }
 // The same two tabs stay on both pages, with the open page highlighted.
@@ -296,11 +300,6 @@ export function JournalTabs({ current, onNavigate, archive = false }) {
     <button type="button" key={page} className={open===page?'active':''} aria-current={open===page?'page':undefined} onClick={()=>{ if(open!==page) onNavigate(page); }}>{label}</button>)}</div>;
 }
 export function FyersSettings({ settings, onSave }) {
-  return <div className="fyers-ref-page fyers-ref-settings">
-    <h1>Settings</h1><p>Start here each trading day</p>
-    <DailyChecklist />
-    <div id="fyers-ref-advanced-settings" className="fyers-ref-full-settings open">
-      <SettingsPanel settings={settings} onSave={onSave}/>
-    </div>
-  </div>;
+  const desktop=useDesktop();
+  return <SettingsScreen desktop={desktop} settings={settings} onSave={onSave}/>;
 }

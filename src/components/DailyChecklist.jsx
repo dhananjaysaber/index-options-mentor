@@ -13,18 +13,22 @@ const TAP = {
 };
 
 function openSection(id) {
+  // The desktop Settings shows one section at a time, so it is told to switch.
+  window.dispatchEvent(new CustomEvent('iom-open-section', { detail: id }));
   const section = document.getElementById(id);
   if (!section) return;
   section.open = true;
   section.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-export default function DailyChecklist() {
+export default function DailyChecklist({ onRead }) {
   const [read, setRead] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [priceTab, setPriceTab] = useState(null);
   const lookNow = useRef(() => Promise.resolve());
+  const report = useRef(onRead);
+  report.current = onRead;
 
   // Looking only reads. Nothing changes unless a step is tapped.
   useEffect(() => {
@@ -40,7 +44,7 @@ export default function DailyChecklist() {
         } catch {}
         try { orders = await serverCall(fetcher, 'status'); } catch (failure) { ordersProblem = failure.message; }
         if (orders) { try { practice = (await practiceCall(fetcher, 'practice-status', {})).practiceStatus; } catch {} }
-        if (live) setRead({ fyers, orders, practice, ordersProblem, at: Date.now() });
+        if (live) { const next = { fyers, orders, practice, ordersProblem, at: Date.now() }; setRead(next); report.current?.(next); }
       } while (again && live);
     }
     function look() {

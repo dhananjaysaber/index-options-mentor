@@ -1,0 +1,66 @@
+// The Settings screen. Wide screens add a status row and a menu showing one section
+// at a time. Phones show the same sections as before. The sections keep the same
+// place in both, so resizing a window never restarts them or loses typed text.
+import { useEffect, useRef, useState } from 'react';
+import DailyChecklist from './DailyChecklist.jsx';
+import SettingsPanel from './SettingsPanel.jsx';
+import './DesktopViews.css';
+
+const SECTIONS = [
+  ['start', 'Daily checklist', 'Do this before the market'],
+  ['settings-amount', 'Trade amount', 'How much each trade may use'],
+  ['settings-practice', 'Practice', 'Pretend money'],
+  ['settings-real', 'Real money', 'Real orders and checks'],
+  ['settings-more', 'More settings', 'Tests, rules, sign out']
+];
+
+export default function SettingsScreen({ desktop, settings, onSave }) {
+  const [section, setSection] = useState('start');
+  const [read, setRead] = useState(null);
+  const body = useRef(null);
+
+  useEffect(() => {
+    const open = event => { if (SECTIONS.some(([id]) => id === event.detail)) setSection(event.detail); };
+    window.addEventListener('iom-open-section', open);
+    return () => window.removeEventListener('iom-open-section', open);
+  }, []);
+  useEffect(() => {
+    const chosen = desktop && body.current?.querySelector(`#${section}`);
+    if (chosen) chosen.open = true;
+  }, [desktop, section]);
+
+  const contents = desktop ? undefined : { display: 'contents' };
+  return <div className={`fyers-ref-page fyers-ref-settings${desktop ? ' dv-page dv-settings' : ''}`}>
+    <h1>Settings</h1><p>{desktop ? 'See what is on, then change one thing at a time.' : 'Start here each trading day'}</p>
+    {desktop && <StatusRow read={read} settings={settings} />}
+    <div className={desktop ? 'dv-settings-layout' : undefined} style={contents}>
+      {desktop && <nav className="dv-menu" aria-label="Settings sections">{SECTIONS.map(([id, name, note]) =>
+        <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}><strong>{name}</strong><span>{note}</span></button>)}</nav>}
+      <div className={desktop ? 'dv-section' : undefined} style={contents} data-section={desktop ? section : undefined} ref={body}>
+        <div className={desktop ? 'dv-start' : undefined} style={contents}><DailyChecklist onRead={setRead} /></div>
+        <div id="fyers-ref-advanced-settings" className="fyers-ref-full-settings open"><SettingsPanel settings={settings} onSave={onSave} /></div>
+      </div>
+    </div>
+  </div>;
+}
+
+// Only what the last check confirmed is shown. Anything else says Not confirmed.
+function StatusRow({ read, settings }) {
+  const unknown = [read ? 'Not confirmed' : 'Checking…', 'wait'];
+  const fyers = read?.fyers;
+  const orders = read?.orders;
+  const login = orders?.tradingLogin;
+  const prices = orders?.livePrices?.receiving;
+  const auto = read?.practice?.settings;
+  const known = auto && typeof auto.mentorAutoOpen === 'boolean' && typeof auto.scalpAutoOpen === 'boolean';
+  const on = known ? [auto.mentorAutoOpen && '13-point', auto.scalpAutoOpen && 'Scalp'].filter(Boolean) : [];
+  const chips = [
+    ['FYERS', fyers?.authenticated === true && fyers.verified === true ? ['Connected', 'good'] : fyers?.authenticated === false ? ['Not connected', 'wait'] : unknown],
+    ['Trading account', login?.signedInToday === true && !orders.waitingForTradingLogin ? ['Signed in today', 'good'] : login?.signedInToday === false ? ['Not signed in today', 'wait'] : unknown],
+    ['Live prices', prices === true ? ['Arriving', 'good'] : prices === false ? ['Not arriving', 'wait'] : unknown],
+    ['Trade amount on this device', [`₹${Number(settings.tradeAmount).toLocaleString('en-IN')}`, '']],
+    ['Practice auto-buy', known ? [on.length ? `On · ${on.join(' and ')}` : 'Off', ''] : unknown],
+    ['Real buying', orders?.realMoneyEnabled === true ? ['ON · real orders', 'bad'] : orders?.realMoneyEnabled === false && !orders.waitingForTradingLogin ? ['Off', ''] : unknown]
+  ];
+  return <div className="dv-status" role="status">{chips.map(([label, [value, kind]]) => <div key={label}><span>{label}</span><strong className={kind ? `dv-${kind}` : ''}>{value}</strong></div>)}</div>;
+}

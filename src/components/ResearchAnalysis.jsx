@@ -8,6 +8,9 @@ import {
   REPLAY_MODELS,
   STRUCTURE_PROBES
 } from '../services/researchReplay.js';
+import DesktopAnalysis from './DesktopAnalysis.jsx';
+import useDesktop from '../hooks/useDesktop.js';
+import './DesktopViews.css';
 
 export default function ResearchAnalysis({ history, brokerStatus }) {
   const [months, setMonths] = useState(6);
@@ -24,6 +27,7 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
   const evidenceRef = useRef(null);
   const activeRequestRef = useRef(0);
   historyRef.current = history;
+  const desktop = useDesktop();
   const cohorts = useMemo(() => buildCohortAnalysis(history), [history]);
   const shownCohorts = cohorts.filter(row => row.stats.total);
   const expiryJournal = useMemo(() => analyseExpiryProxy(history), [history]);
@@ -207,7 +211,7 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
   }
 
   return (
-    <div className="mentor-page research-analysis-page">
+    <div className={`mentor-page research-analysis-page${desktop ? ' dv-page' : ''}`}>
       <div className="mentor-page-head research-analysis-head">
         <div>
           <div className="eyebrow">READ ONLY</div>
@@ -226,6 +230,9 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
         error={error || replayError}
       />}
 
+      {desktop && <><DesktopAnalysis history={history} /><h2 className="dv-extra">Extra study (closed until you need it)</h2></>}
+
+      {!desktop && <>
       <section className="analysis-section">
         <div className="analysis-section-head">
           <div>
@@ -240,6 +247,9 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
         <p className="analysis-method-note">Tuesday is usually NIFTY expiry day (holiday changes are not checked). This counts your app practice trades only. The two score tests, server practice and real-money trades are left out. A few trades can look very good or very bad just by chance.</p>
       </section>
 
+      </>}
+
+      <Extra desktop={desktop} title="All types side by side" copy="Each type has its own totals">
       <section className="analysis-section">
         <div className="analysis-section-head">
           <div>
@@ -281,6 +291,9 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
         </div>
       </section>
 
+      </Extra>
+
+      <Extra desktop={desktop} title="NIFTY market history" copy="1, 2, 3 or 6 months, and data export">
       <section className="analysis-section">
         <div className="analysis-section-head">
           <div>
@@ -362,6 +375,9 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
         )}
       </section>
 
+      </Extra>
+
+      <Extra desktop={desktop} title="Exit replay" copy="What if the same trade had used a different way of selling?">
       <section className="analysis-section replay-lab-section">
         <div className="analysis-section-head">
           <div>
@@ -487,9 +503,16 @@ export default function ResearchAnalysis({ history, brokerStatus }) {
           <div className="analysis-empty"><strong>Historical replay waits for the NIFTY dataset.</strong></div>
         )}
       </section>
+      </Extra>
 
     </div>
   );
+}
+
+// On a wide screen the longer study stays closed. Its contents stay loaded.
+function Extra({ desktop, title, copy, children }) {
+  if (!desktop) return <>{children}</>;
+  return <details className="dv-fold"><summary><strong>{title}</strong><span>{copy}</span></summary><div>{children}</div></details>;
 }
 
 function AnalysisLoadStatus({ stage, months, hasEvidence, hasReplay, error }) {

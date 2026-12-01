@@ -16,8 +16,9 @@ try{
   assert.ok(ready,'Preview unavailable');
   browser=await chromium.launch({headless:true});
   mkdirSync('test-artifacts/premium-design',{recursive:true});
+  // 1000px keeps the earlier layout. The wide screens are checked by verify-desktop-views.mjs.
   for(const phone of [true,false]){
-    const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1440,height:1000},serviceWorkers:'block'});
+    const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1000,height:1000},serviceWorkers:'block'});
     const page=await context.newPage();
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.addInitScript(saved=>localStorage.setItem('index-options-mentor-history-v05',JSON.stringify(saved)),rows);

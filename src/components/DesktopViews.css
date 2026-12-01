@@ -1,0 +1,76 @@
+/* Wide-screen Journal, Analysis and Settings. Nothing here applies below 1024px. */
+@media (min-width:1024px){
+html[data-theme]{--dv-card:#121823;--dv-line:#1F2733;--dv-muted:#9AA6B8;--dv-pick:#17233D;--dv-edge:#5B8CFF;--dv-text:#E8ECF3;--dv-up:#2ECC8F;--dv-down:#FF7A7A;--dv-wait:#F2C66D}
+html[data-theme] #root .premium-design-shell .dv-page.dv-page.dv-page{max-width:none!important;width:100%;box-sizing:border-box;display:block}
+html[data-theme] #root .premium-design-shell .dv{display:flex;flex-direction:column;gap:16px;margin:14px 0;color:var(--dv-text)}
+#root .dv-boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+html[data-theme] #root .premium-design-shell .dv-boxes button,html[data-theme] #root .premium-design-shell .dv-menu button{text-align:left;padding:13px 15px;border-radius:12px;border:2px solid var(--dv-line)!important;background:var(--dv-card)!important;color:var(--dv-text)!important;cursor:pointer}
+html[data-theme] #root .premium-design-shell .dv-boxes button[aria-pressed="true"],html[data-theme] #root .premium-design-shell .dv-menu button[aria-pressed="true"]{border-color:var(--dv-edge)!important;background:var(--dv-pick)!important}
+#root .dv-boxes strong,#root .dv-menu strong{display:block;font-size:15px}
+#root .dv-boxes em{font-style:normal;font-weight:600;color:var(--dv-muted);margin-left:4px}
+#root .dv-boxes span,#root .dv-menu span{display:block;font-size:12px;color:var(--dv-muted);margin-top:4px}
+#root .dv-filters{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--dv-muted)}
+#root .dv-filters label{display:flex;align-items:center;gap:8px}
+html[data-theme] #root .dv-filters select{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--dv-line);background:var(--dv-card);color:var(--dv-text);font:inherit}
+#root .dv-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#root .dv-tile,#root .dv-card,#root .dv-status>div{background:var(--dv-card);border:1px solid var(--dv-line);border-radius:12px}
+#root .dv-tile{padding:13px 16px}
+#root .dv-tile span,#root .dv-tile small{display:block;font-size:12px;color:var(--dv-muted)}
+#root .dv-tile strong{display:block;font-size:25px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+html[data-theme] #root .premium-design-shell .dv .dv-up,html[data-theme] #root .premium-design-shell .dv-up{color:var(--dv-up)!important}
+html[data-theme] #root .premium-design-shell .dv .dv-down,html[data-theme] #root .premium-design-shell .dv-down{color:var(--dv-down)!important}
+#root .dv-split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+#root .dv-split .dv-table{flex:999 1 620px;min-width:0}
+#root .dv-detail{flex:1 1 300px;max-width:100%;padding:16px;box-sizing:border-box;min-width:0}
+#root .dv-detail>small{display:block;color:var(--dv-muted)}
+#root .dv-detail>strong{display:block;font-size:27px;margin-top:6px}
+#root .dv-detail>p{line-height:1.7;margin:8px 0 12px}
+html[data-theme] #root .premium-design-shell .dv-detail .history-panel,html[data-theme] #root .premium-design-shell .dv-detail .history-card-v2{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+html[data-theme] #root .premium-design-shell .dv-detail .history-metrics-v2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html[data-theme] #root .premium-design-shell .dv-detail .history-lifecycle-v2{grid-template-columns:1fr!important}
+#root .dv-table{overflow-x:auto;padding:4px 8px}
+#root .dv-table table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#root .dv-table th{text-align:left;font-size:12px;color:var(--dv-muted);padding:10px;border-bottom:1px solid var(--dv-line)}
+#root .dv-table td{padding:11px 10px;border-bottom:1px solid var(--dv-line);vertical-align:middle}
+#root .dv-table tr:last-child td{border-bottom:0}
+#root .dv-table td small{display:block;font-size:12px;color:var(--dv-muted);margin-top:3px}
+#root .dv-table .dv-right{text-align:right}
+#root .dv-table .dv-money{font-weight:700;font-size:15px;white-space:nowrap}
+#root .dv-selected{background:var(--dv-pick)}
+html[data-theme] #root .premium-design-shell .dv-link{background:none!important;border:0!important;padding:6px 0;min-height:32px;text-align:left;font:inherit;font-weight:700;color:var(--dv-text);cursor:pointer}
+#root .dv-link[aria-pressed="true"]{text-decoration:underline;text-underline-offset:4px}
+#root .dv-muted,#root .dv-note{color:var(--dv-muted);font-size:12px}
+#root .dv-note{margin:6px 10px 10px}
+#root .dv-empty{padding:24px;color:var(--dv-muted)}
+#root .dv-notice,#root .dv-answer{border:1px solid var(--dv-edge);background:var(--dv-pick);border-radius:12px;padding:14px 18px;margin:0;line-height:1.6}
+#root .dv-test-totals{display:grid;gap:12px}
+#root .dv-test-totals h3{margin:0 0 8px;font-size:14px}
+#root .dv-answer small{display:block;color:var(--dv-muted)}
+#root .dv-answer>strong{display:block;font-size:22px;margin-top:6px}
+#root .dv-answer p{margin:6px 0 0}
+#root .dv-questions{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:16px;align-items:start}
+#root .dv-question h2{font-size:16px;margin:12px 10px 4px}
+html[data-theme] #root .premium-design-shell .dv-extra{font-size:14px;color:var(--dv-muted);margin:18px 0 8px}
+#root .dv-fold{border:1px solid var(--dv-line);background:var(--dv-card);border-radius:12px;margin:0 0 10px}
+#root .dv-fold>summary{cursor:pointer;padding:15px 18px;display:flex;gap:12px;align-items:baseline}
+#root .dv-fold>summary span{font-size:12px;color:var(--dv-muted)}
+#root .dv-fold>div{padding:0 10px 10px}
+#root .dv-status{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+#root .dv-status>div{padding:11px 13px}
+#root .dv-status span{display:block;font-size:12px;color:var(--dv-muted)}
+#root .dv-status strong{display:block;margin-top:4px;color:var(--dv-text)}
+#root .dv-status .dv-good{color:var(--dv-up)}#root .dv-status .dv-wait{color:var(--dv-wait)}#root .dv-status .dv-bad{color:var(--dv-down)}
+#root .dv-settings-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;align-items:start}
+#root .dv-menu{display:flex;flex-direction:column;gap:8px}
+#root .dv-section{min-width:0}
+html[data-theme] #root .premium-design-shell .dv-section:not([data-section="start"]) .dv-start{display:none!important}
+html[data-theme] #root .premium-design-shell .dv-section[data-section="start"] #fyers-ref-advanced-settings{display:none!important}
+html[data-theme] #root .premium-design-shell .dv-section[data-section="settings-amount"] .settings-fold:not(#settings-amount),html[data-theme] #root .premium-design-shell .dv-section[data-section="settings-practice"] .settings-fold:not(#settings-practice),html[data-theme] #root .premium-design-shell .dv-section[data-section="settings-real"] .settings-fold:not(#settings-real),html[data-theme] #root .premium-design-shell .dv-section[data-section="settings-more"] .settings-fold:not(#settings-more){display:none!important}
+/* The menu opens and closes sections, so the section heading is not a button here. */
+#root .dv-section .settings-fold>summary{pointer-events:none;list-style:none}
+#root .dv-section .settings-fold>summary::after{display:none}
+#root .dv-section .settings-fold>summary::-webkit-details-marker{display:none}
+html[data-theme] #root .premium-design-shell .dv-detail .history-card-details{padding:0!important;border:0!important}
+html[data-theme] #root .premium-design-shell .dv-detail .history-trade-analysis>button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--dv-edge)!important;background:var(--dv-pick)!important;color:var(--dv-text)!important;font-size:13px!important;cursor:pointer}
+html[data-theme] #root .premium-design-shell .dv-detail .history-analysis-copy{color:var(--dv-text)}
+}

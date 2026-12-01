@@ -3,6 +3,7 @@ import InfoTip from './InfoTip.jsx';
 import { explainTrade, researchRecorder } from '../services/researchAnalysis.js';
 import { groupForTotals, matchingCopy, moneyType, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
+import { closeReason } from '../services/desktopViews.js';
 
 export default function History({ history, allRecords, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
   const [filter, setFilter] = useState('all');
@@ -75,71 +76,78 @@ export default function History({ history, allRecords, emptyText = 'No completed
                   <div className="history-card-open-hint"><span>View position details</span><i aria-hidden="true" /></div>
                 </summary>
 
-                <div className="history-card-details">
-                  <div className="history-metrics-v2">
-                    {isScalpTrade(trade) ? (
-                      <>
-                        <Metric label="Entry method" value={trade.entryMethod || (trade.initiatedBy === 'MENTOR' ? 'AUTO' : 'MANUAL')} />
-                        <Metric label="Scalp score" value={trade.scalpScoreAtEntry ?? trade.score ?? '—'} />
-                        <Metric label="Checks" value={trade.scalpChecksPassCount != null ? `${trade.scalpChecksPassCount}/${trade.scalpChecksTotal || 7}` : '—'} />
-                        <Metric label="Auto-qualified" value={trade.scalpAutoEligibleAtEntry === true ? 'YES' : trade.scalpAutoEligibleAtEntry === false ? 'NO' : '—'} />
-                        <Metric label="3m trigger" value={formatNumber(trade.scalpTrigger)} />
-                        <Metric label="NIFTY stop" value={formatNumber(trade.underlyingStop)} />
-                        <Metric label="NIFTY target" value={formatNumber(trade.underlyingTarget)} />
-                        <Metric label="3m body" value={formatPercent01(trade.scalpBodyRatioAtEntry)} />
-                        <Metric label="Extension" value={formatNumber(trade.scalpExtensionAtEntry)} />
-                        <Metric label="Entry" value={`₹${formatMoney(trade.entry)}`} />
-                        <Metric label={resultExclusion(trade) === 'Missed close' ? 'Last price seen · not an exit' : 'Exit'} value={`₹${formatMoney(trade.exit)}`} />
-                        <Metric label="Held" value={trade.heldMinutes != null ? `${trade.heldMinutes} min` : '—'} />
-                      </>
-                    ) : (
-                      <>
-                        <Metric label="Entry score" value={trade.score ?? '—'} />
-                        <Metric label="Entry gates" value={trade.entryMandatoryPassCount != null ? `${trade.entryMandatoryPassCount}/5` : '—'} />
-                        <Metric label="Entry confirms" value={trade.entryConfirmationPassCount != null ? `${trade.entryConfirmationPassCount}/8` : '—'} />
-                        <Metric label="Entry" value={`₹${formatMoney(trade.entry)}`} />
-                        <Metric label={resultExclusion(trade) === 'Missed close' ? 'Last price seen · not an exit' : 'Exit'} value={`₹${formatMoney(trade.exit)}`} />
-                        <Metric label="Held" value={trade.heldMinutes != null ? `${trade.heldMinutes} min` : '—'} />
-                      </>
-                    )}
-                    {trade.peakUnrealizedPnl != null && <Metric label="Peak observed profit" value={`₹${formatMoney(trade.peakUnrealizedPnl)}`} tone="positive" />}
-                    {trade.maxProfitGivebackPnl != null && <Metric label="Profit given back" value={`₹${formatMoney(trade.maxProfitGivebackPnl)}`} />}
-                    {(trade.coreOptionTrailFloorPnlAtExit != null || trade.scalpOptionTrailFloorPnlAtExit != null) &&
-                      <Metric label="Runner / profit floor at exit" value={`₹${formatMoney(trade.coreOptionTrailFloorPnlAtExit ?? trade.scalpOptionTrailFloorPnlAtExit)}`} />}
-                    {trade.coreTargetIndexTrailStopAtExit != null &&
-                      <Metric label="Protected NIFTY stop at exit" value={formatNumber(trade.coreTargetIndexTrailStopAtExit)} />}
-                    {trade.lastUnderlyingQuoteAtExit &&
-                      <Metric label="NIFTY quote at exit" value={formatDateTime(trade.lastUnderlyingQuoteAtExit)} />}
-                    {trade.lastOptionQuoteAtExit && <Metric label="Option quote at exit" value={formatDateTime(trade.lastOptionQuoteAtExit)} />}
-                    {trade.optionExitQuoteAgeMs != null &&
-                      <Metric label="Quote age at exit" value={`${Math.max(0, Math.round(Number(trade.optionExitQuoteAgeMs) / 1000))} sec`} />}
-                    <Metric label="Best R" value={formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />
-                    <Metric label="Worst R" value={formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />
-                  </div>
-
-                  <div className="history-lifecycle-v2">
-                    <div><span>Opened</span><strong>{formatDateTime(trade.openedAt)}</strong></div>
-                    <div><span>Closed</span><strong>{formatDateTime(trade.closedAt)}</strong></div>
-                    <div><span>Closed by</span><strong>{trade.closedBy || 'USER / LEGACY'}{trade.exitMethod ? ` · ${trade.exitMethod}` : ''}</strong></div>
-                    <div><span>Exit reason</span><strong>{humanReason(trade.exitReasonCode)}</strong></div>
-                    {isScalpTrade(trade) && <div><span>Exit scalp score</span><strong>{trade.scalpScoreAtExit ?? '—'}</strong></div>}
-                    {isScalpTrade(trade) && <div><span>Exit checks</span><strong>{trade.scalpChecksPassAtExit != null ? `${trade.scalpChecksPassAtExit}/7` : '—'}</strong></div>}
-                  </div>
-
-                  {(trade.mentorSuggestionAtEntry || trade.mentorSuggestionAtExit) && (
-                    <div className="history-mentor-notes">
-                      {trade.mentorSuggestionAtEntry && <p><span>Mentor at entry</span>{trade.mentorSuggestionAtEntry}</p>}
-                      {trade.mentorSuggestionAtExit && <p><span>Mentor at exit</span>{trade.mentorSuggestionAtExit}</p>}
-                    </div>
-                  )}
-                  <TradeAnalysisPanel trade={trade} />
-                </div>
+                <TradeDetails trade={trade} />
               </details>
             ))}
           </div>
         </>
       )}
     </section>
+  );
+}
+
+// The full saved record of one trade. The desktop Journal shows the same one.
+export function TradeDetails({ trade }) {
+  return (
+    <div className="history-card-details">
+      <div className="history-metrics-v2">
+        {isScalpTrade(trade) ? (
+          <>
+            <Metric label="Entry method" value={trade.entryMethod || (trade.initiatedBy === 'MENTOR' ? 'AUTO' : 'MANUAL')} />
+            <Metric label="Scalp score" value={trade.scalpScoreAtEntry ?? trade.score ?? '—'} />
+            <Metric label="Checks" value={trade.scalpChecksPassCount != null ? `${trade.scalpChecksPassCount}/${trade.scalpChecksTotal || 7}` : '—'} />
+            <Metric label="Auto-qualified" value={trade.scalpAutoEligibleAtEntry === true ? 'YES' : trade.scalpAutoEligibleAtEntry === false ? 'NO' : '—'} />
+            <Metric label="3m trigger" value={formatNumber(trade.scalpTrigger)} />
+            <Metric label="NIFTY stop" value={formatNumber(trade.underlyingStop)} />
+            <Metric label="NIFTY target" value={formatNumber(trade.underlyingTarget)} />
+            <Metric label="3m body" value={formatPercent01(trade.scalpBodyRatioAtEntry)} />
+            <Metric label="Extension" value={formatNumber(trade.scalpExtensionAtEntry)} />
+            <Metric label="Entry" value={`₹${formatMoney(trade.entry)}`} />
+            <Metric label={resultExclusion(trade) === 'Missed close' ? 'Last price seen · not an exit' : 'Exit'} value={`₹${formatMoney(trade.exit)}`} />
+            <Metric label="Held" value={trade.heldMinutes != null ? `${trade.heldMinutes} min` : '—'} />
+          </>
+        ) : (
+          <>
+            <Metric label="Entry score" value={trade.score ?? '—'} />
+            <Metric label="Entry gates" value={trade.entryMandatoryPassCount != null ? `${trade.entryMandatoryPassCount}/5` : '—'} />
+            <Metric label="Entry confirms" value={trade.entryConfirmationPassCount != null ? `${trade.entryConfirmationPassCount}/8` : '—'} />
+            <Metric label="Entry" value={`₹${formatMoney(trade.entry)}`} />
+            <Metric label={resultExclusion(trade) === 'Missed close' ? 'Last price seen · not an exit' : 'Exit'} value={`₹${formatMoney(trade.exit)}`} />
+            <Metric label="Held" value={trade.heldMinutes != null ? `${trade.heldMinutes} min` : '—'} />
+          </>
+        )}
+        {trade.peakUnrealizedPnl != null && <Metric label="Peak observed profit" value={`₹${formatMoney(trade.peakUnrealizedPnl)}`} tone="positive" />}
+        {trade.maxProfitGivebackPnl != null && <Metric label="Profit given back" value={`₹${formatMoney(trade.maxProfitGivebackPnl)}`} />}
+        {(trade.coreOptionTrailFloorPnlAtExit != null || trade.scalpOptionTrailFloorPnlAtExit != null) &&
+          <Metric label="Runner / profit floor at exit" value={`₹${formatMoney(trade.coreOptionTrailFloorPnlAtExit ?? trade.scalpOptionTrailFloorPnlAtExit)}`} />}
+        {trade.coreTargetIndexTrailStopAtExit != null &&
+          <Metric label="Protected NIFTY stop at exit" value={formatNumber(trade.coreTargetIndexTrailStopAtExit)} />}
+        {trade.lastUnderlyingQuoteAtExit &&
+          <Metric label="NIFTY quote at exit" value={formatDateTime(trade.lastUnderlyingQuoteAtExit)} />}
+        {trade.lastOptionQuoteAtExit && <Metric label="Option quote at exit" value={formatDateTime(trade.lastOptionQuoteAtExit)} />}
+        {trade.optionExitQuoteAgeMs != null &&
+          <Metric label="Quote age at exit" value={`${Math.max(0, Math.round(Number(trade.optionExitQuoteAgeMs) / 1000))} sec`} />}
+        <Metric label="Best R" value={formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />
+        <Metric label="Worst R" value={formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />
+      </div>
+
+      <div className="history-lifecycle-v2">
+        <div><span>Opened</span><strong>{formatDateTime(trade.openedAt)}</strong></div>
+        <div><span>Closed</span><strong>{formatDateTime(trade.closedAt)}</strong></div>
+        <div><span>Closed by</span><strong>{trade.closedBy || 'USER / LEGACY'}{trade.exitMethod ? ` · ${trade.exitMethod}` : ''}</strong></div>
+        <div><span>Exit reason</span><strong>{trade.exitReasonCode ? humanReason(trade.exitReasonCode) : closeReason(trade)}</strong></div>
+        {isScalpTrade(trade) && <div><span>Exit scalp score</span><strong>{trade.scalpScoreAtExit ?? '—'}</strong></div>}
+        {isScalpTrade(trade) && <div><span>Exit checks</span><strong>{trade.scalpChecksPassAtExit != null ? `${trade.scalpChecksPassAtExit}/7` : '—'}</strong></div>}
+      </div>
+
+      {(trade.mentorSuggestionAtEntry || trade.mentorSuggestionAtExit) && (
+        <div className="history-mentor-notes">
+          {trade.mentorSuggestionAtEntry && <p><span>Mentor at entry</span>{trade.mentorSuggestionAtEntry}</p>}
+          {trade.mentorSuggestionAtExit && <p><span>Mentor at exit</span>{trade.mentorSuggestionAtExit}</p>}
+        </div>
+      )}
+      <TradeAnalysisPanel trade={trade} />
+    </div>
   );
 }
 

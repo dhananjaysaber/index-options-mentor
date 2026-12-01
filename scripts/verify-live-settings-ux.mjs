@@ -6,6 +6,11 @@ import { chromium } from 'playwright';
 const base='http://127.0.0.1:4173/index-options-mentor-pwa/';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173'],{stdio:'ignore',env:{...process.env,GITHUB_ACTIONS:'true'}});
 let browser;
+// These checks use every section at once. The one-at-a-time menu is checked by verify-desktop-views.mjs.
+async function showAllSettings(page){
+  await page.locator('#settings-more').waitFor({state:'attached'});
+  await page.addStyleTag({content:'@media (min-width:1024px){'+'html #root#root#root#root :is(.dv-start,#fyers-ref-advanced-settings,.settings-fold){display:block!important}html #root .dv-section .settings-fold>summary{pointer-events:auto!important}'+'}'});
+}
 try{
   let ready=false;
   for(let i=0;i<70;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,200));}
@@ -36,7 +41,7 @@ try{
   await fakeSignedIn(page);
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
-  await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
+  await showAllSettings(page);await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
   const card=page.getByRole('region',{name:'Real-money trading setup'});
   await card.waitFor({state:'visible'});
   await card.getByText('Buying is OFF',{exact:true}).waitFor();
@@ -46,7 +51,7 @@ try{
   const firstReads=actions.length;
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Scalp/}).first().click();
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
-  await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
+  await showAllSettings(page);await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
   await card.getByText('Buying is OFF',{exact:true}).waitFor();
   assert.ok(actions.length>firstReads,'Returning to Settings checks again without a click');
   const beforeFocus=actions.length;
@@ -160,7 +165,7 @@ try{
   await page.setViewportSize({width:1440,height:1000});
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/Settings/}).first().click();
-  await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
+  await showAllSettings(page);await page.locator('#settings-more').waitFor();await page.locator('.settings-fold').evaluateAll(nodes=>nodes.forEach(node=>{node.open=true;}));
   buyingOn=false;
   await paper.locator('summary').click();
   await paper.getByRole('button',{name:'Run practice check'}).click();
