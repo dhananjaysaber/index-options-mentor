@@ -115,12 +115,19 @@ html[data-theme] #root .premium-design-shell .fyers-ref-positions .main-practice
 .server-trade-notices p{margin:0;font-size:13px;line-height:1.35}
 .server-trade-notices button{justify-self:end;min-width:72px;min-height:36px;border-radius:9px;border:0;background:#3d8bfd;color:#fff;font-weight:700}
 
-/* Phone chart: the candles use the whole card. The line names column is left out,
-   and each box under the chart has its line's colour instead. The zoom buttons
-   move up beside the timeframe buttons so the chart can be taller. */
+/* Phone chart: it uses the whole card. The line names keep their own slim column on
+   the left, so they cover neither each other nor the candles. Each box under the chart
+   has its line's colour too. The zoom buttons move up so the chart can be taller. */
 @media (max-width:700px){
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart{position:relative}
- html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tags{display:none}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tags{flex:0 0 0px;overflow:hidden}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot.has-lines .nifty-chart-tags{flex-basis:56px;overflow:visible}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tag{width:50px;padding-left:3px}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tag>span{font-size:8px}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tag>span[data-short]{font-size:0}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tag>span[data-short]::after{content:attr(data-short);font-size:8px}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tag>strong{font-size:9.5px;letter-spacing:-.01em}
+ html[data-theme] #root .premium-design-shell .fyers-ref-card.fyers-ref-scalp-chart.fyers-ref-scalp-chart{padding:0!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-live-toolbar{min-height:40px!important;align-items:center!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-zoom{position:absolute;top:4px;right:6px;z-index:3;padding:0;gap:5px}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-zoom button{min-width:38px;min-height:32px;height:32px;padding:0 9px}
@@ -132,4 +139,8 @@ html[data-theme] #root .premium-design-shell .fyers-ref-positions .main-practice
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="entry"]{border-left-color:#4C7DFF!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="stop"]{border-left-color:#F0616D!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="target"]{border-left-color:#2ECC8F!important}
+ /* The Scalp Buy button puts its two lines one under the other, so they never overlap. */
+ html[data-theme] #root .premium-design-shell .fyers-ref-actions .fyers-ref-scalp-order-actions button.fyers-ref-scalp-buy:not([hidden]){flex-direction:column!important;align-items:center!important;justify-content:center!important;line-height:1.25!important}
+ html[data-theme] #root .premium-design-shell .fyers-ref-actions .fyers-ref-scalp-order-actions button.fyers-ref-scalp-buy>:is(span,small){position:static!important;display:block}
+ html[data-theme] #root .premium-design-shell .fyers-ref-actions .fyers-ref-scalp-order-actions button.fyers-ref-scalp-buy>small.buy-size{display:flex}
 }

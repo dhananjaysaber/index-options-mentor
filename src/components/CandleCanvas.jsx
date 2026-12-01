@@ -83,7 +83,7 @@ function touchControls(element, chart) {
   };
 }
 
-// On phones this column is hidden and the coloured boxes under the chart name the lines.
+// On phones the column is slim, and is left out only while there are no lines.
 // Line names sit in their own column left of the chart, so they cover neither the
 // candles nor the NIFTY numbers. Names for close lines are spaced apart, and a
 // short connector joins each one to its line.
@@ -120,7 +120,9 @@ function drawTags(column, chart, series, levels, paneHeight) {
     box.style.top = `${tag.top}px`;
     box.style.borderLeftColor = color;
     const name = document.createElement('span');
+    // The slim phone column shows the short form of the one long name.
     name.textContent = tag.name;
+    if (tag.name === 'INVALIDATION') name.dataset.short = 'INVALID';
     name.style.color = color;
     const value = document.createElement('strong');
     value.textContent = String(Math.round(tag.value * 100) / 100);
@@ -234,7 +236,7 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
 
   return (
     <div className="nifty-chart-canvas-wrap">
-      <div className="nifty-chart-plot">
+      <div className={`nifty-chart-plot${levels.length ? ' has-lines' : ''}`}>
         <div className="nifty-chart-tags" ref={column} aria-hidden="true" />
         <div className="nifty-chart-canvas" ref={holder} role="img" aria-label={label}
           data-candle-count={candles.length} data-levels={levels.map(level => level.name).join(',')} />

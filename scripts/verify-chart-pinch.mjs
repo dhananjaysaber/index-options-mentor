@@ -37,14 +37,14 @@ try {
   const levels=await canvas.getAttribute('data-levels');
   console.log('lines:',levels);
   assert.match(levels,/INVALIDATION/);
-  // Phone: the candles use the whole card and the zoom buttons sit above the chart.
+  // Phone: the chart uses the whole card, with a slim column for line names and zoom buttons above.
   async function fullWidth(){
     const card=page.locator('.nifty-strategy-chart:visible').first();
-    const size=await card.evaluate(node=>{const box=s=>node.querySelector(s).getBoundingClientRect();return {card:node.clientWidth,chart:box('.nifty-chart-canvas').width,height:box('.nifty-chart-canvas').height,zoomBottom:box('.nifty-chart-zoom').bottom,chartTop:box('.nifty-chart-canvas').top,tabsRight:box('.nifty-chart-timeframe-tabs').right,zoomLeft:box('.nifty-chart-zoom').left,column:getComputedStyle(node.querySelector('.nifty-chart-tags')).display,keys:[...node.querySelectorAll('.nifty-chart-level-chip[data-line]')].map(chip=>chip.dataset.line)};});
-    assert.ok(size.chart>=size.card-2,'The chart uses the whole card width: '+JSON.stringify(size));
+    const size=await card.evaluate(node=>{const box=s=>node.querySelector(s).getBoundingClientRect();return {card:node.clientWidth,chart:box('.nifty-chart-canvas').width,height:box('.nifty-chart-canvas').height,zoomBottom:box('.nifty-chart-zoom').bottom,chartTop:box('.nifty-chart-canvas').top,tabsRight:box('.nifty-chart-timeframe-tabs').right,zoomLeft:box('.nifty-chart-zoom').left,column:Math.round(box('.nifty-chart-tags').width),keys:[...node.querySelectorAll('.nifty-chart-level-chip[data-line]')].map(chip=>chip.dataset.line)};});
+    assert.ok(size.chart>=size.card-58,'Only the slim names column is beside the chart: '+JSON.stringify(size));
     assert.ok(size.height>=355,'The chart is taller');
     assert.ok(size.zoomBottom<=size.chartTop&&size.zoomLeft>=size.tabsRight,'Zoom buttons are above the chart and clear of the timeframe buttons');
-    assert.equal(size.column,'none');
+    assert.equal(size.column,56);
     assert.deepEqual(size.keys,['vwap','orh','orl','entry','stop','target'],'Every chart line has a coloured box below');
   }
   await fullWidth();
@@ -60,6 +60,8 @@ try {
     });
     return found.tags;
   }
+  assert.equal((await clearTags()).length,levels.split(',').length,'Every line has a name on the phone');
+  await page.screenshot({path:'test-artifacts/premium-design/chart-phone-core.png'});
   await page.setViewportSize({width:800,height:900});await page.waitForTimeout(700);
   const tags=await clearTags();
   assert.equal(tags.length,levels.split(',').length,'Every line has a name on a wider screen');
@@ -114,7 +116,12 @@ try {
   await page.locator('.premium-mobile-bottom-nav').getByRole('button',{name:/scalp/i}).click();
   await page.waitForTimeout(2000);
   const scalpCard=page.locator('.nifty-strategy-chart:visible').first();
-  assert.ok(await scalpCard.evaluate(n=>n.querySelector('.nifty-chart-canvas').getBoundingClientRect().width>=n.clientWidth-2),'Scalp chart uses the whole card too');
+  assert.ok(await scalpCard.evaluate(n=>n.querySelector('.nifty-chart-canvas').getBoundingClientRect().width>=n.clientWidth-58),'Scalp chart uses the whole card too');
+  assert.ok(await scalpCard.evaluate(n=>{const card=n.closest('.fyers-ref-scalp-chart').getBoundingClientRect(),chart=n.getBoundingClientRect();return chart.width>=card.width-3;}),'No side gap around the Scalp chart');
+  const names=await scalpCard.evaluate(n=>[...n.querySelectorAll('.nifty-chart-tag')].map(tag=>{const b=tag.getBoundingClientRect();return {top:b.top,bottom:b.bottom,cut:[...tag.children].some(line=>line.scrollWidth>tag.clientWidth)};}));
+  assert.ok(names.length>=4,'Scalp lines are named');
+  names.forEach((tag,i)=>{assert.equal(tag.cut,false);if(i)assert.ok(tag.top>=names[i-1].bottom,'Scalp names do not overlap');});
+  await page.screenshot({path:'test-artifacts/premium-design/chart-phone-scalp.png'});
   await scalpCard.getByRole('button',{name:'3m'}).click();
   await scalpCard.getByRole('button',{name:'Zoom in'}).click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No sideways page scrolling');
