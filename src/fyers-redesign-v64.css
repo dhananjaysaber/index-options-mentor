@@ -114,3 +114,22 @@ html[data-theme] #root .premium-design-shell .fyers-ref-positions .main-practice
 .server-trade-notices{position:sticky;top:76px;z-index:60;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid #3d8bfd;background:#0f1b2d;color:#f2f6fc;display:grid;gap:6px}
 .server-trade-notices p{margin:0;font-size:13px;line-height:1.35}
 .server-trade-notices button{justify-self:end;min-width:72px;min-height:36px;border-radius:9px;border:0;background:#3d8bfd;color:#fff;font-weight:700}
+
+/* Phone chart: the candles use the whole card. The line names column is left out,
+   and each box under the chart has its line's colour instead. The zoom buttons
+   move up beside the timeframe buttons so the chart can be taller. */
+@media (max-width:700px){
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart{position:relative}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tags{display:none}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-live-toolbar{min-height:40px!important;align-items:center!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-zoom{position:absolute;top:4px;right:6px;z-index:3;padding:0;gap:5px}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-zoom button{min-width:38px;min-height:32px;height:32px;padding:0 9px}
+ html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-canvas-wrap.nifty-chart-canvas-wrap{height:360px!important;max-height:360px!important}
+ html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-canvas-wrap .nifty-chart-canvas.nifty-chart-canvas{height:360px!important;min-height:360px!important;max-height:360px!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line]{border-left-width:4px!important;border-left-style:solid!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="vwap"]{border-left-color:#F2B84B!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip:is([data-line="orh"],[data-line="orl"]){border-left-color:#8A94A6!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="entry"]{border-left-color:#4C7DFF!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="stop"]{border-left-color:#F0616D!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="target"]{border-left-color:#2ECC8F!important}
+}

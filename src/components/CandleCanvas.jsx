@@ -83,6 +83,7 @@ function touchControls(element, chart) {
   };
 }
 
+// On phones this column is hidden and the coloured boxes under the chart name the lines.
 // Line names sit in their own column left of the chart, so they cover neither the
 // candles nor the NIFTY numbers. Names for close lines are spaced apart, and a
 // short connector joins each one to its line.

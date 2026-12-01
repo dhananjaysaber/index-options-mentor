@@ -37,7 +37,18 @@ try {
   const levels=await canvas.getAttribute('data-levels');
   console.log('lines:',levels);
   assert.match(levels,/INVALIDATION/);
-  // Line names: none overlap each other, the candles or the price numbers.
+  // Phone: the candles use the whole card and the zoom buttons sit above the chart.
+  async function fullWidth(){
+    const card=page.locator('.nifty-strategy-chart:visible').first();
+    const size=await card.evaluate(node=>{const box=s=>node.querySelector(s).getBoundingClientRect();return {card:node.clientWidth,chart:box('.nifty-chart-canvas').width,height:box('.nifty-chart-canvas').height,zoomBottom:box('.nifty-chart-zoom').bottom,chartTop:box('.nifty-chart-canvas').top,tabsRight:box('.nifty-chart-timeframe-tabs').right,zoomLeft:box('.nifty-chart-zoom').left,column:getComputedStyle(node.querySelector('.nifty-chart-tags')).display,keys:[...node.querySelectorAll('.nifty-chart-level-chip[data-line]')].map(chip=>chip.dataset.line)};});
+    assert.ok(size.chart>=size.card-2,'The chart uses the whole card width: '+JSON.stringify(size));
+    assert.ok(size.height>=355,'The chart is taller');
+    assert.ok(size.zoomBottom<=size.chartTop&&size.zoomLeft>=size.tabsRight,'Zoom buttons are above the chart and clear of the timeframe buttons');
+    assert.equal(size.column,'none');
+    assert.deepEqual(size.keys,['vwap','orh','orl','entry','stop','target'],'Every chart line has a coloured box below');
+  }
+  await fullWidth();
+  // Wider screens keep the line names: none overlap each other, the candles or the price numbers.
   async function clearTags(){
     await page.waitForTimeout(300);
     const found=await canvas.evaluate(node=>{const column=node.parentElement.querySelector('.nifty-chart-tags');return {plot:node.getBoundingClientRect().left,
@@ -49,8 +60,11 @@ try {
     });
     return found.tags;
   }
+  await page.setViewportSize({width:800,height:900});await page.waitForTimeout(700);
   const tags=await clearTags();
-  assert.equal(tags.length,levels.split(',').length,'Every line has a name');
+  assert.equal(tags.length,levels.split(',').length,'Every line has a name on a wider screen');
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(900);
+  await canvas.scrollIntoViewIfNeeded();
   const cdp=await context.newCDPSession(page);
   const box=await canvas.boundingBox(),cx=box.x+box.width*.45,cy=box.y+box.height*.5;
   async function pinch(axis,from,to){
@@ -97,7 +111,13 @@ try {
   assert.ok(await priceSpan()<far&&await timeSpan()<zoomedTime,'A diagonal pinch zooms both');
   assert.equal(await scrolled(),start,'The page does not scroll while pinching');
   await latestButton.click();await page.waitForTimeout(500);
-  await clearTags();
+  await page.locator('.premium-mobile-bottom-nav').getByRole('button',{name:/scalp/i}).click();
+  await page.waitForTimeout(2000);
+  const scalpCard=page.locator('.nifty-strategy-chart:visible').first();
+  assert.ok(await scalpCard.evaluate(n=>n.querySelector('.nifty-chart-canvas').getBoundingClientRect().width>=n.clientWidth-2),'Scalp chart uses the whole card too');
+  await scalpCard.getByRole('button',{name:'3m'}).click();
+  await scalpCard.getByRole('button',{name:'Zoom in'}).click();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No sideways page scrolling');
   assert.deepEqual(errors,[]);
   console.log('PASS chart: one finger moves every way; pinch zooms levels, time or both; Latest works (made-up candles, emulated touch)');
 }finally{await browser?.close();server.kill();}

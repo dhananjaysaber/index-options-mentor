@@ -178,9 +178,12 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
   );
 }
 
+// Which chart line each box below the chart belongs to. PDH and PDL have no line.
+const LINE_KEYS = { VWAP: 'vwap', ORH: 'orh', ORL: 'orl', TRIGGER: 'entry', ENTRY: 'entry', INVALIDATION: 'stop', TARGET: 'target' };
+
 function LevelChip({ label, value }) {
   const n = priceOrNull(value);
-  return <div className="nifty-chart-level-chip"><span>{label}</span><strong>{n != null ? formatPrice(n) : '—'}</strong></div>;
+  return <div className="nifty-chart-level-chip" data-line={LINE_KEYS[label] || undefined}><span>{label}</span><strong>{n != null ? formatPrice(n) : '—'}</strong></div>;
 }
 
 function normaliseCandle(row) {
