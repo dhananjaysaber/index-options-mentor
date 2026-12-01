@@ -58,7 +58,7 @@ export default function SettingsPanel({ settings, onSave }) {
           <Field label="Risk %" hint="Used to check risk.">
             <input type="number" min="0.1" max="10" step="0.1" value={draft.riskPct} onChange={e => update('riskPct', e.target.value)} />
           </Field>
-          <Field label="Amount per trade (₹)" hint="Charges are extra. Real orders: up to 2 lots, one buy open at a time.">
+          <Field label="Amount per trade (₹)" hint="Charges are extra. Your server buys as many whole lots as fit in this amount. One trade open at a time.">
             <input type="number" min="1" step="100" value={draft.tradeAmount} onChange={e => update('tradeAmount', e.target.value)} />
           </Field>
           {sizingError && <p role="alert">{sizingError}</p>}
@@ -76,7 +76,7 @@ export default function SettingsPanel({ settings, onSave }) {
         <ServerPracticePanel tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
       </Fold>
       <Fold id="settings-real" title="Real money" copy="Real orders, trades and connection checks">
-        <LiveOrderPanel tradeAmount={draft.tradeAmount} />
+        <LiveOrderPanel tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
         <ExecutionConnectionPanel />
       </Fold>
       <Fold id="settings-more" title="More settings" copy="App paper switches, rules and sign out">

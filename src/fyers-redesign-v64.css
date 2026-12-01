@@ -98,6 +98,18 @@ html[data-theme] #root .premium-design-shell .server-trade-card dl{display:grid;
 html[data-theme] #root .premium-design-shell .server-trade-card dt{font-size:9px;opacity:.65;}
 html[data-theme] #root .premium-design-shell .server-trade-card dd{margin:0;font-size:12px;font-weight:800;}
 html[data-theme] #root .premium-design-shell .server-trade-card p{margin:0;font-size:12px;}
+html[data-theme] #root .premium-design-shell .server-trade-pnl{display:grid;gap:2px;padding:10px 12px;border-radius:11px;border:1px solid #3a4352;}
+html[data-theme] #root .premium-design-shell .server-trade-pnl span{font-size:11px;font-weight:800;}
+html[data-theme] #root .premium-design-shell .server-trade-pnl strong{font-size:28px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums;}
+html[data-theme] #root .premium-design-shell .server-trade-pnl small{font-size:11px;opacity:.75;}
+html[data-theme] #root .premium-design-shell .server-trade-pnl.is-profit{border-color:#1f9d63;background:rgba(31,157,99,.14);}
+html[data-theme] #root .premium-design-shell .server-trade-pnl.is-profit strong{color:#22a86b;}
+html[data-theme] #root .premium-design-shell .server-trade-pnl.is-loss{border-color:#d23f3f;background:rgba(210,63,63,.14);}
+html[data-theme] #root .premium-design-shell .server-trade-pnl.is-loss strong{color:#e25555;}
+html[data-theme] #root .premium-design-shell .fyers-ref-today-trades{display:grid;gap:8px;margin-top:14px;padding:0;max-width:none;}
+html[data-theme] #root .premium-design-shell .fyers-ref-today-trades h2{margin:0;font-size:14px;}
+html[data-theme] #root .premium-design-shell .fyers-ref-today-trades .history-panel{padding:0;margin:0;border:0;background:none;box-shadow:none;}
+html[data-theme] #root .premium-design-shell .main-practice-note.is-refused,html[data-theme] #root .premium-design-shell .main-practice-note.is-unclear{padding:8px 10px;border-radius:9px;border:1px solid #e25555;background:#3a1518;color:#ffe3e3;font-size:13px;font-weight:800;}
 html[data-theme] #root .premium-design-shell .server-trade-sell{min-height:44px;border:0;border-radius:11px;background:#d23f3f;color:#fff;font-weight:900;}
 html[data-theme] #root .premium-design-shell .server-trade-sell:disabled{opacity:.5;}
 html[data-theme] #root .premium-design-shell .main-practice-note{margin:6px 0 0;font-size:11px;line-height:1.35;grid-column:1/-1;flex-basis:100%;}

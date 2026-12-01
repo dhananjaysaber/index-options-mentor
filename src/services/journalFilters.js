@@ -73,6 +73,14 @@ export function hideTestCopies(rows) {
   return rows.filter(trade => !hidden.has(trade));
 }
 
+const istDay = value => { const at = new Date(value || NaN).getTime(); return Number.isFinite(at) ? new Date(at + 19800000).toISOString().slice(0, 10) : ''; };
+// Today's finished trades for the Positions page, newest first. The two practice
+// tests only record setups, so they stay in the Journal.
+export function todaysPositions(rows, now) {
+  const today = istDay(now);
+  return rows.filter(trade => trade?.closedAt && istDay(trade.closedAt) === today && !tradeSource(trade).startsWith('research'));
+}
+
 // Totals are kept per group and never added across groups.
 const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practice · same rules as real, pretend money'], ['practice', 'App practice trades · not the two tests'], ['researchA', 'Score 60+ Test · practice'], ['researchB', 'Score 72+ Test · practice'], ['researchOther', 'Other test, type not saved · practice']];
 export function totalGroup(trade) {

@@ -366,6 +366,7 @@ export default function AppV3() {
   // Automatic buying happens only on the server (Settings → Practice), so that one
   // record decides what is open. This app no longer opens practice trades by itself.
   const server = useServerPractice(settings, Boolean(corePosition || scalpPosition));
+  useJournalRefresh(server.status, view);
   const [tradeNotices, setTradeNotices] = useState([]);
   const seenTrades = useRef(null);
 
@@ -674,6 +675,23 @@ function NavButton({ active, onClick, icon, label }) {
 
 // Keep browser-completed exits when an older Google Sheets sync returns later.
 // Completed IDs are immutable: a remote sync must never erase the latest local exit.
+// The server writes its trades to the Journal itself, so the app has to read them again:
+// when a server trade opens or closes, when a records page is opened, and on return to the app.
+const RECORD_VIEWS = ['position', 'history', 'analysis', 'archive', 'archive-analysis'];
+function useJournalRefresh(status, view) {
+  const ids = rows => (Array.isArray(rows) ? rows : []).map(row => row.id).join();
+  const trades = status ? `${ids(status.positions)}|${ids(status.closedToday)}` : '';
+  const read = () => { void syncJournalHistory().catch(() => {}); };
+  useEffect(() => {
+    if (!trades) return undefined;
+    // A just-closed trade can reach the Journal a few seconds later.
+    const timers = [0, 5000, 20000].map(wait => window.setTimeout(read, wait));
+    return () => timers.forEach(window.clearTimeout);
+  }, [trades]);
+  useEffect(() => { if (RECORD_VIEWS.includes(view)) read(); }, [view]);
+  useEffect(() => listenForTabResume({ window, document, onResume: read }), []);
+}
+
 function mergeCompletedHistory(local, remote) {
   const seen = new Set();
   const result = [];

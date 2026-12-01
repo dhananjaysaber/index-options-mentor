@@ -3,10 +3,9 @@ from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
 import re
 import time
 
-# Owner decision 27 Nov 2026: real orders are limited to 2 lots, with one buy
-# open at a time. This limits size only; it does not choose or exit trades.
-# There is deliberately no setting or request that can raise it.
-MAX_LOTS = 2
+# Owner decision 1 Dec 2026: the saved Trade amount alone decides the number of
+# lots, for practice and real (this replaces the 2-lot limit of 27 Nov 2026).
+# One buy open at a time still applies (see orders.py).
 
 
 def decimal(value):
@@ -34,13 +33,13 @@ class EntryPlanner:
             raise ValueError('STALE_OR_INVALID_OPTION_QUOTE')
         return ask
 
-    def plan(self, symbol, amount, available_funds):
+    def plan(self, symbol, amount, available_funds, quantity_cap=None):
         if self.market_open() is not True: raise ValueError('ENTRY_SESSION_CLOSED')
-        plan = self.size(symbol, amount)
+        plan = self.size(symbol, amount, quantity_cap)
         self.check_funds(available_funds,plan['premiumCost'])
         return plan
 
-    def size(self, symbol, amount):
+    def size(self, symbol, amount, quantity_cap=None):
         """Price and lots for an amount. Reads contract and quote only."""
         if not isinstance(symbol,str) or not re.fullmatch(r'NSE:NIFTY[A-Z0-9]+(?:CE|PE)',symbol):
             raise ValueError('INVALID_NIFTY_CONTRACT')
@@ -51,7 +50,9 @@ class EntryPlanner:
         tick = decimal(contract['tick_size'])
         ask = self.quote(symbol)
         limit = (ask/tick).to_integral_value(rounding=ROUND_CEILING)*tick
-        lots = min(int(amount//(limit*units)),MAX_LOTS)
+        lots = int(amount//(limit*units))
+        # A one-tap buy never takes more than the quantity that was on screen.
+        if quantity_cap is not None: lots = min(lots,quantity_cap//units)
         qty = lots*units
         if qty < units: raise ValueError('AMOUNT_CANNOT_BUY_ONE_LOT')
         if qty > freeze: raise ValueError('EXCHANGE_QUANTITY_LIMIT')

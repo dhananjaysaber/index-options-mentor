@@ -48,7 +48,7 @@ export default function CoreQuickActions({ snapshot, marketDataReady = true, pos
         <span>PRACTICE SELL</span>
         <small>{open ? 'Exit 13-point' : 'No 13-point open'}</small>
       </button>
-      {(message || (check.blocked && check.why !== check.label)) && <p className="main-practice-note" role="status">{message?.message || check.why}</p>}
+      {(message || (check.blocked && check.why !== check.label)) && <p className={`main-practice-note is-${message?.kind || 'hint'}`} role="status">{message?.message || check.why}</p>}
     </div>
   );
 }

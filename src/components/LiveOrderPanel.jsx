@@ -7,7 +7,7 @@ const STRATEGIES = [['CORE', '13-point'], ['SCALP', 'Scalp']];
 // The figures beside a Buy button are never more than a few seconds old.
 const FRESH_MS = 6000;
 
-export default function LiveOrderPanel({ tradeAmount }) {
+export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +19,8 @@ export default function LiveOrderPanel({ tradeAmount }) {
   const tapBuy = useRef(null);
   if (!tapBuy.current) tapBuy.current = createOneTapBuy({ fetcher: (url, init) => fetch(url, init) });
   const amount = Number(tradeAmount);
+  const lastSaved = useRef({ amount, chosen });
+  const [amountWaiting, setAmountWaiting] = useState(false);
   const enabled = status?.realMoneyEnabled === true;
   const exitsAllowed = enabled || status?.exitsAllowed === true;
   const heldWhileOff = !enabled && exitsAllowed && Boolean(status?.positions?.some(position => position.state !== 'PREPARED'));
@@ -66,6 +68,24 @@ export default function LiveOrderPanel({ tradeAmount }) {
       document.removeEventListener('visibilitychange', check);
     };
   }, []);
+
+  // Automatic real buying uses the amount held on the server. It is sent when you save a
+  // new amount here, never just because this screen was opened on another device.
+  useEffect(() => {
+    const before = lastSaved.current;
+    lastSaved.current = { amount, chosen };
+    if (chosen && amount > 0 && (before.amount !== amount || !before.chosen)) setAmountWaiting(true);
+  }, [amount, chosen]);
+  const serverAmount = Number(status?.settings?.tradeAmount);
+  const amountDiffers = chosen && amount > 0 && Number.isFinite(serverAmount) && serverAmount !== amount;
+  const sendAmount = () => run(async () => { await api('settings', { settings: { tradeAmount: amount } }); await refresh(); });
+  useEffect(() => {
+    if (!amountWaiting || busy || !status?.settings || status.waitingForTradingLogin) return;
+    setAmountWaiting(false);
+    if (amountDiffers) void sendAmount();
+  }, [amountWaiting, busy, status]);
+  // Switching on also sends the saved amount. Switching off never depends on it.
+  const auto = (key, on) => on && chosen && amount > 0 ? { [key]: on, tradeAmount: amount } : { [key]: on };
 
   async function api(action, payload) {
     let response, data;
@@ -151,8 +171,9 @@ export default function LiveOrderPanel({ tradeAmount }) {
     </div>
 
     <div className="live-setup-step">
-      <div className="live-setup-step-heading"><span>2</span><div><h3>Buy with one tap</h3><p>One tap sends a real-money order. It will not pay more than the price shown. Safety checks can still refuse it.</p></div></div>
-      <div className="live-setup-budget"><span>Amount per trade</span><strong>{money(tradeAmount)}</strong><small>Uses the amount under Trade amount. Brokerage and other charges are extra.</small></div>
+      <div className="live-setup-step-heading"><span>2</span><div><h3>Buy with one tap</h3><p>One tap sends a real-money order. If the price rises a little before the order is placed, it can pay up to 1% more than shown, but never more than your Trade amount. A bigger rise cancels the buy.</p></div></div>
+      <div className="live-setup-budget"><span>Amount per trade</span><strong>{money(tradeAmount)}</strong><small>{unsaved ? 'Your new amount is not saved yet. Tap Save settings under Trade amount.' : 'Uses your saved Trade amount. Brokerage and other charges are extra.'}</small></div>
+      {amountDiffers && <div className="live-setup-error" role="alert"><p>Automatic real-money buying on your server still uses {money(serverAmount)}, not {money(amount)}.</p><button className="live-setup-button" type="button" disabled={busy} onClick={sendAmount}>Use {money(amount)} on server</button></div>}
       <div className="live-setup-buy-list">
         {STRATEGIES.map(([strategy, name]) => {
           const current = preview && preview.amount === amount && now - preview.askedAt <= FRESH_MS ? preview.trades[strategy] : null;
@@ -165,7 +186,7 @@ export default function LiveOrderPanel({ tradeAmount }) {
               <div className="live-setup-plan-grid">
                 <Status label="Quantity" value={`${shown.quantity} (${shown.lots} ${shown.lots === 1 ? 'lot' : 'lots'})`} />
                 <Status label="Estimated cost" value={`${money(shown.premiumCost)} + charges`} />
-                <Status label="Buy price · at most" value={money(shown.buyPrice)} />
+                <Status label="Buy price shown" value={money(shown.buyPrice)} />
                 <Status label="Initial stop price" value={money(shown.initialStop)} />
               </div>
             </> : <p>{current ? plainReason(current.reason) : enabled ? 'Waiting for a current price.' : 'No current price to show.'}</p>}
@@ -184,8 +205,8 @@ export default function LiveOrderPanel({ tradeAmount }) {
     {status?.positions?.length > 0 && <div className="live-setup-step"><h3>Trades and plans on your server</h3>{status.positions.map(position => <div className="live-setup-position" key={position.id}><div><strong>{position.strategy === 'CORE' ? '13-point' : 'Scalp'} · {position.symbol}</strong><p>{status.partSales?.some(sale => sale.id === position.id && !sale.managing) ? 'Locked after a part sale. Your server is not managing this trade. Check FYERS.' : position.state === 'PREPARED' ? 'Plan only — no purchase confirmed.' : position.state === 'MANAGING' ? 'Position is being managed by your server.' : position.state === 'SUBMIT_REQUESTED' ? 'Order waiting — not confirmed as bought.' : 'Check the latest order status in FYERS.'}</p></div>{position.state !== 'PREPARED' && <button className="live-setup-button live-setup-exit" type="button" disabled={busy || !exitsAllowed || status.partSales?.some(sale => sale.id === position.id && !sale.managing)} onClick={() => run(async () => { await api('exit', { entryId: position.id }); await refresh(); })}>Exit this real position</button>}</div>)}</div>}
 
     {status && <details className="live-setup-details"><summary>Automatic real-money entries</summary><p>These switches control real trades. The paper-trading switches under More settings are separate.</p>{!enabled && <p>Unavailable while real-money buying is switched off.</p>}
-      <AutoToggle title="13-point automatic buying" checked={Boolean(status.settings?.mentorAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: { mentorAutoOpen: checked } }); await refresh(); })} />
-      <AutoToggle title="Scalp automatic buying" checked={Boolean(status.settings?.scalpAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: { scalpAutoOpen: checked } }); await refresh(); })} />
+      <AutoToggle title="13-point automatic buying" checked={Boolean(status.settings?.mentorAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: auto('mentorAutoOpen', checked) }); await refresh(); })} />
+      <AutoToggle title="Scalp automatic buying" checked={Boolean(status.settings?.scalpAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: auto('scalpAutoOpen', checked) }); await refresh(); })} />
       {enabled && <button className="live-setup-button live-setup-exit" type="button" disabled={busy} onClick={() => run(async () => { await api('stop', {}); await refresh(); })}>Pause new real entries</button>}
     </details>}
   </section>;

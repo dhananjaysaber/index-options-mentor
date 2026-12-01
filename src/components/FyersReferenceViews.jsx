@@ -13,8 +13,8 @@ import PositionAlertBanner from './PositionAlertBanner.jsx';
 import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
-import History, { dedupeHistory } from './History.jsx';
-import { journalPeriod, filterJournal, STRATEGY_FILTERS, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, moneyType, sourceName, totalGroup } from '../services/journalFilters.js';
+import History, { dedupeHistory, TradeCard } from './History.jsx';
+import { journalPeriod, filterJournal, STRATEGY_FILTERS, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import DesktopJournal from './DesktopJournal.jsx';
 import SettingsScreen from './SettingsScreen.jsx';
@@ -211,7 +211,7 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
             </button>
             <button className="fyers-ref-scalp-sell" type="button" disabled={held ? held.selling || held.entry == null || server.pending.SCALP === 'sell' : !position} onClick={sell}>PRACTICE SELL</button>
           </div>
-          {message && <p className="main-practice-note" role="status">{message}</p>}
+          {message && <p className={`main-practice-note is-${server.messages.SCALP?.kind || 'hint'}`} role="status">{message}</p>}
         </div>
       </div>
     </div>
@@ -249,6 +249,11 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const openCore = Number(Boolean(corePosition)) + Number(Boolean(heldCore)), openScalp = Number(Boolean(scalpPosition)) + Number(Boolean(heldScalp));
   // Open on the strategy that holds a trade, so an open trade is never hidden behind the other tab.
   const [slot,setSlot] = useState(() => (openCore ? (openScalp ? defaultSlot : 'core') : openScalp ? 'scalp' : defaultSlot));
+  // Every trade closed today, filed under its strategy. The two tests are not positions.
+  const everyRecord = dedupeHistory(history);
+  const closedToday = todaysPositions(everyRecord, Date.now());
+  const inSlot = closedToday.filter(trade => isScalpRecord(trade) === (slot === 'scalp'));
+  const slotName = slot === 'core' ? '13-point' : 'Scalp';
   // Practice trades only: research (which can be saved twice) and real money are left out.
   const completed = countedTrades(dedupeHistory(history)).filter(x=>x.closedAt && totalGroup(x)==='serverPractice');
   const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
@@ -266,7 +271,12 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     </div>
     <p className="fyers-ref-today-note">Today · Server practice only</p>
     <div className="fyers-ref-today"><Value label="Trades today" value={today.length}/><Value label="Wins" value={count(today,t=>Number(t.pnl)>0)} tone="positive"/><Value label="Losses" value={count(today,t=>Number(t.pnl)<0)} tone="danger"/><Value label="Net" value={money(total)} tone={total>=0?'positive':'danger'}/></div>
-    <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} slot · {(slot==='core'?openScalp:openCore)?'1 open position':'No position · watching'}</div>
+    {Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
+    <section className="fyers-ref-journal fyers-ref-today-trades" aria-label={`${slotName} trades closed today`}>
+      <h2>{slotName} trades closed today · {inSlot.length}</h2>
+      {inSlot.length ? <div className="history-panel history-panel-v2"><div className="history-list history-list-v2">{inSlot.map((trade,index)=><TradeCard key={trade.id||index} trade={trade} everything={everyRecord}/>)}</div></div>
+        : <p className="main-practice-note">No {slotName} trade has closed today.</p>}
+    </section>
   </div>;
 }
 // The Journal and Trade Archive are the same screen showing different dates.

@@ -106,7 +106,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
       <div><span className="live-setup-eyebrow">SERVER PRACTICE</span><h2>Practise in the live market</h2></div>
       <span className="practice-badge">PRACTICE · PRETEND MONEY</span>
     </header>
-    <p className="practice-banner" role="note">No order is sent to FYERS.<InfoTip label="How server practice works">It uses live prices and the same trading rules and limits as real: up to 2 lots, one buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</InfoTip></p>
+    <p className="practice-banner" role="note">No order is sent to FYERS.<InfoTip label="How server practice works">It uses live prices and the same trading rules and limits as real: as many whole lots as fit your saved Trade amount, one buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</InfoTip></p>
     {!status && <p className="live-setup-note" role="status">{problem || 'Checking server practice…'}</p>}
     {status?.attentionRequired && <p className="live-setup-error" role="alert">A practice trade needs attention. This can happen when fresh prices stop. This is practice only.</p>}
 
@@ -126,7 +126,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
               <div className="live-setup-plan-grid">
                 <Stat label="Quantity" value={`${shown.quantity} (${shown.lots} ${shown.lots === 1 ? 'lot' : 'lots'})`} />
                 <Stat label="Pretend cost" value={money(shown.premiumCost)} />
-                <Stat label="Buy price · at most" value={money(shown.buyPrice)} />
+                <Stat label="Buy price shown" value={money(shown.buyPrice)} />
                 <Stat label="Initial stop price" value={money(shown.initialStop)} />
               </div>
             </> : <p>{current ? plainReason(current.reason).replace('real buy', 'practice buy') : 'Waiting for a current price.'}</p>}

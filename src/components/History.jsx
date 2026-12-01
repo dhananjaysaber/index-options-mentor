@@ -67,27 +67,32 @@ export default function History({ history, allRecords, emptyText = 'No completed
       ) : (
         <>
           <div className="history-list history-list-v2">
-            {displayHistory.map(trade => (
-              <details className="history-card-v2 history-card-expandable" key={trade.id || stableHistoryKey(trade)}>
-                <summary className="history-card-summary">
-                  <div className="history-card-head">
-                    <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span><strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? `Opened by ${trade.initiatedBy}` : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
-                    {resultExclusion(trade)
-                      ? <div className="history-pnl excluded"><span>{resultExclusion(trade)}</span><strong>Not counted<CardInfo trade={trade} everything={everything} /></strong></div>
-                      : <div className={`history-pnl ${Number(trade.pnl) >= 0 ? 'positive' : 'negative'}`}><span>P&amp;L</span><strong>₹{formatMoney(trade.pnl)}{matchingCopy(trade, everything) && <CardInfo trade={trade} everything={everything} />}</strong><small>{formatR(trade.rAchieved)}</small></div>}
-                  </div>
-                  <div className="premium-history-prices"><span>₹{formatMoney(trade.entry)}</span><small>→ {resultExclusion(trade) === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}</small></div>
-                  <div className="premium-history-quantity"><span>{trade.quantity ?? '—'} qty</span><small>{sourceName(trade).toUpperCase()} · {moneyType(trade).toUpperCase()}</small></div>
-                  <div className="history-card-open-hint"><span>View position details</span><i aria-hidden="true" /></div>
-                </summary>
-
-                <TradeDetails trade={trade} />
-              </details>
-            ))}
+            {displayHistory.map(trade => <TradeCard key={trade.id || stableHistoryKey(trade)} trade={trade} everything={everything} />)}
           </div>
         </>
       )}
     </section>
+  );
+}
+
+// One trade card. The Journal and the Positions page show the same one.
+export function TradeCard({ trade, everything }) {
+  return (
+    <details className="history-card-v2 history-card-expandable">
+      <summary className="history-card-summary">
+        <div className="history-card-head">
+          <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span><strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? `Opened by ${trade.initiatedBy}` : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
+          {resultExclusion(trade)
+            ? <div className="history-pnl excluded"><span>{resultExclusion(trade)}</span><strong>Not counted<CardInfo trade={trade} everything={everything} /></strong></div>
+            : <div className={`history-pnl ${Number(trade.pnl) >= 0 ? 'positive' : 'negative'}`}><span>P&amp;L</span><strong>₹{formatMoney(trade.pnl)}{matchingCopy(trade, everything) && <CardInfo trade={trade} everything={everything} />}</strong><small>{formatR(trade.rAchieved)}</small></div>}
+        </div>
+        <div className="premium-history-prices"><span>₹{formatMoney(trade.entry)}</span><small>→ {resultExclusion(trade) === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}</small></div>
+        <div className="premium-history-quantity"><span>{trade.quantity ?? '—'} qty</span><small>{sourceName(trade).toUpperCase()} · {moneyType(trade).toUpperCase()}</small></div>
+        <div className="history-card-open-hint"><span>View position details</span><i aria-hidden="true" /></div>
+      </summary>
+
+      <TradeDetails trade={trade} />
+    </details>
   );
 }
 

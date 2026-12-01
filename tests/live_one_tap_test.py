@@ -1,4 +1,4 @@
-"""One-tap manual buy: one tap, at most one order, never dearer than shown. Artificial broker only."""
+"""One-tap manual buy: one tap, at most one order, at most 1% dearer than shown. Artificial broker only."""
 import json
 import sys
 import threading
@@ -70,8 +70,16 @@ class OneTapTests(OneTapCase):
         with self.assertRaisesRegex(ValueError,'DUPLICATE_TAP'):self.buy(shown=shown)
         self.assertEqual(self.broker.calls(),before)
         self.now+=4;self.tick(230);self.assertEqual(self.buy()['state'],'MANAGING') # no daily limit
-    def test_never_pays_more_than_the_price_on_screen(self):
+    def test_a_tiny_price_rise_still_buys(self):
         shown=self.shown();self.tick(230.05)
+        self.assertEqual(self.buy(shown=shown)['state'],'MANAGING')
+        self.assertEqual([(r['qty'],r['limitPrice']) for r in self.broker._rows() if r['side']==1],[(130,230.05)])
+    def test_a_rise_that_no_longer_fits_buys_fewer_lots_never_more_than_the_amount(self):
+        shown=self.shown();self.tick(232.3)
+        self.assertEqual(self.buy(shown=shown)['quantity'],130)
+        self.assertEqual([r['qty'] for r in self.broker._rows() if r['side']==1],[65])
+    def test_never_pays_more_than_1_percent_above_the_price_on_screen(self):
+        shown=self.shown();self.tick(232.35)
         with self.assertRaisesRegex(ValueError,'PRICE_MOVED'):self.buy(shown=shown)
         self.assertEqual(self.broker.calls(),0)
         self.assertEqual(self.runtime.status()['positions'],[])
@@ -84,7 +92,7 @@ class OneTapTests(OneTapCase):
             with self.assertRaisesRegex(ValueError,'TRADE_CHANGED'):self.buy(**change)
         self.assertEqual((self.broker.calls(),self.runtime.status()['positions']),(0,[]))
     def test_a_refused_tap_stays_refused_if_delivered_again(self):
-        id=str(uuid.uuid4());shown=self.shown();self.tick(230.05)
+        id=str(uuid.uuid4());shown=self.shown();self.tick(232.35)
         with self.assertRaisesRegex(ValueError,'PRICE_MOVED'):self.buy(id,shown)
         self.tick(230)
         self.assertEqual(self.buy(id,shown),{'id':id,'state':'NOT_SENT','duplicate':True})
@@ -140,7 +148,7 @@ class OneTapHttpTests(OneTapCase):
             shown=data['preview']['trades']['SCALP'];self.assertEqual(shown['quantity'],130)
             order={'intentId':str(uuid.uuid4()),'strategy':'SCALP','symbol':shown['symbol'],'quantity':130,'maxPrice':shown['buyPrice'],'tradeAmount':30000}
             self.assertEqual(call('buy',{**order,'initialStop':1})[0],409)
-            self.tick(230.05);status,data=call('buy',order)
+            self.tick(232.35);status,data=call('buy',order)
             self.assertEqual((status,data['reason'],self.broker.calls()),(409,'PRICE_MOVED_REFRESH_PLAN',0))
             self.tick(230);status,data=call('buy',{**order,'intentId':str(uuid.uuid4())})
             self.assertEqual((status,data['order']['state'],self.broker.calls()),(200,'MANAGING',2))

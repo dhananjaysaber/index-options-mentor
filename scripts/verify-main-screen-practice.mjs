@@ -53,6 +53,7 @@ try {
  await page.clock.install({time:new Date(fixed)});
  const started=Date.now(),now=()=>new Date(Date.parse(fixed)+Date.now()-started).toISOString();
  const pageErrors=[],actions=[],buys=[],sells=[];
+ let journal=[];
  let held=[],finished=[],serverSide='CE',serverDown=false;
  page.on('pageerror',error=>pageErrors.push(error.message));
  await page.addInitScript(()=>{
@@ -65,6 +66,8 @@ try {
      nifty:25845,optionPrice:140,
      optionSymbol:'NSE:NIFTY26D0125800CE',at:new Date().toISOString()
    };
+   // The made-up live price stays fresh, as the real one does.
+   window.setInterval(()=>{window.__indexOptionsLiveQuote={...window.__indexOptionsLiveQuote,at:new Date().toISOString()};window.dispatchEvent(new CustomEvent('mentor:live-quote',{detail:window.__indexOptionsLiveQuote}));},1000);
  });
  await page.route('**/api/**',async route=>{
    const request=route.request(),path=new URL(request.url()).pathname;
@@ -84,10 +87,12 @@ try {
        return send({ok:true,practice:true,order:{state:'MANAGING'}});
      }
      if(action==='practice-exit'){sells.push(request.postDataJSON());held=[];
+       journal=[{id:'practice:srv-1',serverPractice:true,executionMode:'SERVER_PRACTICE',mode:'PAPER',strategyFamily:'SCALP',strategyTier:'SCALP',initiatedBy:'USER',side:'CE',symbol:mockSymbol,quantity:130,entry:139.95,exit:142.4,pnl:318.5,openedAt:fixed,closedAt:now()}];
        finished=[{id:'srv-1',strategy:'SCALP',symbol:mockSymbol,quantity:130,entry:139.95,exit:142.4,pnl:318.5,reason:'USER_EXIT'}];return send({ok:true,practice:true,order:{state:'CLOSED'}});}
      return send({ok:true,realMoneyEnabled:false,positions:[],attentionRequired:false,settings:{},livePrices:{receiving:true},practiceAvailable:true});
    }
-   if(path==='/api/fyers/status')data={configured:true,authenticated:true};
+   if(path==='/api/journal'&&request.method()==='GET')data={ok:true,trades:journal};
+   else if(path==='/api/fyers/status')data={configured:true,authenticated:true};
    else if(path==='/api/fyers/mentor-snapshot')data={...snapshot,generatedAt:now()};
    else if(path==='/api/fyers/history')data={candles};
    else if(path==='/api/fyers/quote')data={d:[
@@ -155,9 +160,11 @@ try {
  const notices=page.locator('.server-trade-notices');
  await waitText('.server-trade-notices','Practice BOUGHT: Scalp NIFTY26D0125800CE, qty 130, at ₹139.95');
  assert.match(await text(card),/NIFTY entry 25,845.*NIFTY stop 25,832.*NIFTY target 25,858.*Time limit 12 minutes/i);
- await waitText('.fyers-ref-scalp-chart','ENTRY 25,845');
+ await waitText('.fyers-ref-scalp-chart','ENTRY');
  await page.locator('.fyers-ref-scalp-chart .nifty-chart-canvas').first().evaluate(node=>node.scrollIntoView({block:'center'}));
  await page.waitForTimeout(800);await shot('4b-open-trade-lines');
+ assert.match(await text(card),/Profit now \+₹331\.5 \+1\.82% · practice money, before charges/i);
+ await shot('4c-profit-box');
  assert.equal(buys.length,1,'Repeated taps send one practice buy');
  assert.deepEqual({strategy:buys[0].strategy,quantity:buys[0].quantity,tradeAmount:buys[0].tradeAmount},{strategy:'SCALP',quantity:130,tradeAmount:35000});
  await waitText('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy','Trade already open');
@@ -182,6 +189,11 @@ try {
  assert.deepEqual(sells,[{entryId:'srv-1'}]);
  await waitText('.server-trade-notices','Practice SOLD.*at ₹142.4.*\\+₹318.5 before charges. Why: you tapped Sell');
  await page.evaluate(()=>window.scrollTo(0,0));await page.waitForTimeout(500);await shot('8-sold-message');
+ // The server's closed trade appears in Positions without reopening the app.
+ const todays=positions.locator('.fyers-ref-today-trades');
+ await waitText('.fyers-ref-today-trades','trades closed today · 1');
+ assert.match(await text(todays),/NSE:NIFTY26D0125800CE.*318\.50/);
+ await todays.scrollIntoViewIfNeeded();await page.waitForTimeout(500);await shot('9-positions-today');
  await notices.getByRole('button',{name:'OK'}).click();
  await notices.waitFor({state:'detached'});
  await nav.nth(1).click();

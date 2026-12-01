@@ -46,7 +46,7 @@ test('a lost reply keeps the same identity; a clear answer does not', async () =
 
 test('refused, waiting, unprotected and unclear are never shown as bought', async () => {
   const cases = [
-    [Response.json({ reason: 'PRICE_MOVED_REFRESH_PLAN' }, { status: 409 }), 'refused', /price went up.*No order was sent/],
+    [Response.json({ reason: 'PRICE_MOVED_REFRESH_PLAN' }, { status: 409 }), 'refused', /price rose.*No order was sent/],
     [Response.json({ error: 'ORDER_NOT_ACCEPTED_CHECK_STATUS' }, { status: 409 }), 'unclear', /Check your FYERS orders/],
     [Response.json({ reason: 'DUPLICATE_TAP' }, { status: 409 }), 'refused', /Only the first one counted/],
     [Response.json({ error: 'APP_SIGN_IN_REQUIRED' }, { status: 401 }), 'refused', /Sign in/],

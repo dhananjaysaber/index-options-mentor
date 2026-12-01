@@ -6,7 +6,7 @@ const NOTHING_SENT_503 = new Set(['ORDER_CONNECTION_NOT_CONFIGURED', 'FYERS_ACCO
 const UNCLEAR = { kind: 'unclear', message: 'The order status is unclear. Check your FYERS orders before buying again.' };
 
 export const REASONS = {
-  PRICE_MOVED_REFRESH_PLAN: 'The price went up after you saw it.',
+  PRICE_MOVED_REFRESH_PLAN: 'The price rose before your buy could be placed. Tap again to buy at the new price.',
   TRADE_CHANGED_LOOK_AGAIN: 'The option or quantity changed after you saw it.',
   MENTOR_PLAN_CHANGED_REFRESH: 'The setup changed after you saw it.',
   MENTOR_ENTRY_NOT_READY: 'There is no current setup.',
@@ -25,8 +25,8 @@ export const REASONS = {
   VALID_INITIAL_BROKER_STOP_REQUIRED: 'A valid stop price could not be set.',
   INSUFFICIENT_AVAILABLE_FUNDS: 'Your FYERS funds are not enough.',
   AMOUNT_CANNOT_BUY_ONE_LOT: 'The amount per trade cannot buy one lot.',
-  LOT_LIMIT_IN_USE: '2-lot limit: a real buy is already open or not settled yet.',
-  LOT_LIMIT_EXCEEDED: '2-lot limit: this order was larger than 2 lots.',
+  EXCHANGE_QUANTITY_LIMIT: 'This amount is more than the exchange allows in one order. Lower the Trade amount.',
+  LOT_LIMIT_IN_USE: 'One trade at a time: a real buy is already open or not settled yet.',
   AMOUNT_LIMIT_EXCEEDED: 'The amount per trade is above your server limit.',
   STALE_OR_INVALID_OPTION_QUOTE: 'A fresh option price was not available.',
   FRESH_BID_ASK_REQUIRED: 'A fresh option price was not available.',

@@ -1,4 +1,4 @@
-"""The 2-lot limit, and part fills and part sales, as the app really runs it (not lifted). Artificial broker only."""
+"""Lots follow the Trade amount, one buy open at a time, and part fills and part sales. Artificial broker only."""
 import concurrent.futures
 import json
 import sys
@@ -34,18 +34,31 @@ class LotLimitCase(safety.Case):
 
 
 class LotLimitTests(LotLimitCase):
-    def test_limit_is_two_lots(self):
-        self.assertEqual(planner.MAX_LOTS,2)
-    def test_a_large_amount_still_buys_only_two_lots(self):
+    def test_the_amount_alone_decides_the_lots(self):
         self.execution.planner.max_amount=self.runtime.max_amount=Decimal(100000)
-        shown=self.runtime.preview(100000)['trades']['SCALP']
-        self.assertEqual((shown['quantity'],shown['lots'],shown['premiumCost']),(130,2,29900))
-        self.runtime.buy(str(uuid.uuid4()),'SCALP',self.symbol,130,230,100000)
-        self.assertEqual(([r['qty'] for r in self.buys()],self.held(),[r['qty'] for r in self.stops()]),([130],130,[130]))
-    def test_one_tap_cannot_ask_for_three_lots(self):
+        for amount,lots in ((20000,1),(30000,2),(50000,3),(100000,6)):
+            shown=self.runtime.preview(amount)['trades']['SCALP']
+            self.assertEqual((shown['lots'],shown['quantity'],shown['premiumCost']),(lots,lots*65,lots*14950))
+    def test_a_large_amount_is_bought_and_protected_in_full(self):
+        self.execution.planner.max_amount=self.runtime.max_amount=Decimal(100000)
+        self.runtime.buy(str(uuid.uuid4()),'SCALP',self.symbol,390,230,100000)
+        self.assertEqual(([r['qty'] for r in self.buys()],self.held(),[r['qty'] for r in self.stops()]),([390],390,[390]))
+        self.tick(231,6);self.runtime.request_exit(self.trade_id())
+        for _ in range(4):self.cycle(231)
+        self.assertEqual((self.held(),[r['qty'] for r in self.sells() if r['orderTag']][-1]),(0,390))
+    def trade_id(self):return self.runtime.status()['positions'][0]['id']
+    def test_automatic_buying_uses_the_saved_amount(self):
+        self.execution.planner.max_amount=self.runtime.max_amount=Decimal(100000)
+        self.runtime.set_settings({'tradeAmount':50000,'scalpAutoOpen':True})
+        for _ in range(4):self.cycle(230,1)
+        self.assertEqual(([r['qty'] for r in self.buys()],self.held()),([195],195))
+    def test_one_tap_cannot_buy_more_than_the_amount_allows(self):
         with self.assertRaisesRegex(ValueError,'TRADE_CHANGED_LOOK_AGAIN'):
             self.runtime.buy(str(uuid.uuid4()),'SCALP',self.symbol,195,230,30000)
         self.assertEqual(self.broker.calls(),0)
+    def test_more_than_the_exchange_allows_in_one_order_buys_nothing(self):
+        self.execution.planner.max_amount=self.runtime.max_amount=Decimal(1000000)
+        self.assertEqual(self.runtime.preview(500000)['trades']['SCALP'],{'available':False,'reason':'EXCHANGE_QUANTITY_LIMIT'})
     def test_an_amount_for_one_lot_buys_one_and_below_one_lot_buys_nothing(self):
         self.assertEqual(self.runtime.preview(20000)['trades']['SCALP']['lots'],1)
         self.assertEqual(self.runtime.preview(100)['trades']['SCALP'],{'available':False,'reason':'AMOUNT_CANNOT_BUY_ONE_LOT'})
@@ -70,13 +83,6 @@ class LotLimitTests(LotLimitCase):
             except ValueError as error:return str(error)
         with concurrent.futures.ThreadPoolExecutor(2) as pool:results=sorted(pool.map(send,ids))
         self.assertEqual((results,len(self.buys())),(['LOT_LIMIT_IN_USE','SENT'],1))
-    def test_a_larger_plan_saved_before_the_limit_is_refused(self):
-        planner.MAX_LOTS=3;self.execution.planner.max_amount=Decimal(100000)
-        try:
-            id=str(uuid.uuid4());self.assertEqual(self.execution.prepare(id,self.symbol,50000,'SCALP')['lots'],3)
-        finally:planner.MAX_LOTS=2
-        with self.assertRaisesRegex(ValueError,'LOT_LIMIT_EXCEEDED'):self.execution.submit(id)
-        self.assertEqual(self.broker.calls(),0)
     def test_unknown_buy_result_keeps_new_buys_blocked_even_after_restart(self):
         def lost(payload):raise ValueError('BROKER_REQUEST_UNAVAILABLE_RECONCILE')
         self.broker.place_order=lost
@@ -157,6 +163,30 @@ class PartCaseTests(LotLimitCase):
         self.broker.cancel_order=real
         for _ in range(4):self.cycle(245,4)
         self.assertEqual((self.held(),self.sale_quantities()),(0,[65]))
+
+
+class ManyLotTests(LotLimitCase):
+    """A bigger saved amount: 6 lots, with part fills and a part sale by hand."""
+    def six(self):
+        self.execution.planner.max_amount=self.runtime.max_amount=Decimal(100000)
+        self.runtime.set_settings({'tradeAmount':100000})
+        id=self.prepared();self.runtime.submit(id);return id
+    def waiting(self):return [r['qty'] for r in self.stops() if r['status']==6]
+    def test_buy_that_fills_only_two_of_six_lots_protects_two(self):
+        def placed(payload):
+            result=self.place(payload)
+            if safety.is_buy(payload):
+                row=self.broker.orders_by_tag('1:'+payload['orderTag'])[0]
+                row.update(status=6,filledQty=130,remainingQuantity=260,tradedPrice=230);self.broker._write(row,'PART')
+            return result
+        self.broker.place_order=placed;id=self.six()
+        self.assertEqual((self.held(),self.waiting(),self.manager.get(id)['state']),(130,[130],'MANAGING'))
+    def test_two_of_six_lots_sold_by_hand_reduces_the_stop_to_four(self):
+        id=self.six();self.assertEqual(self.waiting(),[390])
+        self.broker._write({'id':'OUT-1','orderTag':'','clientId':'OWNER','symbol':self.symbol,'side':-1,'qty':130,'type':1,
+            'productType':'INTRADAY','status':2,'limitPrice':230,'filledQty':130,'remainingQuantity':0,'tradedPrice':230},'OUTSIDE')
+        for _ in range(5):self.cycle(231)
+        self.assertEqual((self.held(),self.waiting(),self.manager.get(id)['state']),(260,[260],'MANAGING'))
 
 
 class HandPartSaleTests(LotLimitCase):

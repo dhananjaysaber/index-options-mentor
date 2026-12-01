@@ -104,7 +104,7 @@ try{
   rejectBuy=true;
   await page.waitForTimeout(3300);
   await buyButton.click();
-  await scalp.getByText(/Buy refused: The price went up after you saw it/).waitFor();
+  await scalp.getByText(/Buy refused: The price rose before your buy could be placed/).waitFor();
   assert.equal(buys.length,2);
   if(process.env.SCREENSHOTS){await page.setViewportSize({width:390,height:844});await card.screenshot({path:process.env.SCREENSHOTS+'/panel-phone.png'});await signOutCard.screenshot({path:process.env.SCREENSHOTS+'/sign-out-phone.png'});}
   // Part of a trade sold by hand: a clear warning, and no app Exit for that trade.

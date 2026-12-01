@@ -63,6 +63,8 @@ export function useServerPractice(settings, appTradeOpen) {
       const held = Boolean(tradeFor(openTrades(read.status), strategy));
       if (heldBefore.current[strategy] && !held) say(strategy, { kind: 'done', message: 'The practice trade has closed. See the Journal.' });
       heldBefore.current[strategy] = held;
+      // An old "closed" note must not sit under the buttons while a trade is open.
+      if (!held && openTrades(read.status).length) setMessages(old => old[strategy]?.kind === 'done' ? { ...old, [strategy]: null } : old);
     }
   }, [read.status]);
 

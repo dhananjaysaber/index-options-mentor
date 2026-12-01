@@ -6,7 +6,6 @@ created here. Strategy signals must come from the existing server strategy engin
 import json
 import uuid
 from orders import TERMINAL, encoded
-import planner as sizing
 from planner import decimal
 
 
@@ -22,7 +21,7 @@ class Execution:
         if self.orders.broker.account_id() != self.orders.account_id:
             raise ValueError('ACCOUNT_MISMATCH')
 
-    def prepare(self, intent_id, symbol, amount, strategy='CORE'):
+    def prepare(self, intent_id, symbol, amount, strategy='CORE', quantity_cap=None):
         if str(uuid.UUID(intent_id)) != intent_id: raise ValueError('INVALID_INTENT_ID')
         self.owner()
         if strategy not in ('CORE','SCALP'): raise ValueError('INVALID_STRATEGY')
@@ -32,7 +31,7 @@ class Execution:
         if existing:
             if existing['request'] != request: raise ValueError('INTENT_REUSED_WITH_DIFFERENT_ORDER')
             return json.loads(existing['plan'])
-        plan = self.planner.plan(symbol,amount,self.orders.broker.available_funds())
+        plan = self.planner.plan(symbol,amount,self.orders.broker.available_funds(),quantity_cap)
         expires = self.planner.clock()+15
         plan.update({'intentId':intent_id,'expiresAt':expires,'strategyFamily':strategy})
         with self.orders.transaction() as db:
@@ -56,9 +55,6 @@ class Execution:
         contract = self.planner.validate_contract(plan['payload']['symbol'])
         if plan['payload']['qty'] % contract['lot_size'] or plan['payload']['qty'] > contract['max_quantity']:
             raise ValueError('CONTRACT_CHANGED_REFRESH_PLAN')
-        # Also refuses a larger plan that was saved before the limit existed.
-        if plan['payload']['qty'] > sizing.MAX_LOTS*contract['lot_size']:
-            raise ValueError('LOT_LIMIT_EXCEEDED')
         if self.planner.quote(plan['payload']['symbol']) > decimal(plan['buyPrice']):
             raise ValueError('PRICE_MOVED_REFRESH_PLAN')
         available = self.orders.broker.available_funds()

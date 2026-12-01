@@ -9,12 +9,20 @@ const money = value => value != null && Number.isFinite(Number(value)) ? '₹' +
 /** A trade held by Server practice, shown on the Trade, Scalp and Positions screens. */
 export default function ServerTradeCard({ trade, server }) {
   const gain = trade.entry != null && trade.lastPrice != null ? (trade.lastPrice - trade.entry) * trade.quantity : null;
+  const cost = trade.entry != null ? trade.entry * trade.quantity : 0;
+  const percent = gain != null && cost > 0 ? gain / cost * 100 : null;
+  const sign = value => value > 0 ? '+' : value < 0 ? '−' : '';
   const selling = trade.selling || server.pending[trade.strategy] === 'sell';
   const details = trade.details;
   const bought = clockTime(details?.openedAt);
   const protection = protectionLines(trade);
   return <section className="fyers-ref-card server-trade-card" aria-label={`Open ${strategyName(trade.strategy)} server practice trade`}>
     <header><span>OPEN · {strategyName(trade.strategy).toUpperCase()} · SERVER PRACTICE</span><strong>{trade.symbol}</strong></header>
+    {trade.entry != null && <div className={`server-trade-pnl ${gain == null ? '' : gain >= 0 ? 'is-profit' : 'is-loss'}`}>
+      <span>{gain == null ? 'Profit / loss now' : gain >= 0 ? 'Profit now' : 'Loss now'}</span>
+      <strong>{gain == null ? 'Waiting for a price' : sign(gain) + money(Math.abs(gain))}</strong>
+      <small>{percent == null ? 'Practice money, before charges' : `${sign(percent)}${Math.abs(percent).toFixed(2)}% · practice money, before charges`}</small>
+    </div>}
     {trade.entry != null ? <dl>
       <div><dt>Qty</dt><dd>{trade.quantity}</dd></div>
       <div><dt>Bought</dt><dd>{money(trade.entry)}</dd></div>
@@ -30,7 +38,6 @@ export default function ServerTradeCard({ trade, server }) {
       </dl>
       <p>{bought ? `Bought at ${bought}. ` : ''}{trade.strategy === 'SCALP' && details.scalpMaxHoldMinutes ? `Time limit ${details.scalpMaxHoldMinutes} minutes. ` : ''}{protection.length ? protection.join(' · ') : 'Profit protection has not switched on yet.'}</p>
     </>}
-    {gain != null && <p className={gain >= 0 ? 'positive' : 'danger'}>Open result about {gain >= 0 ? '+' : '−'}{money(Math.abs(gain))}, before charges</p>}
     <button type="button" className="server-trade-sell" disabled={selling || trade.entry == null} onClick={() => server.sell(trade)}>{selling ? 'SELLING…' : 'PRACTICE SELL'}</button>
   </section>;
 }

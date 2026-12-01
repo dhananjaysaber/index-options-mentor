@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterJournal, groupForTotals, hideTestCopies, matchingCopy, tradeLabel, tradeSource, tradeTag, TAG_FILTERS } from '../src/services/journalFilters.js';
+import { filterJournal, groupForTotals, hideTestCopies, matchingCopy, todaysPositions, tradeLabel, tradeSource, tradeTag, TAG_FILTERS } from '../src/services/journalFilters.js';
 
 const rows = [
   { id: 'a', initiatedBy: 'RESEARCH_ENGINE' , entryMandatoryPassCount: 4 },
@@ -102,4 +102,13 @@ test('a setup saved by both tests is listed once, and one kept record hides one 
   assert.deepEqual(hideTestCopies([older]).map(row => row.id), ['a1']);
   const own = { ...older, id: 'own', initiatedBy: 'USER', closedBy: 'USER', shadowResearch: false, mode: 'PAPER', executionMode: 'SERVER_PRACTICE' };
   assert.deepEqual(hideTestCopies([own, newer]).map(row => row.id), ['own', 'b1']);
+});
+
+test('Positions lists every trade closed today in India time, without the two tests', () => {
+  const now = Date.parse('2026-12-01T11:10:00+05:30');
+  const server = { id: 'a', serverPractice: true, executionMode: 'SERVER_PRACTICE', mode: 'PAPER', closedAt: '2026-12-01T11:05:00+05:30' };
+  const early = { ...server, id: 'b', closedAt: '2026-11-30T20:00:00Z' };
+  const yesterday = { ...server, id: 'c', closedAt: '2026-11-30T15:00:00+05:30' };
+  const open = { ...server, id: 'd', closedAt: undefined };
+  assert.deepEqual(todaysPositions([server, early, yesterday, open], now).map(row => row.id), ['a', 'b']);
 });

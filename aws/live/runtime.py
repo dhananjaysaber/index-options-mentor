@@ -25,6 +25,12 @@ REASON=re.compile(r'[A-Z_]{3,60}')
 # Sales for these reasons say nothing about whether a strategy exit works.
 NOT_STRATEGY_EXITS={'USER_EXIT','END_OF_DAY','PROTECTION_FAILED','PROTECTION_LOST','STOP_NOT_FILLED','STOP_PART_FILLED','CLOSED_OUTSIDE_APP'}
 
+# Owner request 1 Dec 2026: manual buys were refused by tiny price rises between the
+# screen and the tap. A one-tap buy may pay up to 1% above the price shown, never more
+# lots than shown and never more than the Trade amount. Automatic buying is unchanged.
+PRICE_ALLOWANCE=decimal('0.01')
+
+
 class Runtime:
     def __init__(self,execution,manager,feed,market,*,max_amount=30000,clock=time.time,day_clock=None):
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
@@ -80,7 +86,7 @@ class Runtime:
                     {'id':r['id'],'strategy':r['strategy'],'state':r['state'],'symbol':json.loads(r['ticket'])['symbol']} for r in rows],
                 'attentionRequired':self.last_error,'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
-    def prepare(self,intent_id,strategy,automatic=False):
+    def prepare(self,intent_id,strategy,automatic=False,quantity_cap=None):
         with self.lock:
             if strategy not in ('CORE','SCALP') or type(automatic) is not bool:raise ValueError('INVALID_STRATEGY')
             if str(uuid.UUID(intent_id))!=intent_id:raise ValueError('INVALID_INTENT_ID')
@@ -101,7 +107,7 @@ class Runtime:
             direction=1 if ticket.get('side')=='CE' else -1
             if ticket.get('side') not in ('CE','PE') or direction*(decimal(pair['nifty'])-decimal(ticket.get('underlyingStop')))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
             ticket={**ticket,'underlyingEntry':pair['nifty']}
-            plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy)
+            plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap)
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
             with self.orders.transaction() as db:
                 db.execute('INSERT INTO live_requests VALUES (?,?,?,?,?,?,?)',(intent_id,strategy,int(automatic),encoded(ticket),float(stop),'PREPARED',self.clock()))
@@ -154,9 +160,15 @@ class Runtime:
                               (strategy,self.clock()-DOUBLE_TAP_SECONDS)).fetchone():raise ValueError('DUPLICATE_TAP')
             self.set_settings({'tradeAmount':amount})
             try:
-                plan=self.prepare(intent_id,strategy)
-                if plan['payload']['symbol']!=symbol or plan['payload']['qty']!=quantity:raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
-                if decimal(plan['buyPrice'])>decimal(max_price):raise ValueError('PRICE_MOVED_REFRESH_PLAN')
+                plan=self.prepare(intent_id,strategy,quantity_cap=quantity)
+                if plan['payload']['symbol']!=symbol:raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
+                price,seen=decimal(plan['buyPrice']),decimal(max_price)
+                if price>seen*(1+PRICE_ALLOWANCE):raise ValueError('PRICE_MOVED_REFRESH_PLAN')
+                # The quantity shown must be what the amount buys at the price shown. Fewer
+                # lots are accepted only when a small price rise means they no longer fit.
+                units=plan['lotSize'];bought=plan['payload']['qty']
+                if quantity!=int(decimal(amount)//(seen*units))*units or (bought!=quantity and price<=seen):
+                    raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
                 self.submit(intent_id)
             except Exception as error:
                 if self.orders.get(intent_id):

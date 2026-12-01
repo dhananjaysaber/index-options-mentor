@@ -39,6 +39,14 @@ existing journal backup/Sheet export timer remains unchanged.
   The order ledger has its own SQLite database and consistent daily backups.
   Existing Sheet export handles its actual trade events through the journal.
 
+## Size and one-tap price (owner requests, 1 December 2026)
+
+- The saved Amount per trade alone decides the number of lots, practice and real.
+  The 2-lot limit of 27 November is removed. One buy open at a time stays. More
+  than the exchange allows in one order buys nothing.
+- A one-tap manual buy may pay up to 1% above the price shown, never more lots
+  than shown and never more than the amount. Automatic buying is unchanged.
+
 ## App and authentication
 
 The new Settings panel checks the signed order host and can prepare server-owned
