@@ -19,19 +19,37 @@ html[data-theme] #root .dv-filters select{min-height:36px;padding:0 10px;border-
 #root .dv-tile strong{display:block;font-size:25px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
 html[data-theme] #root .premium-design-shell .dv .dv-up,html[data-theme] #root .premium-design-shell .dv-up{color:var(--dv-up)!important}
 html[data-theme] #root .premium-design-shell .dv .dv-down,html[data-theme] #root .premium-design-shell .dv-down{color:var(--dv-down)!important}
-#root .dv-split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-#root .dv-split .dv-table{flex:999 1 620px;min-width:0}
-#root .dv-detail{flex:1 1 300px;max-width:100%;padding:16px;box-sizing:border-box;min-width:0}
+/* Journal: the list on the left, the selected trade and its analysis in a sidebar on the right. */
+html[data-theme] #root .premium-design-shell .dv.dv-journal{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,400px);gap:16px;align-items:start}
+/* The app frame would otherwise count as its own scroll box and stop the sidebar staying put. */
+html[data-theme] #root .app-shell.premium-design-shell:has(.dv-journal),html[data-theme] #root .premium-design-shell .app-shell:has(.dv-journal),html[data-theme] #root .app-shell:has(.dv-journal){overflow-x:clip!important;overflow-y:visible!important}
+#root .dv-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+#root .dv-journal .dv-table{min-width:0}
+#root .dv-journal tbody tr{cursor:pointer}
+#root .dv-detail{position:sticky;top:72px;max-height:calc(100vh - 84px);overflow-y:auto;overscroll-behavior:contain;padding:16px;box-sizing:border-box;min-width:0}
 #root .dv-detail>small{display:block;color:var(--dv-muted)}
-#root .dv-detail>strong{display:block;font-size:27px;margin-top:6px}
-#root .dv-detail>p{line-height:1.7;margin:8px 0 12px}
-html[data-theme] #root .premium-design-shell .dv-detail .history-panel,html[data-theme] #root .premium-design-shell .dv-detail .history-card-v2{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+#root .dv-detail>strong{display:block;font-size:26px;margin-top:4px}
+#root .dv-detail>strong em{font-style:normal;font-size:13px;font-weight:600}
+#root .dv-detail>p{line-height:1.6;margin:6px 0 10px;font-size:13px}
+#root .dv-detail>p.dv-note{margin:0 0 10px;font-size:12px}
+#root .dv-detail dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+#root .dv-detail dl>div{border:1px solid var(--dv-line);border-radius:8px;padding:7px 9px}
+#root .dv-detail dt{font-size:11px;color:var(--dv-muted)}
+#root .dv-detail dd{margin:2px 0 0;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+#root .dv-why{border:1px solid var(--dv-edge);background:var(--dv-pick);border-radius:10px;padding:10px 12px}
+#root .dv-why h2{font-size:15px;margin:0 0 2px}
+#root .dv-why>small{color:var(--dv-muted);font-size:12px}
+#root .dv-why ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
+#root .dv-why li+li{margin-top:6px}
+#root .dv-why h3{font-size:13px;margin:12px 0 0}
+#root .dv-all>summary{cursor:pointer;padding:12px 0 6px;font-size:13px;color:var(--dv-muted)}
+html[data-theme] #root .premium-design-shell .dv-detail .history-panel,html[data-theme] #root .premium-design-shell .dv-detail .history-card-v2{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
 html[data-theme] #root .premium-design-shell .dv-detail .history-metrics-v2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html[data-theme] #root .premium-design-shell .dv-detail .history-lifecycle-v2{grid-template-columns:1fr!important}
 #root .dv-table{overflow-x:auto;padding:4px 8px}
 #root .dv-table table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-#root .dv-table th{text-align:left;font-size:12px;color:var(--dv-muted);padding:10px;border-bottom:1px solid var(--dv-line)}
-#root .dv-table td{padding:11px 10px;border-bottom:1px solid var(--dv-line);vertical-align:middle}
+#root .dv-table th{text-align:left;font-size:12px;color:var(--dv-muted);padding:10px 8px;border-bottom:1px solid var(--dv-line)}
+#root .dv-table td{padding:11px 8px;border-bottom:1px solid var(--dv-line);vertical-align:middle}
 #root .dv-table tr:last-child td{border-bottom:0}
 #root .dv-table td small{display:block;font-size:12px;color:var(--dv-muted);margin-top:3px}
 #root .dv-table .dv-right{text-align:right}
@@ -43,8 +61,6 @@ html[data-theme] #root .premium-design-shell .dv-link{background:none!important;
 #root .dv-note{margin:6px 10px 10px}
 #root .dv-empty{padding:24px;color:var(--dv-muted)}
 #root .dv-notice,#root .dv-answer{border:1px solid var(--dv-edge);background:var(--dv-pick);border-radius:12px;padding:14px 18px;margin:0;line-height:1.6}
-#root .dv-test-totals{display:grid;gap:12px}
-#root .dv-test-totals h3{margin:0 0 8px;font-size:14px}
 #root .dv-answer small{display:block;color:var(--dv-muted)}
 #root .dv-answer>strong{display:block;font-size:22px;margin-top:6px}
 #root .dv-answer p{margin:6px 0 0}
@@ -71,6 +87,4 @@ html[data-theme] #root .premium-design-shell .dv-section[data-section="settings-
 #root .dv-section .settings-fold>summary::after{display:none}
 #root .dv-section .settings-fold>summary::-webkit-details-marker{display:none}
 html[data-theme] #root .premium-design-shell .dv-detail .history-card-details{padding:0!important;border:0!important}
-html[data-theme] #root .premium-design-shell .dv-detail .history-trade-analysis>button{min-height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--dv-edge)!important;background:var(--dv-pick)!important;color:var(--dv-text)!important;font-size:13px!important;cursor:pointer}
-html[data-theme] #root .premium-design-shell .dv-detail .history-analysis-copy{color:var(--dv-text)}
 }

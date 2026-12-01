@@ -1,5 +1,5 @@
 // Wording and grouping for the desktop Journal and Analysis. It only reads saved records.
-import { tradeSource, isScalpRecord, matchingCopy } from './journalFilters.js';
+import { tradeSource, isScalpRecord } from './journalFilters.js';
 import { isRealTrade } from './researchAnalysis.js';
 
 // Each box keeps its own totals. Totals are never added across boxes.
@@ -15,22 +15,6 @@ export const rowsFor = (rows, id) => rows.filter(row => viewOf(row) === id);
 export const shownViews = rows => VIEWS.filter(view => view.id !== 'real' || rowsFor(rows, 'real').length);
 
 export const TESTS = [['researchA', 'Score 60+ Test'], ['researchB', 'Score 72+ Test'], ['researchOther', 'Other test · type not saved']];
-
-// One line per market setup: a record and the other test's matching record share it.
-export function pairTests(rows) {
-  const used = new Set();
-  const lines = [];
-  for (const trade of rows) {
-    if (used.has(trade)) continue;
-    used.add(trade);
-    const twin = matchingCopy(trade, rows.filter(row => !used.has(row)));
-    if (twin) used.add(twin);
-    const results = {};
-    for (const record of [trade, twin]) if (record) results[tradeSource(record)] = record;
-    lines.push({ first: trade, results });
-  }
-  return lines;
-}
 
 export function whoBought(trade) {
   if (tradeSource(trade).startsWith('research')) return 'Test';

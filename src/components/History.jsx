@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import InfoTip from './InfoTip.jsx';
 import { explainTrade, researchRecorder } from '../services/researchAnalysis.js';
-import { groupForTotals, matchingCopy, moneyType, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
+import { groupForTotals, hideTestCopies, matchingCopy, moneyType, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
 
 export default function History({ history, allRecords, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
   const [filter, setFilter] = useState('all');
   const allHistory = dedupeHistory(history);
-  const displayHistory = allHistory.filter(trade => filter === 'all' ? true : filter === 'scalp' ? isScalpTrade(trade) : !isScalpTrade(trade));
-  const groups = groupForTotals(displayHistory);
+  const chosen = allHistory.filter(trade => filter === 'all' ? true : filter === 'scalp' ? isScalpTrade(trade) : !isScalpTrade(trade));
+  // A setup saved by both tests has one card. Each test's totals still count its own record.
+  const displayHistory = hideTestCopies(chosen);
+  const copies = chosen.length - displayHistory.length;
+  const groups = groupForTotals(chosen);
   const countedNumber = countedTrades(displayHistory).length;
   const everything = allRecords || allHistory;
 
@@ -31,7 +34,7 @@ export default function History({ history, allRecords, emptyText = 'No completed
           <p><b>Two automatic practice tests.</b> They save pretend trades to test setups, including some that miss one or two of the 5 main checks. No real money.</p>
           <p><b>Score 60+ Test</b> (earlier called Research A): score 60 or more, at least 4 of 8 supporting checks, and the retest held. It closes a trade at 90 minutes if nothing else has closed it first.</p>
           <p><b>Score 72+ Test</b> (earlier called Research B): score 72 or more, no set number of supporting checks, and the retest has not failed. It has no 90-minute limit.</p>
-          <p>Both can save the same trade, so their totals are never added together.</p>
+          <p>Both can save the same trade. The list then shows it once, as the Score 72+ Test's record. Each test's totals still count its own record, so never add them together.</p>
         </InfoTip>
       </p>}
 
@@ -55,6 +58,8 @@ export default function History({ history, allRecords, emptyText = 'No completed
       {displayHistory.length > countedNumber && <p className="history-info-line">{displayHistory.length - countedNumber} {displayHistory.length - countedNumber === 1 ? 'trade' : 'trades'} not counted
         <InfoTip label="Why are some trades not counted?">These practice test trades were carried overnight or missed their close, so they are left out of the totals. Saved records are not changed.</InfoTip>
       </p>}
+
+      {copies > 0 && <p className="history-info-line">{copies} matching test {copies === 1 ? 'copy is' : 'copies are'} not listed again. Nothing was deleted.</p>}
 
       <div className="premium-history-columns" aria-hidden="true"><span>Strategy / contract</span><span>Entry / exit</span><span>Quantity / source</span><span>Profit / loss</span><span>Details</span></div>
       {displayHistory.length === 0 ? (
@@ -87,7 +92,7 @@ export default function History({ history, allRecords, emptyText = 'No completed
 }
 
 // The full saved record of one trade. The desktop Journal shows the same one.
-export function TradeDetails({ trade }) {
+export function TradeDetails({ trade, showAnalysis = true }) {
   return (
     <div className="history-card-details">
       <div className="history-metrics-v2">
@@ -146,7 +151,7 @@ export function TradeDetails({ trade }) {
           {trade.mentorSuggestionAtExit && <p><span>Mentor at exit</span>{trade.mentorSuggestionAtExit}</p>}
         </div>
       )}
-      <TradeAnalysisPanel trade={trade} />
+      {showAnalysis && <TradeAnalysisPanel trade={trade} />}
     </div>
   );
 }

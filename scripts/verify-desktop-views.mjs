@@ -21,7 +21,7 @@ try{
   assert.ok(ready,'Preview unavailable');
   browser=await chromium.launch({headless:true,executablePath:process.env.PW_CHROME||undefined});
   mkdirSync('test-artifacts/desktop-views',{recursive:true});
-  for(const width of [1440,1024]){
+  for(const width of [1440,1210,1024]){
     const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
     const page=await context.newPage();
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
@@ -44,14 +44,20 @@ try{
     assert.match(text,/−₹682\.50/);assert.match(text,/1 \/ 2/);assert.match(text,/Scalp profit protection/);assert.match(text,/You tapped/);
     const detail=page.getByRole('complementary',{name:'Selected trade'});
     await table.getByRole('button',{name:/NIFTY 25900 CE/}).nth(1).click();
+    // The analysis is open in a sidebar on the right, near the top, with no button to find.
+    const side=await detail.boundingBox(),list=await table.boundingBox(),why=await detail.getByRole('region',{name:'Analysis'}).boundingBox();
+    assert.ok(side.x>=list.x+list.width,'Sidebar is to the right of the list');
+    assert.ok(why.y<900,'Analysis is on the first screen');
+    assert.equal(await detail.getByRole('button',{name:/analyse trade/i}).count(),0);
+    assert.equal(await table.evaluate(node=>node.scrollWidth<=node.clientWidth+2),true,'The list fits beside the sidebar');
+    await page.screenshot({path:`test-artifacts/desktop-views/journal-first-screen-${width}.png`});
     await fits();await shot('journal');
     assert.match(await detail.innerText(),/Closed: /);
     await boxes.getByRole('button',{name:/Research tests/}).click();
     assert.equal(await table.locator('tbody tr').count(),1,'One setup is one line');
-    assert.match(await table.innerText(),/1,358\.50/);assert.match(await table.innerText(),/1,348\.75/);
-    assert.doesNotMatch(await page.locator('.dv').innerText(),/2,707/,'The two tests are never added');
-    await table.getByRole('button',{name:/Score 72\+ Test/}).click();
-    assert.match(await detail.innerText(),/Score 72\+ Test/);
+    assert.match(await table.innerText(),/Both tests/);assert.match(await table.innerText(),/1,348\.75/);
+    assert.doesNotMatch(await page.locator('.dv').innerText(),/1,358\.50|2,707/,'The matching copy is listed once and never added');
+    assert.match(await detail.innerText(),/Score 72\+ Test[\s\S]*Score 60\+ Test also saved this setup/);
     await fits();await shot('journal-tests');
     await boxes.getByRole('button',{name:/Old app practice/}).click();
     assert.equal(await table.locator('tbody tr').count(),1);
@@ -93,6 +99,28 @@ try{
     assert.deepEqual(posts.filter(url=>/buy|sell|prepare|submit|exit|enable|practice-settings/i.test(url)),[],'Looking never buys, sells or changes a switch');
     const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('index-options-mentor-history-v05')).map(row=>row.id).sort());
     assert.deepEqual(stored,saved.map(row=>row.id).sort(),'Records are not changed');
+    await context.close();
+  }
+  // With a long list the sidebar stays on screen while the list scrolls.
+  for(const width of [1440,1210,1024]){
+    const context=await browser.newContext({viewport:{width,height:800},serviceWorkers:'block'});
+    const page=await context.newPage();
+    const long=[...Array(30)].map((_,i)=>practice('practice:x'+i,{initiatedBy:'MENTOR',exitReason:'PRACTICE_STOP',entry:100+i,exit:101+i,openedAt:new Date(Date.parse('2026-11-30T04:00:00Z')+i*420000).toISOString(),closedAt:new Date(Date.parse('2026-11-30T04:05:00Z')+i*420000).toISOString()}));
+    await page.addInitScript(rows=>localStorage.setItem('index-options-mentor-history-v05',JSON.stringify(rows)),long);
+    await page.route('**/api/**',route=>route.fulfill({status:401,contentType:'application/json',body:'{"error":"Offline UI test"}'}));
+    await fakeSignedIn(page);
+    await page.goto(base,{waitUntil:'domcontentloaded'});
+    await page.locator('.mentor-sidebar-v2').getByRole('button',{name:/trade journal/i}).first().click();
+    const detail=page.getByRole('complementary',{name:'Selected trade'});
+    await detail.waitFor();
+    await page.mouse.move(400,500);
+    for(let i=0;i<3;i++){await page.mouse.wheel(0,500);await page.waitForTimeout(300);}
+    const box=await detail.boundingBox();
+    assert.ok(await page.evaluate(()=>scrollY>=1000),'The list scrolled');
+    assert.ok(box.y>=60&&box.y<120,'The sidebar stayed on screen: '+box.y);
+    await page.screenshot({path:`test-artifacts/desktop-views/journal-scrolled-${width}.png`});
+    await page.getByRole('region',{name:'Trades'}).locator('tbody tr').nth(14).locator('td').nth(4).click();
+    assert.match(await detail.innerText(),/115\.00 → 116\.00/,'Clicking anywhere on a line opens that trade');
     await context.close();
   }
   console.log('PASS desktop Journal, Analysis and Settings (made-up records only)');

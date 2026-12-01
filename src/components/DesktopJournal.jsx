@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import { TradeDetails } from './History.jsx';
 import InfoTip from './InfoTip.jsx';
-import { summariseTrades } from '../services/researchAnalysis.js';
-import { isScalpRecord, tradeSource } from '../services/journalFilters.js';
-import { TESTS, closeReason, inDates, optionName, pairTests, rowsFor, shownViews, strategyName, whoBought } from '../services/desktopViews.js';
+import { explainTrade, summariseTrades } from '../services/researchAnalysis.js';
+import { hideTestCopies, isScalpRecord, matchingCopy, tradeSource } from '../services/journalFilters.js';
+import { TESTS, closeReason, inDates, optionName, rowsFor, shownViews, strategyName, whoBought } from '../services/desktopViews.js';
 import './DesktopViews.css';
 
 const number = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
@@ -36,57 +36,91 @@ export function ViewButtons({ rows, views, value, onChoose }) {
     </button>)}</div>;
 }
 
+const testName = trade => TESTS.find(([id]) => id === tradeSource(trade))?.[1] || 'Test';
+
+// What the saved numbers say, in everyday words. Nothing is guessed.
+function plainWords(trade) {
+  const lines = [];
+  const pnl = Number(trade.pnl);
+  if (number(trade.pnl)) lines.push(pnl > 0 ? `This trade made ${amount(pnl)}.` : pnl < 0 ? `This trade lost ${amount(pnl)}.` : 'This trade ended level.');
+  const reason = closeReason(trade);
+  lines.push(reason === 'Not saved' ? 'Why it closed was not saved.' : `Why it closed: ${reason}.`);
+  const r = Number(trade.rAchieved);
+  if (number(trade.rAchieved) && r !== 0) lines.push(`${rText(r)} means it ${r > 0 ? 'made' : 'lost'} about ${Math.abs(r).toFixed(2)} times the amount planned to be risked.`);
+  if (number(trade.peakUnrealizedPnl) && Number(trade.peakUnrealizedPnl) > 0) lines.push(`The highest profit seen while it was open was ${amount(trade.peakUnrealizedPnl)}.`);
+  return lines;
+}
+
+// The selected trade, with its analysis already open. It stays on screen while the list scrolls.
+function SidePanel({ trade, isTest, copy }) {
+  const analysis = explainTrade(trade);
+  // The saved entry notes describe app practice and the tests, so server trades do not show them.
+  const notes = tradeSource(trade) === 'serverPractice' ? [] : analysis.reasons;
+  const who = whoBought(trade);
+  const facts = [
+    ['Bought → Sold', `${price(trade.entry)} → ${price(trade.exit)}`],
+    ['Quantity', trade.quantity ?? '—'],
+    ['Opened', `${date(trade)}, ${time(trade)}`],
+    ['Held', number(trade.heldMinutes) ? `${Math.round(Number(trade.heldMinutes))} min` : '—'],
+    ...(number(trade.peakUnrealizedPnl) ? [['Highest profit seen', result(trade.peakUnrealizedPnl)]] : []),
+    ...(number(trade.maxProfitGivebackPnl) ? [['Profit given back', amount(trade.maxProfitGivebackPnl)]] : [])
+  ];
+  return <aside className="dv-card dv-detail" aria-label="Selected trade">
+    <small>Selected trade{isTest ? ` · ${testName(trade)}` : ''}</small>
+    <strong className={`dv-money ${tone(trade.pnl)}`}>{result(trade.pnl)} <em>{rText(trade.rAchieved)}</em></strong>
+    <p>{optionName(trade.symbol).name} · {strategyName(trade)}<br />{isTest ? 'Saved by a research test' : who === 'Auto' ? 'Bought automatically' : who === 'You tapped' ? 'You tapped Buy' : 'Who bought: not saved'}<br />Closed: <b>{closeReason(trade)}</b></p>
+    {copy && <p className="dv-note">The {testName(copy)} also saved this setup. It is listed once here.</p>}
+    <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <section className="dv-why" aria-label="Analysis"><h2>Analysis</h2><small>{analysis.cohortLabel}</small>
+      <ul>{plainWords(trade).map(line => <li key={line}>{line}</li>)}</ul>
+      {notes.length > 0 && <><h3>Saved entry notes</h3><ul>{notes.map((note, index) => <li key={index}>{note}</li>)}</ul></>}
+    </section>
+    <details className="dv-all" key={keyOf(trade)}><summary>All saved numbers</summary>
+      <div className="history-panel history-panel-v2"><div className="history-card-v2"><TradeDetails trade={trade} showAnalysis={false} /></div></div>
+    </details>
+  </aside>;
+}
+
 export default function DesktopJournal({ rows, archive = false }) {
-  const views = shownViews(rows);
+  const listed = hideTestCopies(rows);
+  const views = shownViews(listed);
   const [chosen, setChosen] = useState('');
   const [strategy, setStrategy] = useState('all');
   const [dates, setDates] = useState('all');
   const [picked, setPicked] = useState('');
-  const view = views.some(row => row.id === chosen) ? chosen : (views.find(row => rowsFor(rows, row.id).length)?.id || 'mine');
-  const inView = rowsFor(rows, view);
+  const view = views.some(row => row.id === chosen) ? chosen : (views.find(row => rowsFor(listed, row.id).length)?.id || 'mine');
+  const isTest = view === 'tests';
+  const inView = rowsFor(listed, view);
   const list = inView.filter(trade => (strategy === 'all' || (strategy === 'scalp') === isScalpRecord(trade)) && inDates(trade, dates));
   const empty = inView.length ? 'No trades match these choices.' : archive ? 'No archived trades of this kind.' : 'No trades of this kind from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.';
-  const lines = view === 'tests' ? pairTests(list) : [];
-  const records = view === 'tests' ? lines.flatMap(line => Object.values(line.results)) : list;
-  const selected = records.find(trade => keyOf(trade) === picked) || records[0] || null;
-  const open = trade => <button type="button" className="dv-link" aria-pressed={selected === trade} onClick={() => setPicked(keyOf(trade))}>{optionName(trade.symbol).name} ›</button>;
-  const tests = TESTS.filter(([id]) => id !== 'researchOther' || records.some(trade => tradeSource(trade) === id));
+  const selected = list.find(trade => keyOf(trade) === picked) || list[0] || null;
+  const copy = selected && isTest ? matchingCopy(selected, rows.filter(row => !listed.includes(row))) : null;
+  const savedBy = trade => (matchingCopy(trade, rows.filter(row => !listed.includes(row))) ? 'Both tests' : testName(trade));
 
-  return <div className="dv">
-    <ViewButtons rows={rows} views={views} value={view} onChoose={id => { setChosen(id); setPicked(''); }} />
-    <div className="dv-filters">
-      <label>Strategy<select value={strategy} onChange={event => setStrategy(event.target.value)}><option value="all">All strategies</option><option value="core">13-point</option><option value="scalp">Scalp</option></select></label>
-      <label>Dates<select value={dates} onChange={event => setDates(event.target.value)}><option value="all">{archive ? 'All archived dates' : 'All dates from 30 Nov'}</option>{!archive && <><option value="today">Today</option><option value="week">Last 7 days</option></>}</select></label>
-    </div>
-    {view === 'tests' ? <>
-      <p className="dv-notice"><strong>One line is one market setup.</strong> If two tests saved it, both results are on that line. <strong>Never add them together.</strong>
+  return <div className="dv dv-journal">
+    <div className="dv-main">
+      <ViewButtons rows={listed} views={views} value={view} onChoose={id => { setChosen(id); setPicked(''); }} />
+      <div className="dv-filters">
+        <label>Strategy<select value={strategy} onChange={event => setStrategy(event.target.value)}><option value="all">All strategies</option><option value="core">13-point</option><option value="scalp">Scalp</option></select></label>
+        <label>Dates<select value={dates} onChange={event => setDates(event.target.value)}><option value="all">{archive ? 'All archived dates' : 'All dates from 30 Nov'}</option>{!archive && <><option value="today">Today</option><option value="week">Last 7 days</option></>}</select></label>
+      </div>
+      {isTest ? <p className="dv-notice"><strong>Each setup is listed once.</strong> For each test’s own score, open Analysis.
         <InfoTip label="What are the Score 60+ Test and Score 72+ Test?">
           <p><b>Score 60+ Test:</b> score 60 or more, at least 4 of 8 supporting checks, and the retest held. It closes a trade at 90 minutes if nothing else has closed it first.</p>
           <p><b>Score 72+ Test:</b> score 72 or more, no set number of supporting checks, and the retest has not failed. It has no 90-minute limit.</p>
-          <p>Lines are matched by option, side, buy price and time. This is a match, not proof.</p>
-        </InfoTip></p>
-      <div className="dv-test-totals">{tests.map(([id, name]) => <section key={id} aria-label={`${name} totals`}><h3>{name}</h3><Tiles trades={records.filter(trade => tradeSource(trade) === id)} /></section>)}</div>
-    </> : <Tiles trades={list} />}
-    <div className="dv-split">
+          <p>If both saved a setup, this list shows the Score 72+ Test’s record. Matching uses option, side, buy price and time, so it is a match, not proof. Nothing is deleted.</p>
+        </InfoTip></p> : <Tiles trades={list} />}
       <section className="dv-card dv-table" aria-label="Trades">
-        {!list.length ? <p className="dv-empty">{empty}</p> : view === 'tests'
-          ? <table><thead><tr><th>Setup time</th><th>Option</th><th>Strategy</th>{tests.map(([id, name]) => <th key={id}>{name}</th>)}</tr></thead><tbody>
-            {lines.map(line => <tr key={keyOf(line.first)}><td>{date(line.first)}<small>{time(line.first)}</small></td><td><strong>{optionName(line.first.symbol).name}</strong><small>{optionName(line.first.symbol).expiry}</small></td><td>{strategyName(line.first)}</td>
-              {tests.map(([id, name]) => { const record = line.results[id]; return <td key={id}>{record
-                ? <button type="button" className={`dv-link ${tone(record.pnl)}`} aria-pressed={selected === record} aria-label={`${name} ${result(record.pnl)}, open details`} onClick={() => setPicked(keyOf(record))}>{result(record.pnl)} ›<small>{rText(record.rAchieved)}</small></button>
-                : <span className="dv-muted">Not saved by this test</span>}</td>; })}
-            </tr>)}</tbody></table>
-          : <table><thead><tr><th>When bought</th><th>Option</th><th>Strategy</th><th>Who bought</th><th>Bought → Sold</th><th>Why it closed</th><th className="dv-right">Result</th></tr></thead><tbody>
-            {list.map(trade => <tr key={keyOf(trade)} className={selected === trade ? 'dv-selected' : ''}><td>{date(trade)}<small>{time(trade)}</small></td><td>{open(trade)}<small>{optionName(trade.symbol).expiry}</small></td><td>{strategyName(trade)}</td><td>{whoBought(trade)}</td>
+        {!list.length ? <p className="dv-empty">{empty}</p>
+          : <table><thead><tr><th>{isTest ? 'Setup time' : 'When bought'}</th><th>Option</th><th>Strategy</th><th>Bought → Sold</th><th>Why it closed</th><th className="dv-right">Result</th></tr></thead><tbody>
+            {list.map(trade => <tr key={keyOf(trade)} className={selected === trade ? 'dv-selected' : ''} onClick={() => setPicked(keyOf(trade))}>
+              <td>{date(trade)}<small>{time(trade)}</small></td>
+              <td><button type="button" className="dv-link" aria-pressed={selected === trade} onClick={() => setPicked(keyOf(trade))}>{optionName(trade.symbol).name} ›</button><small>{optionName(trade.symbol).expiry}</small></td>
+              <td>{strategyName(trade)}<small>{isTest ? savedBy(trade) : whoBought(trade)}</small></td>
               <td>{price(trade.entry)} → {price(trade.exit)}<small>{trade.quantity ?? '—'} qty</small></td><td>{closeReason(trade)}</td><td className={`dv-right dv-money ${tone(trade.pnl)}`}>{result(trade.pnl)}<small>{rText(trade.rAchieved)}</small></td></tr>)}
           </tbody></table>}
       </section>
-      {selected && <aside className="dv-card dv-detail" aria-label="Selected trade">
-        <small>Selected trade{view === 'tests' ? ` · ${TESTS.find(([id]) => id === tradeSource(selected))?.[1] || 'Test'}` : ''}</small>
-        <strong className={`dv-money ${tone(selected.pnl)}`}>{result(selected.pnl)}</strong>
-        <p>{optionName(selected.symbol).name} · {strategyName(selected)}<br />{view === 'tests' ? 'Saved by a research test' : whoBought(selected) === 'Auto' ? 'Bought automatically' : whoBought(selected) === 'You tapped' ? 'You tapped Buy' : 'Who bought: not saved'}<br />Closed: {closeReason(selected)}</p>
-        <div className="history-panel history-panel-v2"><div className="history-card-v2" key={keyOf(selected)}><TradeDetails trade={selected} /></div></div>
-      </aside>}
     </div>
+    {selected && <SidePanel trade={selected} isTest={isTest} copy={copy} />}
   </div>;
 }

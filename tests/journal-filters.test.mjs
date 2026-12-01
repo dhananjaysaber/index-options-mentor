@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterJournal, groupForTotals, matchingCopy, tradeLabel, tradeSource, tradeTag, TAG_FILTERS } from '../src/services/journalFilters.js';
+import { filterJournal, groupForTotals, hideTestCopies, matchingCopy, tradeLabel, tradeSource, tradeTag, TAG_FILTERS } from '../src/services/journalFilters.js';
 
 const rows = [
   { id: 'a', initiatedBy: 'RESEARCH_ENGINE' , entryMandatoryPassCount: 4 },
@@ -91,4 +91,15 @@ test('the Journal starts on 30 Nov in India time; older trades go to the archive
   assert.deepEqual(journalPeriod(rows, true).map(row => row.id), ['before', 'no-open', 'no-dates']);
   assert.equal(isArchived(rows[1]), false);
   assert.equal(JSON.stringify(rows), copy, 'Saved records are not changed');
+});
+
+test('a setup saved by both tests is listed once, and one kept record hides one copy only', () => {
+  const make = (id, by, openedAt = '2026-11-30T06:06:19Z') => ({ id, initiatedBy: by, closedBy: by, shadowResearch: true, mode: 'SHADOW_RESEARCH', symbol: 'NSE:NIFTY26D0125800CE', side: 'CE', entry: 150, openedAt });
+  const older = make('a1', 'SHADOW_RESEARCH'), newer = make('b1', 'RESEARCH_ENGINE');
+  const second = make('a2', 'SHADOW_RESEARCH', '2026-11-30T06:06:50Z');
+  assert.deepEqual(hideTestCopies([older, newer]).map(row => row.id), ['b1']);
+  assert.deepEqual(hideTestCopies([older, newer, second]).map(row => row.id), ['b1', 'a2']);
+  assert.deepEqual(hideTestCopies([older]).map(row => row.id), ['a1']);
+  const own = { ...older, id: 'own', initiatedBy: 'USER', closedBy: 'USER', shadowResearch: false, mode: 'PAPER', executionMode: 'SERVER_PRACTICE' };
+  assert.deepEqual(hideTestCopies([own, newer]).map(row => row.id), ['own', 'b1']);
 });

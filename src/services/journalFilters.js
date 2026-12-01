@@ -59,6 +59,20 @@ export function matchingCopy(trade, rows) {
   }) || null;
 }
 
+// The Journal shows a setup saved by both tests only once: the Score 72+ Test's
+// record. The other record stays saved, and Analysis still counts it for its own test.
+export function hideTestCopies(rows) {
+  const hidden = new Set();
+  const used = new Set();
+  for (const trade of rows) {
+    if (researchRecorder(trade) !== 'A') continue;
+    // One kept record hides one copy only, so two separate setups are never merged into one.
+    const twin = matchingCopy(trade, rows.filter(row => !used.has(row)));
+    if (twin) { used.add(twin); hidden.add(trade); }
+  }
+  return rows.filter(trade => !hidden.has(trade));
+}
+
 // Totals are kept per group and never added across groups.
 const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practice · same rules as real, pretend money'], ['practice', 'App practice trades · not the two tests'], ['researchA', 'Score 60+ Test · practice'], ['researchB', 'Score 72+ Test · practice'], ['researchOther', 'Other test, type not saved · practice']];
 export function totalGroup(trade) {

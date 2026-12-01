@@ -30,8 +30,9 @@ try{
     const nav=phone?page.locator('.premium-mobile-bottom-nav'):page.locator('.mentor-sidebar-v2');
     await nav.getByRole('button',{name:/journal/i}).first().click();
     const cards=page.locator('.history-card-expandable');
-    await cards.nth(2).waitFor();
-    assert.equal(await cards.count(),3,'The two not-counted trades are hidden');
+    await cards.nth(1).waitFor();
+    assert.equal(await cards.count(),2,'Not-counted trades are hidden and the matched test setup is listed once');
+    assert.match(await page.locator('.history-panel').innerText(),/1 matching test copy is not listed again\. Nothing was deleted\./);
     assert.doesNotMatch(await page.locator('.history-panel').innerText(),/not counted|Missed close|Carried overnight/i);
     const boxes=await cards.evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {top:r.top,bottom:r.bottom};}));
     for(let i=1;i<boxes.length;i++)assert.ok(boxes[i].top-boxes[i-1].bottom>=12,'Cards have a gap');
