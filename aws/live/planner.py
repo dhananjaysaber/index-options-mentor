@@ -1,11 +1,14 @@
 """Server-owned amount sizing. All readers are injected; no browser quote is trusted."""
+from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
 import re
+import sqlite3
 import time
 
-# Owner decision 1 Dec 2026: the saved Trade amount alone decides the number of
-# lots, for practice and real (this replaces the 2-lot limit of 27 Nov 2026).
-# One buy open at a time still applies (see orders.py).
+# Owner decision 1 Dec 2026: a new buy takes the whole lots that fit the saved Trade
+# amount, and no more than the owner's saved Maximum lots, for practice and real.
+# A blank Maximum lots means no separate lot limit. The owner chooses the number;
+# none is built in. One buy open at a time still applies (see orders.py).
 
 
 def decimal(value):
@@ -16,6 +19,41 @@ def decimal(value):
         return number
     except InvalidOperation as error:
         raise ValueError('INVALID_NUMBER') from error
+
+
+class LotLimit:
+    """The owner's one saved Maximum lots, shared by practice and real. None is blank.
+
+    A saved value that cannot be read raises, so that nothing is bought."""
+    def __init__(self, store):
+        # `store` is a file path, or a function giving a database transaction.
+        if callable(store):
+            self.transaction = store
+        else:
+            @contextmanager
+            def transaction():
+                db = sqlite3.connect(store, timeout=15)
+                try:
+                    with db: yield db
+                finally: db.close()
+            self.transaction = transaction
+        with self.transaction() as db:
+            db.execute('CREATE TABLE IF NOT EXISTS live_lot_limit (id INTEGER PRIMARY KEY CHECK(id=1), max_lots INTEGER)')
+
+    @staticmethod
+    def check(value):
+        if value is not None and (type(value) is not int or value < 1): raise ValueError('INVALID_MAX_LOTS')
+        return value
+
+    def get(self):
+        with self.transaction() as db:
+            row = db.execute('SELECT max_lots FROM live_lot_limit WHERE id=1').fetchone()
+        return self.check(row[0]) if row else None
+
+    def set(self, value):
+        self.check(value)
+        with self.transaction() as db:
+            db.execute('INSERT INTO live_lot_limit VALUES (1,?) ON CONFLICT(id) DO UPDATE SET max_lots=excluded.max_lots', (value,))
 
 
 class EntryPlanner:
@@ -33,14 +71,14 @@ class EntryPlanner:
             raise ValueError('STALE_OR_INVALID_OPTION_QUOTE')
         return ask
 
-    def plan(self, symbol, amount, available_funds, quantity_cap=None):
+    def plan(self, symbol, amount, available_funds, quantity_cap=None, max_lots=None):
         if self.market_open() is not True: raise ValueError('ENTRY_SESSION_CLOSED')
-        plan = self.size(symbol, amount, quantity_cap)
+        plan = self.size(symbol, amount, quantity_cap, max_lots)
         self.check_funds(available_funds,plan['premiumCost'])
         return plan
 
-    def size(self, symbol, amount, quantity_cap=None):
-        """Price and lots for an amount. Reads contract and quote only."""
+    def size(self, symbol, amount, quantity_cap=None, max_lots=None):
+        """Price and lots for an amount and Maximum lots. Reads contract and quote only."""
         if not isinstance(symbol,str) or not re.fullmatch(r'NSE:NIFTY[A-Z0-9]+(?:CE|PE)',symbol):
             raise ValueError('INVALID_NIFTY_CONTRACT')
         amount = decimal(amount).quantize(Decimal('.01'),rounding=ROUND_FLOOR)
@@ -51,13 +89,15 @@ class EntryPlanner:
         ask = self.quote(symbol)
         limit = (ask/tick).to_integral_value(rounding=ROUND_CEILING)*tick
         lots = int(amount//(limit*units))
+        # The lower of the two: what the amount buys, and Maximum lots if one is saved.
+        if LotLimit.check(max_lots) is not None: lots = min(lots,max_lots)
         # A one-tap buy never takes more than the quantity that was on screen.
         if quantity_cap is not None: lots = min(lots,quantity_cap//units)
         qty = lots*units
         if qty < units: raise ValueError('AMOUNT_CANNOT_BUY_ONE_LOT')
         if qty > freeze: raise ValueError('EXCHANGE_QUANTITY_LIMIT')
         premium = limit*qty
-        return {'amount':float(amount),'lots':lots,'lotSize':units,'buyPrice':float(limit),
+        return {'amount':float(amount),'maxLots':max_lots,'lots':lots,'lotSize':units,'buyPrice':float(limit),
                 'premiumCost':float(premium),'feeReserve':float(self.fee_reserve),
                 'payload':{'symbol':symbol,'qty':qty,'side':1,'type':1,'limitPrice':float(limit),
                            'productType':'INTRADAY','validity':'DAY','offlineOrder':False,

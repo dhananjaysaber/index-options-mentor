@@ -41,9 +41,16 @@ existing journal backup/Sheet export timer remains unchanged.
 
 ## Size and one-tap price (owner requests, 1 December 2026)
 
-- The saved Amount per trade alone decides the number of lots, practice and real.
-  The 2-lot limit of 27 November is removed. One buy open at a time stays. More
-  than the exchange allows in one order buys nothing.
+- The saved Amount per trade and Maximum lots decide the number of lots, practice
+  and real, manual and automatic: the lower of the two, in whole lots. A blank
+  Maximum lots means no separate lot limit. No number is built in. The 2-lot limit
+  of 27 November is removed. One buy open at a time stays. More than the exchange
+  allows in one order buys nothing.
+- Maximum lots is one value for practice and real, saved only on the server
+  (`lot-limit.sqlite3`) when the owner taps Save maximum lots. A saved value that
+  cannot be read buys nothing. A change affects new buys only: open trades, stops
+  and sales are never resized. An earlier server version ignores the file, so
+  after a roll-back the lot limit does NOT apply.
 - A one-tap manual buy may pay up to 1% above the price shown, never more lots
   than shown and never more than the amount. Automatic buying is unchanged.
 

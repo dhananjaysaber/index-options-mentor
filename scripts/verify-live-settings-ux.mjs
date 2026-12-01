@@ -62,7 +62,7 @@ try{
   rejectStatus=true;
   await card.getByRole('button',{name:'Refresh connection',exact:true}).click();
   await card.getByRole('alert').filter({hasText:'The trading connection could not be checked'}).waitFor();
-  assert.equal(await card.getByRole('button',{name:'Buy Scalp · real money',exact:true}).isDisabled(),true,'A failed check cannot leave stale trading controls enabled');
+  assert.equal(await card.getByRole('button',{name:/^Buy Scalp( · \d+ lots?)? · real money$/}).isDisabled(),true,'A failed check cannot leave stale trading controls enabled');
   rejectStatus=false;
   await card.getByRole('button',{name:'Refresh connection',exact:true}).click();
   await card.getByText('Buying is OFF',{exact:true}).waitFor();
@@ -73,7 +73,7 @@ try{
   assert.match(await scalp.innerText(),/REAL MONEY/);
   assert.match(await scalp.innerText(),/130 \(2 lots\)/);
   assert.match(await scalp.innerText(),/29,900 \+ charges/);
-  const buyButton=scalp.getByRole('button',{name:'Buy Scalp · real money',exact:true});
+  const buyButton=scalp.getByRole('button',{name:/^Buy Scalp( · \d+ lots?)? · real money$/});
   assert.equal(await buyButton.isDisabled(),true,'Buying off keeps Buy disabled');
   assert.equal(buys.length,0);
   const signOutCard=page.getByRole('region',{name:'App sign-in'});

@@ -8,11 +8,12 @@ from zoneinfo import ZoneInfo
 from decimal import ROUND_FLOOR
 import json
 import re
+import sqlite3
 import threading
 import time
 import uuid
 from orders import TERMINAL,encoded
-from planner import decimal
+from planner import LotLimit,decimal
 from protection import RESEND_AFTER
 
 TZ=ZoneInfo('Asia/Kolkata')
@@ -32,10 +33,13 @@ PRICE_ALLOWANCE=decimal('0.01')
 
 
 class Runtime:
-    def __init__(self,execution,manager,feed,market,*,max_amount=30000,clock=time.time,day_clock=None):
+    def __init__(self,execution,manager,feed,market,*,max_amount=30000,clock=time.time,day_clock=None,lot_limit=None):
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
         self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None
+        # Kept apart from the other settings: practice and real share it, the strategy
+        # reading never sees it, and an earlier version still starts after a roll-back.
+        self.lot_limit=lot_limit or LotLimit(self.orders.transaction)
         with self.orders.transaction() as db:
             db.executescript('''CREATE TABLE IF NOT EXISTS live_requests (
                 id TEXT PRIMARY KEY, strategy TEXT NOT NULL, automatic INTEGER NOT NULL,
@@ -46,15 +50,25 @@ class Runtime:
             db.execute('INSERT OR IGNORE INTO live_runtime_settings VALUES (1,?)',(encoded({'tradeAmount':float(self.max_amount),'mentorAutoOpen':False,'scalpAutoOpen':False,'controlledResearch':True,'experimentalResearch':False}),))
     def settings(self):
         with self.orders.transaction() as db:return json.loads(db.execute('SELECT payload FROM live_runtime_settings WHERE id=1').fetchone()[0])
+    def shown_settings(self):
+        # An unreadable limit shows as 0 (nothing is bought) and can be saved again.
+        # Showing it never interrupts the watching of an open trade.
+        try:max_lots=self.lot_limit.get()
+        except (ValueError,sqlite3.Error):max_lots=0
+        return {**self.settings(),'maxLots':max_lots}
     def set_settings(self,payload):
-        if set(payload)-{'tradeAmount','mentorAutoOpen','scalpAutoOpen','controlledResearch','experimentalResearch'}:raise ValueError('INVALID_SETTINGS')
+        if set(payload)-{'tradeAmount','maxLots','mentorAutoOpen','scalpAutoOpen','controlledResearch','experimentalResearch'}:raise ValueError('INVALID_SETTINGS')
+        payload=dict(payload);changes_lots='maxLots' in payload;max_lots=payload.pop('maxLots',None)
+        # A lot is at least one unit, so the exchange's largest order quantity bounds it.
+        if LotLimit.check(max_lots) is not None and max_lots>self.orders.max_quantity:raise ValueError('INVALID_MAX_LOTS')
         with self.lock:
             prior=self.settings();value={**prior,**payload};amount=decimal(value['tradeAmount'])
             if not 0<amount<=self.max_amount:raise ValueError('AMOUNT_LIMIT_EXCEEDED')
             if any(type(value[k]) is not bool for k in value if k!='tradeAmount'):raise ValueError('INVALID_SETTINGS')
             value['tradeAmount']=float(amount)
             with self.orders.transaction() as db:db.execute('UPDATE live_runtime_settings SET payload=? WHERE id=1',(encoded(value),))
-            return value
+            if changes_lots:self.lot_limit.set(max_lots)
+            return {**value,'maxLots':self.shown_settings()['maxLots']}
     def _active(self):
         with self.orders.transaction() as db:
             return [dict(r) for r in db.execute("SELECT * FROM live_requests WHERE state NOT IN ('CLOSED','NO_FILL','EXPIRED')")]
@@ -82,7 +96,7 @@ class Runtime:
         with self.lock:
             rows=self._active()
             return {'ok':True,'mode':'OWNED_EXECUTION_HOST','actualLiveExecutionHostReleased':True,
-                'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.settings(),'positions':[
+                'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[
                     {'id':r['id'],'strategy':r['strategy'],'state':r['state'],'symbol':json.loads(r['ticket'])['symbol']} for r in rows],
                 'attentionRequired':self.last_error,'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
@@ -107,7 +121,7 @@ class Runtime:
             direction=1 if ticket.get('side')=='CE' else -1
             if ticket.get('side') not in ('CE','PE') or direction*(decimal(pair['nifty'])-decimal(ticket.get('underlyingStop')))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
             ticket={**ticket,'underlyingEntry':pair['nifty']}
-            plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap)
+            plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get())
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
             with self.orders.transaction() as db:
                 db.execute('INSERT INTO live_requests VALUES (?,?,?,?,?,?,?)',(intent_id,strategy,int(automatic),encoded(ticket),float(stop),'PREPARED',self.clock()))
@@ -122,6 +136,7 @@ class Runtime:
         with self.lock:
             amount=decimal(trade_amount)
             if not 0<amount<=self.max_amount:raise ValueError('AMOUNT_LIMIT_EXCEEDED')
+            max_lots=self.lot_limit.get()
             trades={}
             for strategy in ('CORE','SCALP'):
                 try:
@@ -130,14 +145,14 @@ class Runtime:
                     if self.last_error:raise ValueError('RECONCILIATION_ATTENTION_REQUIRED')
                     ticket=self.market.current()['tickets'].get(strategy+'_MANUAL')
                     if not isinstance(ticket,dict):raise ValueError('MENTOR_ENTRY_NOT_READY')
-                    plan=self.execution.planner.size(ticket['symbol'],amount)
+                    plan=self.execution.planner.size(ticket['symbol'],amount,max_lots=max_lots)
                     stop=self._initial_stop(ticket)[1]
                     trades[strategy]={'available':True,'symbol':ticket['symbol'],'quantity':plan['payload']['qty'],
                         'lots':plan['lots'],'buyPrice':plan['buyPrice'],'premiumCost':plan['premiumCost'],
                         'feeReserve':plan['feeReserve'],'initialStop':float(stop)}
                 except Exception as error:
                     trades[strategy]={'available':False,'reason':self._reason(error,'PRICE_NOT_AVAILABLE')}
-            return {'tradeAmount':float(amount),'trades':trades}
+            return {'tradeAmount':float(amount),'maxLots':max_lots,'trades':trades}
     @staticmethod
     def _reason(error,fallback):
         text=str(error)
@@ -164,10 +179,13 @@ class Runtime:
                 if plan['payload']['symbol']!=symbol:raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
                 price,seen=decimal(plan['buyPrice']),decimal(max_price)
                 if price>seen*(1+PRICE_ALLOWANCE):raise ValueError('PRICE_MOVED_REFRESH_PLAN')
-                # The quantity shown must be what the amount buys at the price shown. Fewer
-                # lots are accepted only when a small price rise means they no longer fit.
+                # The quantity shown must be what the amount and Maximum lots give at the
+                # price shown. Fewer lots are accepted only when a small price rise means
+                # they no longer fit.
                 units=plan['lotSize'];bought=plan['payload']['qty']
-                if quantity!=int(decimal(amount)//(seen*units))*units or (bought!=quantity and price<=seen):
+                lots=int(decimal(amount)//(seen*units))
+                if plan['maxLots'] is not None:lots=min(lots,plan['maxLots'])
+                if quantity!=lots*units or (bought!=quantity and price<=seen):
                     raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
                 self.submit(intent_id)
             except Exception as error:
@@ -208,6 +226,9 @@ class Runtime:
             direction=1 if ticket.get('side')=='CE' else -1
             if direction*(decimal(pair['nifty'])-decimal(ticket['underlyingStop']))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
             if decimal(pair['optionPrice'])<=decimal(row['stop']):raise ValueError('INITIAL_STOP_ALREADY_HIT')
+            # A buy not yet sent is a new buy: it must still fit the saved Maximum lots.
+            max_lots=self.lot_limit.get()
+            if max_lots is not None and self._planned_lots(intent_id)>max_lots:raise ValueError('MAX_LOTS_CHANGED_LOOK_AGAIN')
             with self.orders.transaction() as db:
                 if db.execute("SELECT 1 FROM live_requests WHERE strategy=? AND id!=? AND state NOT IN ('PREPARED','CLOSED','NO_FILL','EXPIRED')",(row['strategy'],intent_id)).fetchone():raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
                 db.execute("UPDATE live_requests SET state='SUBMIT_REQUESTED' WHERE id=?",(intent_id,))
@@ -220,6 +241,10 @@ class Runtime:
             try:return self._entry_progress(intent_id)
             except Exception:
                 self.last_error='OWNED_POSITION_REQUIRES_ATTENTION';raise
+    def _planned_lots(self,intent_id):
+        with self.orders.transaction() as db:plan=db.execute('SELECT plan FROM live_plans WHERE id=?',(intent_id,)).fetchone()
+        if not plan:raise ValueError('UNKNOWN_PLAN')
+        return json.loads(plan['plan'])['lots']
     def _state(self,id,state):
         with self.orders.transaction() as db:db.execute('UPDATE live_requests SET state=? WHERE id=?',(state,id))
     def _cancel_unfilled_entry(self,entry):

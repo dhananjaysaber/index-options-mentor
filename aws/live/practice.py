@@ -32,7 +32,7 @@ ACCOUNT = 'SERVER-PRACTICE'
 NOTE = 'Server practice: pretend money. No order was sent to FYERS. Result is before charges.'
 CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not closed on the day it was opened. '
               'No sale price or profit and loss is recorded.')
-SETTINGS = {'tradeAmount', 'mentorAutoOpen', 'scalpAutoOpen'}
+SETTINGS = {'tradeAmount', 'maxLots', 'mentorAutoOpen', 'scalpAutoOpen'}
 # What the app is shown about an open trade: chart levels and profit protection.
 DETAILS = ('side', 'openedAt', 'underlyingEntry', 'underlyingStop', 'underlyingTarget', 'scalpMaxHoldMinutes',
            'scalpTrailingActive', 'scalpTrailingFloorR', 'optionTrailingActive', 'optionTrailingFloorPnl',
@@ -202,7 +202,7 @@ class PracticeJournal:
 class Practice:
     """The real trading rules, run on practice records with the pretend broker."""
     def __init__(self, file, feed, market, journal, *, max_amount, fee_reserve, max_quantity,
-                 clock=time.time, day_clock=None):
+                 clock=time.time, day_clock=None, lot_limit=None):
         self.day_clock = day_clock or clock
         # Pretend funds: always enough for the largest allowed trade.
         self.broker = PretendBroker(file, feed, float(decimal(max_amount) + decimal(fee_reserve)), self.day_clock)
@@ -212,7 +212,7 @@ class Practice:
                                max_amount=max_amount, fee_reserve=fee_reserve, clock=clock)
         execution = Execution(orders, planner)
         self.runtime = Runtime(execution, Manager(execution, PracticeJournal(journal)), feed, market,
-                               max_amount=max_amount, clock=clock, day_clock=self.day_clock)
+                               max_amount=max_amount, clock=clock, day_clock=self.day_clock, lot_limit=lot_limit)
 
     def status(self):
         runtime = self.runtime

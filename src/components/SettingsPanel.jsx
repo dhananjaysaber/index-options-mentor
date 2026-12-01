@@ -1,6 +1,7 @@
 import LiveOrderPanel from './LiveOrderPanel.jsx';
 import ServerPracticePanel from './ServerPracticePanel.jsx';
 import InfoTip from './InfoTip.jsx';
+import MaxLotsField from './MaxLotsField.jsx';
 import AppSignOutPanel from './AppSignOutPanel.jsx';
 import ExecutionConnectionPanel from './ExecutionConnectionPanel.jsx';
 import { useEffect, useId, useState } from 'react';
@@ -49,7 +50,7 @@ export default function SettingsPanel({ settings, onSave }) {
 
   return (
     <section className="settings-page panel">
-      <Fold id="settings-amount" title="Trade amount" copy="How much to use for each trade">
+      <Fold id="settings-amount" title="Trade amount" copy="How much to use for each trade, and Maximum lots">
         <div className="settings-grid">
         <SettingsCard title="Trade amount and account settings" copy="Enter your amount, then tap Save settings." info="Mentor uses the selected option price and its exchange lot size to buy whole lots within this amount. A trade is skipped when the amount cannot cover one lot.">
           <Field label="Capital" hint="Used for risk calculations.">
@@ -58,9 +59,10 @@ export default function SettingsPanel({ settings, onSave }) {
           <Field label="Risk %" hint="Used to check risk.">
             <input type="number" min="0.1" max="10" step="0.1" value={draft.riskPct} onChange={e => update('riskPct', e.target.value)} />
           </Field>
-          <Field label="Amount per trade (₹)" hint="Charges are extra. Your server buys as many whole lots as fit in this amount. One trade open at a time.">
+          <Field label="Amount per trade (₹)" hint="Charges are extra. Your server buys whole lots that fit in this amount, up to your Maximum lots. One trade open at a time.">
             <input type="number" min="1" step="100" value={draft.tradeAmount} onChange={e => update('tradeAmount', e.target.value)} />
           </Field>
+          <MaxLotsField />
           {sizingError && <p role="alert">{sizingError}</p>}
         </SettingsCard>
         </div>

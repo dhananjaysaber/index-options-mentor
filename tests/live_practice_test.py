@@ -274,6 +274,8 @@ class HostWiringTests(unittest.TestCase):
         self.assertIsInstance(practice.broker, PretendBroker)
         self.assertIs(practice.runtime.orders.broker, practice.broker)
         self.assertNotEqual(practice.runtime.orders.file, real.orders.file)
+        # One Maximum lots for both, blank until the owner saves a number.
+        self.assertIs(practice.runtime.lot_limit, real.lot_limit); self.assertIsNone(real.lot_limit.get())
         self.assertEqual((practice.runtime.max_amount, practice.runtime.orders.max_quantity), (real.max_amount, real.orders.max_quantity))
         self.assertEqual((practice.runtime.execution.planner.max_amount, practice.runtime.execution.planner.fee_reserve),
                          (real.execution.planner.max_amount, real.execution.planner.fee_reserve))

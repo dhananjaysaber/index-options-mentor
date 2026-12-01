@@ -3,6 +3,7 @@ import './TradingSetup.css';
 import { plainReason } from '../services/oneTapBuy.js';
 import InfoTip from './InfoTip.jsx';
 import { createPracticeBuy, practiceCall } from '../services/serverPractice.js';
+import { lotCount, maxLotsText, savedMaxLots } from '../services/maxLots.js';
 
 const STRATEGIES = [['CORE', '13-point'], ['SCALP', 'Scalp']];
 const FRESH_MS = 6000;
@@ -106,12 +107,13 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
       <div><span className="live-setup-eyebrow">SERVER PRACTICE</span><h2>Practise in the live market</h2></div>
       <span className="practice-badge">PRACTICE · PRETEND MONEY</span>
     </header>
-    <p className="practice-banner" role="note">No order is sent to FYERS.<InfoTip label="How server practice works">It uses live prices and the same trading rules and limits as real: as many whole lots as fit your saved Trade amount, one buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</InfoTip></p>
+    <p className="practice-banner" role="note">No order is sent to FYERS.<InfoTip label="How server practice works">It uses live prices and the same trading rules and limits as real: whole lots that fit your saved Trade amount, up to your Maximum lots, one buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</InfoTip></p>
     {!status && <p className="live-setup-note" role="status">{problem || 'Checking server practice…'}</p>}
     {status?.attentionRequired && <p className="live-setup-error" role="alert">A practice trade needs attention. This can happen when fresh prices stop. This is practice only.</p>}
 
     {status && <>
       <div className="live-setup-budget"><span>Automatic buying amount on your server</span><strong>{money(status.settings.tradeAmount)}</strong><small>{Number(status.settings.tradeAmount) === saved ? 'Same as your saved Trade amount.' : chosen ? `Your saved Trade amount here is ${money(saved)}.` : `Practice uses this server amount. To use ${money(saved)}, tap Save settings under Trade amount.`}<InfoTip label="About the practice amount">Manual and automatic practice buys use your saved Trade amount. A new phone changes nothing until you tap Save settings there. Practice assumes you have enough money for it. Each phone or computer saves its own amount; once saved, opening this page sends it to your server.</InfoTip></small></div>
+      {savedMaxLots(status.settings).known && <p className="live-setup-note practice-max-lots">Maximum lots on your server: {maxLotsText(status.settings.maxLots)}.</p>}
       {unsaved && <p className="live-setup-note" role="status">Your new Trade amount is not saved. Tap Save settings under Trade amount.</p>}
       {chosen && Number(status.settings.tradeAmount) !== saved && <div className="live-setup-error" role="alert"><p>Automatic practice buying uses {money(status.settings.tradeAmount)}, not {money(saved)}. {amountProblem}</p><button className="live-setup-button" type="button" disabled={busy} onClick={() => change('practice-settings', { settings: { tradeAmount: saved } }, 'The amount was not changed.')}>Use {money(saved)}</button></div>}
       <div className="live-setup-buy-list">
@@ -130,7 +132,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
                 <Stat label="Initial stop price" value={money(shown.initialStop)} />
               </div>
             </> : <p>{current ? plainReason(current.reason).replace('real buy', 'practice buy') : 'Waiting for a current price.'}</p>}
-            <button className="live-setup-button practice-buy" type="button" disabled={!shown || Boolean(status.attentionRequired) || Boolean(buying[strategy])} onClick={() => buy(strategy, shown)}>{buying[strategy] ? 'Waiting…' : `Practice buy · ${name}`}</button>
+            <button className="live-setup-button practice-buy" type="button" disabled={!shown || Boolean(status.attentionRequired) || Boolean(buying[strategy])} onClick={() => buy(strategy, shown)}>{buying[strategy] ? 'Waiting…' : `Practice buy · ${name}${shown ? ` · ${lotCount(shown.lots)}` : ''}`}</button>
             {outcome && <p className={`live-setup-outcome is-${outcome.kind}`} role="status">{outcome.message}</p>}
           </div>;
         })}

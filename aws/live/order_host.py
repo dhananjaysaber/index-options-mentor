@@ -21,7 +21,7 @@ from account_connect import secure_json,verify_owner,NoRedirect
 from trading_login import TradingLogin,app_callback
 from bridge import signature
 from orders import Orders,encoded
-from planner import EntryPlanner
+from planner import EntryPlanner,LotLimit
 from execution import Execution
 from manager import Manager
 from feed import Feed
@@ -188,10 +188,11 @@ def build(config,account,secret):
     orders.exits_enabled=approved
     planner=EntryPlanner(market.contract,feed.quote,market.session_open,max_amount=config['maxTradeAmount'],fee_reserve=config['feeReserve'])
     execution=Execution(orders,planner);journal=JournalBridge(secret)
-    runtime=Runtime(execution,Manager(execution,journal),feed,market,max_amount=config['maxTradeAmount'])
+    lot_limit=LotLimit(DATA/'lot-limit.sqlite3') # One Maximum lots for practice and real.
+    runtime=Runtime(execution,Manager(execution,journal),feed,market,max_amount=config['maxTradeAmount'],lot_limit=lot_limit)
     startup('JOURNAL_CONNECTION',journal.health) # No fake event is written.
     # Used to build practice. It is given prices, contracts and the journal only: never the FYERS broker.
-    runtime.practice_parts={'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum}
+    runtime.practice_parts={'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum,'lot_limit':lot_limit}
     return runtime
 
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import './TradingSetup.css';
 import { createOneTapBuy, plainReason } from '../services/oneTapBuy.js';
 import { startTradingLogin } from '../services/tradingLogin.js';
+import { lotCount, maxLotsText, savedMaxLots } from '../services/maxLots.js';
 
 const STRATEGIES = [['CORE', '13-point'], ['SCALP', 'Scalp']];
 // The figures beside a Buy button are never more than a few seconds old.
@@ -42,7 +43,7 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
         const askedAt = Date.now();
         try {
           const data = await api('preview', { tradeAmount: amount });
-          if (live) setPreview({ amount, askedAt, trades: data.preview.trades });
+          if (live) setPreview({ amount, askedAt, trades: data.preview.trades, ...(Object.hasOwn(data.preview, 'maxLots') ? { maxLots: data.preview.maxLots } : {}) });
         } catch { if (live) setPreview(null); }
         if (enabled) await quietRefresh();
         asking = false;
@@ -86,6 +87,8 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
   }, [amountWaiting, busy, status]);
   // Switching on also sends the saved amount. Switching off never depends on it.
   const auto = (key, on) => on && chosen && amount > 0 ? { [key]: on, tradeAmount: amount } : { [key]: on };
+  // The newest value the server has sent: the price reading is renewed most often.
+  const limit = savedMaxLots(preview && Object.hasOwn(preview, 'maxLots') ? preview : status?.settings);
 
   async function api(action, payload) {
     let response, data;
@@ -171,8 +174,9 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
     </div>
 
     <div className="live-setup-step">
-      <div className="live-setup-step-heading"><span>2</span><div><h3>Buy with one tap</h3><p>One tap sends a real-money order. If the price rises a little before the order is placed, it can pay up to 1% more than shown, but never more than your Trade amount. A bigger rise cancels the buy.</p></div></div>
+      <div className="live-setup-step-heading"><span>2</span><div><h3>Buy with one tap</h3><p>One tap sends a real-money order. If the price rises a little before the order is placed, it can pay up to 1% more than shown, but never more than your Trade amount or Maximum lots. A bigger rise cancels the buy.</p></div></div>
       <div className="live-setup-budget"><span>Amount per trade</span><strong>{money(tradeAmount)}</strong><small>{unsaved ? 'Your new amount is not saved yet. Tap Save settings under Trade amount.' : 'Uses your saved Trade amount. Brokerage and other charges are extra.'}</small></div>
+      {limit.known && <p className="live-setup-note live-max-lots">Maximum lots on your server: {maxLotsText(limit.value)}.</p>}
       {amountDiffers && <div className="live-setup-error" role="alert"><p>Automatic real-money buying on your server still uses {money(serverAmount)}, not {money(amount)}.</p><button className="live-setup-button" type="button" disabled={busy} onClick={sendAmount}>Use {money(amount)} on server</button></div>}
       <div className="live-setup-buy-list">
         {STRATEGIES.map(([strategy, name]) => {
@@ -190,7 +194,7 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
                 <Status label="Initial stop price" value={money(shown.initialStop)} />
               </div>
             </> : <p>{current ? plainReason(current.reason) : enabled ? 'Waiting for a current price.' : 'No current price to show.'}</p>}
-            <button className="live-setup-button live-setup-buy" type="button" disabled={!shown || !enabled || Boolean(status?.attentionRequired) || Boolean(buying[strategy])} onClick={() => buy(strategy, shown)}>{buying[strategy] ? 'Order waiting…' : `Buy ${name} · real money`}</button>
+            <button className="live-setup-button live-setup-buy" type="button" disabled={!shown || !enabled || Boolean(status?.attentionRequired) || Boolean(buying[strategy])} onClick={() => buy(strategy, shown)}>{buying[strategy] ? 'Order waiting…' : `Buy ${name}${shown ? ` · ${lotCount(shown.lots)}` : ''} · real money`}</button>
             {outcome && <p className={`live-setup-outcome is-${outcome.kind}`} role={['warning', 'unclear'].includes(outcome.kind) ? 'alert' : 'status'}>{outcome.message}</p>}
           </div>;
         })}

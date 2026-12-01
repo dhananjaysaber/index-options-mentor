@@ -298,7 +298,7 @@ class OffSwitchTests(Case):
             def orders(*a,**k):holder['orders']=mock.MagicMock();holder['enabled']=k['enabled'];return holder['orders']
             with mock.patch.multiple(order_host,FyersRest=keep('client'),FyersBroker=keep('broker'),Orders=orders,verify_owner=lambda *a:'OWNER',
                     Market=lambda *a,**k:market,Feed=mock.MagicMock(),Execution=mock.MagicMock(),Manager=mock.MagicMock(),Runtime=mock.MagicMock(),
-                    JournalBridge=mock.MagicMock(),startup=lambda stage,call:call()):
+                    JournalBridge=mock.MagicMock(),LotLimit=mock.MagicMock(),startup=lambda stage,call:call()):
                 order_host.build({'version':1,'maxTradeAmount':30000,'feeReserve':100,**config},{'appId':'APP','accessToken':'t','ownerProof':'p'},'s')
             return (made['client'][1]['send_enabled'],made['broker'][1]['send_enabled'],made['broker'][1]['entries_enabled'],holder['enabled'],holder['orders'].exits_enabled)
         self.assertEqual(build({'realMoneyEnabled':False}),(False,False,False,False,False))

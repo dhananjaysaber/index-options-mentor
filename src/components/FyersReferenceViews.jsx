@@ -7,6 +7,7 @@ import NiftyStrategyChart from './NiftyStrategyChart.jsx';
 import ServerTradeCard from './ServerTradeCard.jsx';
 import { tradeFor } from '../services/mainScreenPractice.js';
 import { coreScreenRule } from './CoreQuickActions.jsx';
+import { limitEstimate } from '../services/maxLots.js';
 import MentorWorkflow from './MentorWorkflow.jsx';
 import CoreQuickActions from './CoreQuickActions.jsx';
 import PositionAlertBanner from './PositionAlertBanner.jsx';
@@ -177,7 +178,7 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
   const held = tradeFor(server.trades, 'SCALP');
   const buying = server.pending.SCALP === 'buy';
   const ready = !check.blocked && !buying;
-  const shown = check.plan ? { lots:check.plan.lots, quantity:check.plan.quantity, premiumCost:check.plan.premiumCost } : sizing;
+  const shown = check.plan ? { lots:check.plan.lots, quantity:check.plan.quantity, premiumCost:check.plan.premiumCost } : limitEstimate(sizing, server.status?.settings?.maxLots, Number(option.lotSize));
   const message = server.messages.SCALP?.message || (check.blocked && check.why !== check.label ? check.why : '');
   function manual() { server.buy('SCALP', screen); }
   function sell() {

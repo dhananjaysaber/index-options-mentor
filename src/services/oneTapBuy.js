@@ -8,6 +8,8 @@ const UNCLEAR = { kind: 'unclear', message: 'The order status is unclear. Check 
 export const REASONS = {
   PRICE_MOVED_REFRESH_PLAN: 'The price rose before your buy could be placed. Tap again to buy at the new price.',
   TRADE_CHANGED_LOOK_AGAIN: 'The option or quantity changed after you saw it.',
+  MAX_LOTS_CHANGED_LOOK_AGAIN: 'Maximum lots changed after this buy was prepared.',
+  INVALID_MAX_LOTS: 'Maximum lots could not be read. In Settings, enter it again and save.',
   MENTOR_PLAN_CHANGED_REFRESH: 'The setup changed after you saw it.',
   MENTOR_ENTRY_NOT_READY: 'There is no current setup.',
   STRATEGY_POSITION_ALREADY_ACTIVE: 'This strategy already has a trade open.',

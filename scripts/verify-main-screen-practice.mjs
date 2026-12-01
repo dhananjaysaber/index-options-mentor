@@ -78,7 +78,7 @@ try {
      const symbol='NSE:NIFTY26D0125800'+serverSide;
      const plan={available:true,symbol,quantity:130,lots:2,buyPrice:140,premiumCost:18200,feeReserve:100,initialStop:131};
      if(action==='practice-status')return serverDown?send({ok:false,error:'PRACTICE_NOT_AVAILABLE'},503):send({ok:true,practice:true,
-       practiceStatus:{practice:true,settings:{tradeAmount:35000,mentorAutoOpen:false,scalpAutoOpen:false},positions:held,closedToday:finished,attentionRequired:false,needsChecking:[]}});
+       practiceStatus:{practice:true,settings:{tradeAmount:35000,maxLots:2,mentorAutoOpen:false,scalpAutoOpen:false},positions:held,closedToday:finished,attentionRequired:false,needsChecking:[]}});
      if(action==='practice-preview')return send({ok:true,practice:true,preview:{trades:{CORE:{available:false,reason:'MENTOR_ENTRY_NOT_READY'},SCALP:plan}}});
      if(action==='practice-buy'){
        const asked=request.postDataJSON();buys.push(asked);
@@ -146,6 +146,8 @@ try {
  serverSide='PE';
  await waitText('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy','Server waiting');
  assert.equal(await buy.isDisabled(),true);
+ // With no server price, the on-screen estimate still respects Maximum lots (the amount alone would give 3).
+ assert.match(await text(page.locator('.fyers-ref-scalp .fyers-ref-invalidation')),/Lots 2 · Qty 130 · Cost ₹18,200/);
  serverSide='CE';
  // The server cannot be checked: no buy.
  serverDown=true;
