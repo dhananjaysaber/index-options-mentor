@@ -101,6 +101,9 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
   const levels = strategyLevels(snapshot?.market, plan, position);
   const side = position?.side || (scalp ? scalp.side : snapshot?.decision?.side) || '';
   const retest = snapshot?.setup?.retestStatus || 'NOT_STARTED';
+  // The same score as this page's decision card. Phones show it above the chart.
+  const rawScore = scalp ? scalp.score : snapshot?.decision?.score;
+  const score = rawScore != null && rawScore !== '' && Number.isFinite(Number(rawScore)) ? Number(rawScore) : null;
   const latest = displayCandles.at(-1) || null;
   const shown = hovered || latest;
   const countdown = formatCountdown(secondsToBoundary(now, timeframeConfig.seconds));
@@ -113,6 +116,9 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
   return (
     <section className={`nifty-strategy-chart live-trading-chart ${compact ? 'compact' : ''}`} aria-label={`Live NIFTY ${timeframeConfig.label} strategy chart`}>
       <div className="nifty-live-toolbar">
+        <span className="nifty-chart-score" aria-label={`${scalp ? 'Scalp' : '13-point'} score ${score ?? 'not available'} out of 100`}>
+          <small>{scalp ? 'SCALP' : '13-POINT'}</small><b>{score ?? '—'}</b><i>/100</i>
+        </span>
         <div className="nifty-live-title">
           <div className="nifty-live-symbol-row">
             <strong>NIFTY 50 · {timeframeConfig.shortLabel}</strong>

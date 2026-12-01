@@ -117,7 +117,8 @@ html[data-theme] #root .premium-design-shell .fyers-ref-positions .main-practice
 
 /* Phone chart: it uses the whole card. The line names keep their own slim column on
    the left, so they cover neither each other nor the candles. Each box under the chart
-   has its line's colour too. The zoom buttons move up so the chart can be taller. */
+   has its line's colour too. The score sits above the chart and the zoom buttons below. */
+html[data-theme] #root .premium-design-shell .nifty-chart-score{display:none}
 @media (max-width:700px){
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart{position:relative}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tags{flex:0 0 0px;overflow:hidden}
@@ -129,9 +130,11 @@ html[data-theme] #root .premium-design-shell .fyers-ref-positions .main-practice
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-plot .nifty-chart-tag>strong{font-size:9.5px;letter-spacing:-.01em}
  html[data-theme] #root .premium-design-shell .fyers-ref-card.fyers-ref-scalp-chart.fyers-ref-scalp-chart{padding:0!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-live-toolbar{min-height:40px!important;align-items:center!important}
- html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-zoom{position:absolute;top:4px;right:6px;z-index:3;padding:0;gap:5px}
- html[data-theme] #root .premium-design-shell .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-zoom button{min-width:38px;min-height:32px;height:32px;padding:0 9px}
- html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-canvas-wrap.nifty-chart-canvas-wrap{height:360px!important;max-height:360px!important}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-score{position:absolute;top:4px;right:10px;z-index:3;height:32px;display:flex;align-items:baseline;gap:5px;line-height:32px;font-variant-numeric:tabular-nums}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-score small{font-size:9px;font-weight:750;opacity:.65;letter-spacing:.05em}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-score b{font-size:22px;font-weight:800}
+ html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-score i{font-size:11px;font-style:normal;opacity:.65}
+ html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-canvas-wrap.nifty-chart-canvas-wrap{height:auto!important;max-height:none!important}
  html[data-theme] #root .premium-design-shell :is(.fyers-ref-chart,.fyers-ref-scalp-chart) .nifty-strategy-chart.nifty-strategy-chart .nifty-chart-canvas-wrap .nifty-chart-canvas.nifty-chart-canvas{height:360px!important;min-height:360px!important;max-height:360px!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line]{border-left-width:4px!important;border-left-style:solid!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="vwap"]{border-left-color:#F2B84B!important}

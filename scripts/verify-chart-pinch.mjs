@@ -40,10 +40,12 @@ try {
   // Phone: the chart uses the whole card, with a slim column for line names and zoom buttons above.
   async function fullWidth(){
     const card=page.locator('.nifty-strategy-chart:visible').first();
-    const size=await card.evaluate(node=>{const box=s=>node.querySelector(s).getBoundingClientRect();return {card:node.clientWidth,chart:box('.nifty-chart-canvas').width,height:box('.nifty-chart-canvas').height,zoomBottom:box('.nifty-chart-zoom').bottom,chartTop:box('.nifty-chart-canvas').top,tabsRight:box('.nifty-chart-timeframe-tabs').right,zoomLeft:box('.nifty-chart-zoom').left,column:Math.round(box('.nifty-chart-tags').width),keys:[...node.querySelectorAll('.nifty-chart-level-chip[data-line]')].map(chip=>chip.dataset.line)};});
+    const size=await card.evaluate(node=>{const box=s=>node.querySelector(s).getBoundingClientRect();return {card:node.clientWidth,chart:box('.nifty-chart-canvas').width,height:box('.nifty-chart-canvas').height,zoomBottom:box('.nifty-chart-zoom').bottom,zoomTop:box('.nifty-chart-zoom').top,chartBottom:box('.nifty-chart-canvas').bottom,stripTop:box('.nifty-chart-level-strip').top,scoreBottom:box('.nifty-chart-score').bottom,scoreLeft:box('.nifty-chart-score').left,score:node.querySelector('.nifty-chart-score').innerText,chartTop:box('.nifty-chart-canvas').top,tabsRight:box('.nifty-chart-timeframe-tabs').right,zoomLeft:box('.nifty-chart-zoom').left,column:Math.round(box('.nifty-chart-tags').width),keys:[...node.querySelectorAll('.nifty-chart-level-chip[data-line]')].map(chip=>chip.dataset.line)};});
     assert.ok(size.chart>=size.card-58,'Only the slim names column is beside the chart: '+JSON.stringify(size));
     assert.ok(size.height>=355,'The chart is taller');
-    assert.ok(size.zoomBottom<=size.chartTop&&size.zoomLeft>=size.tabsRight,'Zoom buttons are above the chart and clear of the timeframe buttons');
+    assert.ok(size.zoomTop>=size.chartBottom&&size.zoomBottom<=size.stripTop+1,'Zoom buttons are below the chart: '+JSON.stringify(size));
+    assert.ok(size.scoreBottom<=size.chartTop&&size.scoreLeft>=size.tabsRight,'The score is above the chart, clear of the timeframe buttons');
+    assert.match(size.score,/13-POINT\s*72\s*\/100/);
     assert.equal(size.column,56);
     assert.deepEqual(size.keys,['vwap','orh','orl','entry','stop','target'],'Every chart line has a coloured box below');
   }
@@ -61,8 +63,10 @@ try {
     return found.tags;
   }
   assert.equal((await clearTags()).length,levels.split(',').length,'Every line has a name on the phone');
+  assert.equal(await page.locator('.fyers-ref-decision .fyers-ref-score b').first().innerText(),'72','Same 13-point score as the decision card');
   await page.screenshot({path:'test-artifacts/premium-design/chart-phone-core.png'});
   await page.setViewportSize({width:800,height:900});await page.waitForTimeout(700);
+  assert.ok(!(await page.locator('.nifty-chart-score').first().isVisible()),'Wider screens keep their earlier layout');
   const tags=await clearTags();
   assert.equal(tags.length,levels.split(',').length,'Every line has a name on a wider screen');
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(900);
@@ -122,6 +126,8 @@ try {
   assert.ok(names.length>=4,'Scalp lines are named');
   names.forEach((tag,i)=>{assert.equal(tag.cut,false);if(i)assert.ok(tag.top>=names[i-1].bottom,'Scalp names do not overlap');});
   await page.screenshot({path:'test-artifacts/premium-design/chart-phone-scalp.png'});
+  assert.match(await scalpCard.locator('.nifty-chart-score').innerText(),/SCALP\s*(\d+|—)\s*\/100/);
+  assert.equal((await scalpCard.locator('.nifty-chart-score b').innerText()).trim(),(await page.locator('.fyers-ref-scalp-decision .fyers-ref-score b').innerText()).trim(),'Same Scalp score as the decision card');
   await scalpCard.getByRole('button',{name:'3m'}).click();
   await scalpCard.getByRole('button',{name:'Zoom in'}).click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No sideways page scrolling');
