@@ -60,7 +60,7 @@ function StatusRow({ read, settings }) {
     ['Live prices', prices === true ? ['Arriving', 'good'] : prices === false ? ['Not arriving', 'wait'] : unknown],
     ['Trade amount on this device', [`₹${Number(settings.tradeAmount).toLocaleString('en-IN')}`, '']],
     ['Practice auto-buy', known ? [on.length ? `On · ${on.join(' and ')}` : 'Off', ''] : unknown],
-    ['Real buying', orders?.realMoneyEnabled === true ? ['ON · real orders', 'bad'] : orders?.realMoneyEnabled === false && !orders.waitingForTradingLogin ? ['Off', ''] : unknown]
+    ['Real buying', orders?.realMoneyEnabled === true && orders.money?.mode === 'PAPER' ? ['Off · switch on Paper', ''] : orders?.realMoneyEnabled === true ? ['ON · real orders', 'bad'] : orders?.realMoneyEnabled === false && !orders.waitingForTradingLogin ? ['Off', ''] : unknown]
   ];
   return <div className="dv-status" role="status">{chips.map(([label, [value, kind]]) => <div key={label}><span>{label}</span><strong className={kind ? `dv-${kind}` : ''}>{value}</strong></div>)}</div>;
 }

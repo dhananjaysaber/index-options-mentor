@@ -37,6 +37,13 @@ test('the final check flags real buying, practice auto-buy and server warnings',
     { orders: orders({ exitsAllowed: true, positions: [{ state: 'MANAGING' }] }) }]) assert.equal(states(input)[3], 'todo');
 });
 
+test('an unlocked server counts as off only while the switch is on Paper', () => {
+  const unlocked = mode => orders({ realMoneyEnabled: true, money: { mode } });
+  assert.equal(states({ orders: unlocked('PAPER') })[3], 'done');
+  for (const mode of ['REAL', null, undefined]) assert.equal(states({ orders: unlocked(mode) })[3], 'todo');
+  assert.match(dailySteps({ fyers, orders: unlocked('PAPER'), practice: practice(), now: MARKET }).steps[3].note || JSON.stringify(dailySteps({ fyers, orders: unlocked('PAPER'), practice: practice(), now: MARKET }).steps[3]), /switch is on Paper/);
+});
+
 test('each unfinished step offers the matching tap', () => {
   const action = (input, index) => dailySteps({ fyers, orders: orders(), practice: practice(), now: MARKET, ...input }).steps[index].action;
   assert.equal(action({ practice: practice({ mentorAutoOpen: true }) }, 3), 'practice-off');

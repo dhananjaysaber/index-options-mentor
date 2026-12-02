@@ -22,6 +22,8 @@ test('Scalp screen no longer shows 13-Point numbers and labels practice buttons'
   const scalp = view.slice(view.indexOf('export function FyersScalpTrade'), view.indexOf('export function FyersDetail'));
   assert.doesNotMatch(scalp, /estimatedPremium(Stop|Target)/);
   assert.match(scalp, /NIFTY target 1R/);
-  assert.match(scalp, /PRACTICE BUY/);
-  assert.match(scalp, /PRACTICE SELL/);
+  // The words follow your server's Paper / Real switch.
+  assert.match(scalp, /server\.real \? 'REAL' : 'PRACTICE'/);
+  assert.match(scalp, /\$\{word\} BUY/);
+  assert.match(scalp, /\{sellWord\} SELL/);
 });

@@ -15,7 +15,9 @@ export default function CoreQuickActions({ snapshot, marketDataReady = true, pos
   const held = tradeFor(server.trades, 'CORE');
   const message = server.messages.CORE;
   const buying = server.pending.CORE === 'buy';
-  const qualification = held ? 'Server practice trade open' : position ? 'App practice trade open'
+  const word = server.real ? 'REAL' : 'PRACTICE';
+  const sellWord = held ? (held.real ? 'REAL' : 'PRACTICE') : position ? 'PRACTICE' : word;
+  const qualification = held ? (held.real ? 'Real-money trade open' : 'Server practice trade open') : position ? 'App practice trade open'
     : !marketDataReady ? 'Waiting for fresh Mentor data'
       : automatic?.eligible ? automatic.label : screen.ready ? 'Manual research ready' : 'Waiting for safe setup';
 
@@ -32,20 +34,20 @@ export default function CoreQuickActions({ snapshot, marketDataReady = true, pos
 
   const open = Boolean(held || position);
   return (
-    <div className="strategy-quick-actions core-quick-actions" role="group" aria-label="13-point practice buy and sell. These do not send real orders.">
+    <div className="strategy-quick-actions core-quick-actions" role="group" aria-label={server.real ? '13-point real-money buy and sell. These send real orders.' : '13-point practice buy and sell. These do not send real orders.'}>
       <div className="strategy-quick-status">
         <span>13-POINT</span>
         <strong>{qualification}</strong>
         <small>{open ? `${(held || position).symbol || ''} · open` : Number.isFinite(Number(automatic?.score)) ? `Score ${automatic.score}/100` : 'Research only'}</small>
       </div>
       <button type="button" className="strategy-quick-buy" disabled={check.blocked || buying} onClick={() => server.buy('CORE', screen)}>
-        <span>PRACTICE BUY</span>
+        <span>{word} BUY</span>
         {!check.blocked && !buying
           ? <small className="buy-size"><span>{check.side} · {check.plan.lots} {check.plan.lots === 1 ? 'lot' : 'lots'}</span><b>₹{Number(check.plan.premiumCost || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</b></small>
           : <small>{buying ? 'Sending…' : check.label}</small>}
       </button>
       <button type="button" className="strategy-quick-sell" disabled={!open || Boolean(held && (held.selling || held.entry == null || server.pending.CORE === 'sell'))} onClick={sell}>
-        <span>PRACTICE SELL</span>
+        <span>{sellWord} SELL</span>
         <small>{open ? 'Exit 13-point' : 'No 13-point open'}</small>
       </button>
       {(message || (check.blocked && check.why !== check.label)) && <p className={`main-practice-note is-${message?.kind || 'hint'}`} role="status">{message?.message || check.why}</p>}

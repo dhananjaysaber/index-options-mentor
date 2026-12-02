@@ -6,6 +6,7 @@ const REASONS = {
   USER_EXIT: 'you tapped Sell',
   END_OF_DAY: 'end-of-day sale',
   PRACTICE_STOP: 'option stop price reached',
+  BROKER_PROTECTIVE_STOP: 'option stop price reached',
   STRUCTURE_INVALIDATED: 'NIFTY stop reached',
   SCALP_TARGET: 'Scalp target reached',
   SCALP_STOP: 'Scalp NIFTY stop reached',
@@ -27,6 +28,7 @@ const REASONS = {
 export const exitReasonText = code => REASONS[code] || String(code || 'strategy exit').replaceAll('_', ' ').toLowerCase();
 
 const rupees = value => '₹' + Math.abs(Number(value)).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const word = trade => (trade.real ? 'REAL MONEY' : 'Practice');
 const named = trade => `${strategyName(trade.strategy)} ${String(trade.symbol || '').replace('NSE:', '')}`;
 
 /** `seen` is null before the first reading. Returns the new `seen` and the alerts. */
@@ -39,7 +41,7 @@ export function tradeAlerts(seen, status) {
   }
   const alerts = [], told = new Set(seen.told), held = new Map(seen.open);
   const bought = trade => ({ id: trade.id + ':bought', kind: 'bought',
-    text: `Practice BOUGHT: ${named(trade)}, qty ${trade.quantity}, at ${rupees(trade.entry)}.` });
+    text: `${word(trade)} BOUGHT: ${named(trade)}, qty ${trade.quantity}, at ${rupees(trade.entry)}.` });
   for (const trade of open) {
     if (!held.has(trade.id) && !told.has(trade.id)) alerts.push(bought(trade));
     held.set(trade.id, trade);
@@ -49,7 +51,7 @@ export function tradeAlerts(seen, status) {
     if (told.has(trade.id)) continue;
     if (!held.has(trade.id)) alerts.push(bought(trade));
     alerts.push({ id: trade.id + ':sold', kind: 'sold',
-      text: `Practice SOLD: ${named(trade)} at ${rupees(trade.exit)}. Result ${trade.pnl >= 0 ? '+' : '−'}${rupees(trade.pnl)} before charges. Why: ${exitReasonText(trade.reason)}.` });
+      text: `${word(trade)} SOLD: ${named(trade)} at ${rupees(trade.exit)}. Result ${trade.pnl >= 0 ? '+' : '−'}${rupees(trade.pnl)} before charges. Why: ${exitReasonText(trade.reason)}.` });
     told.add(trade.id); held.delete(trade.id);
   }
   // A server without the update lists no finished trades: say only that it closed.
@@ -59,7 +61,7 @@ export function tradeAlerts(seen, status) {
     held.delete(id);
     if (told.has(id)) continue;
     told.add(id);
-    alerts.push({ id: id + ':closed', kind: 'sold', text: `Practice trade CLOSED: ${named(trade)}. See the Journal for the result.` });
+    alerts.push({ id: id + ':closed', kind: 'sold', text: `${word(trade)} trade CLOSED: ${named(trade)}. ${trade.real ? 'Check FYERS and the Journal.' : 'See the Journal for the result.'}` });
   }
   return { seen: { open: held, told }, alerts };
 }

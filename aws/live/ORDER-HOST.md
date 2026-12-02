@@ -94,6 +94,26 @@ never forwards broker tokens to AWS. Writes need an explicit action header,
 allowed origin, strict fields, fresh signature and one-use nonce. The installer
 can verify only a signed status through Netlify; it cannot submit an order.
 
+## Paper / Real switch (owner request, 1 December 2026)
+
+The server keeps one choice, Paper or Real, in `money-mode.sqlite3` and enforces it.
+
+- It starts on Paper. A Real choice lasts for that India day only.
+- Real can be chosen only while the real-money lock above is open
+  (`REAL_MONEY_LOCKED` otherwise). No app request can open that lock.
+- It gates new buys, manual and automatic. Sales, stops and open-trade watching
+  are never gated, whatever the switch says.
+- One trade at a time across both kinds of money. Real cannot be chosen while a
+  practice trade is open. Paper can always be chosen.
+- Choosing Real or Paper turns both real automatic switches off. They can be turned
+  on only while on Real.
+- If the saved choice cannot be read, nothing new is bought. Choosing Paper resets it.
+- A manual real 13-point buy also needs the must-pass safety checks, as the Trade
+  screen does.
+- The app's old "Pause new real entries" button is gone (it had no resume). Tap
+  Paper instead.
+- Tests use fake orders only. A real FYERS buy, stop and exit are not yet proven.
+
 ## Release boundary
 
 Run the checksum-verified `public/iom-order-host.py` on AWS. It tests in disposable

@@ -23,6 +23,9 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
   const lastSaved = useRef({ amount, chosen });
   const [amountWaiting, setAmountWaiting] = useState(false);
   const enabled = status?.realMoneyEnabled === true;
+  // With the switch, `enabled` means your server's lock is open; the switch then decides.
+  const mode = status?.money?.mode;
+  const onPaper = Boolean(status?.money) && mode !== 'REAL';
   const exitsAllowed = enabled || status?.exitsAllowed === true;
   const heldWhileOff = !enabled && exitsAllowed && Boolean(status?.positions?.some(position => position.state !== 'PREPARED'));
   const money = value => Number.isFinite(Number(value)) && value != null ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value)) : '—';
@@ -110,7 +113,6 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
         ACCOUNT_DOES_NOT_MATCH_AWS: 'This FYERS login does not match the trading account saved on your server.'
       };
       const fallback = action === 'settings' ? 'The setting change could not be confirmed. Refresh the connection to check your current settings.'
-        : action === 'stop' ? 'New entries could not be confirmed as paused. Refresh the connection before continuing.'
         : action === 'exit'
           ? 'The trade status is unclear. Check your FYERS orders before trying again.'
           : 'The trading connection could not be checked. Try again shortly.';
@@ -143,13 +145,13 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
   return <section className="settings-card live-setup-card" aria-label="Real-money trading setup">
     <header className="live-setup-header">
       <div><span className="live-setup-eyebrow">REAL-MONEY TRADING</span><h2>Your trading connection</h2></div>
-      <span className={`live-setup-badge ${enabled ? 'is-on' : 'is-off'}`}>{status ? status.waitingForTradingLogin ? 'Waiting for sign-in' : enabled ? 'Buying is ON' : 'Buying is OFF' : 'Connection not checked'}</span>
+      <span className={`live-setup-badge ${enabled ? 'is-on' : 'is-off'}`}>{status ? status.waitingForTradingLogin ? 'Waiting for sign-in' : enabled ? onPaper ? 'Switch on Paper' : 'Buying is ON' : 'Buying is OFF' : 'Connection not checked'}</span>
     </header>
-    <p className="live-setup-lead">{!status ? 'Your connection is checked automatically when you open this page or return to the app.' : status.waitingForTradingLogin ? 'Your server is waiting for the trading account sign-in. It cannot send any order until you connect.' : enabled ? 'Real-money buying is enabled. One tap on Buy sends a real order. There is no second screen.' : 'Your server is connected. Real-money buying is switched off, so the Buy buttons are disabled.'}</p>
+    <p className="live-setup-lead">{!status ? 'Your connection is checked automatically when you open this page or return to the app.' : status.waitingForTradingLogin ? 'Your server is waiting for the trading account sign-in. It cannot send any order until you connect.' : enabled && onPaper ? 'Real money is unlocked on your server, but the switch is on Paper. No new real buy can be made.' : enabled ? 'Real-money buying is enabled. One tap on Buy sends a real order. There is no second screen.' : 'Your server is connected. Real-money buying is switched off, so the Buy buttons are disabled.'}</p>
 
     <div className="live-setup-status-grid" aria-live="polite">
       <Status label="Trading connection" value={status ? status.waitingForTradingLogin ? 'Sign-in needed' : 'Connected' : 'Not checked'} />
-      <Status label="Real-money buying" value={status ? status.waitingForTradingLogin ? 'Paused' : enabled ? 'ON' : 'OFF' : 'Not checked'} />
+      <Status label="Real-money buying" value={status ? status.waitingForTradingLogin ? 'Paused' : enabled ? onPaper ? 'OFF (Paper)' : 'ON' : 'OFF' : 'Not checked'} />
       <Status label="Real stop and exit test" value={status ? status.actualBrokerAcceptanceVerified ? 'Verified' : 'Not yet verified' : 'Not checked'} />
     </div>
     {status?.waitingForTradingLogin && <p className="live-setup-note" role="status">{status.buyingAfterLogin ? 'Warning: real-money buying is switched ON on your server. After you connect, Buy and any automatic buying you left on can send real orders.' : 'Real-money buying is switched off on your server. Connecting does not turn it on.'}</p>}
@@ -194,7 +196,7 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
                 <Status label="Initial stop price" value={money(shown.initialStop)} />
               </div>
             </> : <p>{current ? plainReason(current.reason) : enabled ? 'Waiting for a current price.' : 'No current price to show.'}</p>}
-            <button className="live-setup-button live-setup-buy" type="button" disabled={!shown || !enabled || Boolean(status?.attentionRequired) || Boolean(buying[strategy])} onClick={() => buy(strategy, shown)}>{buying[strategy] ? 'Order waiting…' : `Buy ${name}${shown ? ` · ${lotCount(shown.lots)}` : ''} · real money`}</button>
+            <button className="live-setup-button live-setup-buy" type="button" disabled={!shown || !enabled || onPaper || Boolean(status?.attentionRequired) || Boolean(buying[strategy])} onClick={() => buy(strategy, shown)}>{buying[strategy] ? 'Order waiting…' : `Buy ${name}${shown ? ` · ${lotCount(shown.lots)}` : ''} · real money`}</button>
             {outcome && <p className={`live-setup-outcome is-${outcome.kind}`} role={['warning', 'unclear'].includes(outcome.kind) ? 'alert' : 'status'}>{outcome.message}</p>}
           </div>;
         })}
@@ -208,10 +210,10 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
 
     {status?.positions?.length > 0 && <div className="live-setup-step"><h3>Trades and plans on your server</h3>{status.positions.map(position => <div className="live-setup-position" key={position.id}><div><strong>{position.strategy === 'CORE' ? '13-point' : 'Scalp'} · {position.symbol}</strong><p>{status.partSales?.some(sale => sale.id === position.id && !sale.managing) ? 'Locked after a part sale. Your server is not managing this trade. Check FYERS.' : position.state === 'PREPARED' ? 'Plan only — no purchase confirmed.' : position.state === 'MANAGING' ? 'Position is being managed by your server.' : position.state === 'SUBMIT_REQUESTED' ? 'Order waiting — not confirmed as bought.' : 'Check the latest order status in FYERS.'}</p></div>{position.state !== 'PREPARED' && <button className="live-setup-button live-setup-exit" type="button" disabled={busy || !exitsAllowed || status.partSales?.some(sale => sale.id === position.id && !sale.managing)} onClick={() => run(async () => { await api('exit', { entryId: position.id }); await refresh(); })}>Exit this real position</button>}</div>)}</div>}
 
-    {status && <details className="live-setup-details"><summary>Automatic real-money entries</summary><p>These switches control real trades. The paper-trading switches under More settings are separate.</p>{!enabled && <p>Unavailable while real-money buying is switched off.</p>}
-      <AutoToggle title="13-point automatic buying" checked={Boolean(status.settings?.mentorAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: auto('mentorAutoOpen', checked) }); await refresh(); })} />
-      <AutoToggle title="Scalp automatic buying" checked={Boolean(status.settings?.scalpAutoOpen)} disabled={busy || !enabled} onChange={checked => run(async () => { await api('settings', { settings: auto('scalpAutoOpen', checked) }); await refresh(); })} />
-      {enabled && <button className="live-setup-button live-setup-exit" type="button" disabled={busy} onClick={() => run(async () => { await api('stop', {}); await refresh(); })}>Pause new real entries</button>}
+    {status && <details className="live-setup-details"><summary>Automatic real-money entries</summary><p>These switches control real trades, and work only while the Paper / Real switch is on Real. Moving the switch turns both off.</p>{!enabled ? <p>Unavailable while real-money buying is switched off.</p> : onPaper && <p>Unavailable while the switch is on Paper.</p>}
+      <AutoToggle title="13-point automatic buying" checked={!onPaper && Boolean(status.settings?.mentorAutoOpen)} disabled={busy || !enabled || onPaper} onChange={checked => run(async () => { await api('settings', { settings: auto('mentorAutoOpen', checked) }); await refresh(); })} />
+      <AutoToggle title="Scalp automatic buying" checked={!onPaper && Boolean(status.settings?.scalpAutoOpen)} disabled={busy || !enabled || onPaper} onChange={checked => run(async () => { await api('settings', { settings: auto('scalpAutoOpen', checked) }); await refresh(); })} />
+      {enabled && !onPaper && <p>To stop new real buys, tap Paper on the switch.</p>}
     </details>}
   </section>;
 }

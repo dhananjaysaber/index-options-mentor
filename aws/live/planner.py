@@ -1,9 +1,11 @@
 """Server-owned amount sizing. All readers are injected; no browser quote is trusted."""
 from contextlib import contextmanager
+from datetime import datetime
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
 import re
 import sqlite3
 import time
+from zoneinfo import ZoneInfo
 
 # Owner decision 1 Dec 2026: a new buy takes the whole lots that fit the saved Trade
 # amount, and no more than the owner's saved Maximum lots, for practice and real.
@@ -21,22 +23,45 @@ def decimal(value):
         raise ValueError('INVALID_NUMBER') from error
 
 
+def transactions(store):
+    """`store` is a file path, or already a function giving a database transaction."""
+    if callable(store):return store
+    @contextmanager
+    def transaction():
+        db = sqlite3.connect(store, timeout=15)
+        try:
+            with db: yield db
+        finally: db.close()
+    return transaction
+
+
+class MoneyMode:
+    """Which money new buys use: 'PAPER' (the default) or 'REAL'.
+
+    Real is a choice for one India trading day. On any other day it reads as Paper.
+    It never unlocks real money by itself: the server's own lock still applies.
+    """
+    def __init__(self,store,clock=time.time):
+        self.store,self.clock=transactions(store),clock
+        with self.store() as db:db.execute('CREATE TABLE IF NOT EXISTS live_money_mode (id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL, day TEXT NOT NULL)')
+    def _today(self):
+        return datetime.fromtimestamp(self.clock(),ZoneInfo('Asia/Kolkata')).strftime('%Y-%m-%d')
+    def get(self):
+        with self.store() as db:row=db.execute('SELECT mode,day FROM live_money_mode WHERE id=1').fetchone()
+        if not row:return 'PAPER'
+        if row[0] not in ('PAPER','REAL'):raise ValueError('MONEY_MODE_UNAVAILABLE')
+        return 'REAL' if row[0]=='REAL' and row[1]==self._today() else 'PAPER'
+    def set(self,mode):
+        if mode not in ('PAPER','REAL'):raise ValueError('INVALID_MONEY_MODE')
+        with self.store() as db:db.execute('INSERT OR REPLACE INTO live_money_mode VALUES (1,?,?)',(mode,self._today()))
+
+
 class LotLimit:
     """The owner's one saved Maximum lots, shared by practice and real. None is blank.
 
     A saved value that cannot be read raises, so that nothing is bought."""
     def __init__(self, store):
-        # `store` is a file path, or a function giving a database transaction.
-        if callable(store):
-            self.transaction = store
-        else:
-            @contextmanager
-            def transaction():
-                db = sqlite3.connect(store, timeout=15)
-                try:
-                    with db: yield db
-                finally: db.close()
-            self.transaction = transaction
+        self.transaction = transactions(store)
         with self.transaction() as db:
             db.execute('CREATE TABLE IF NOT EXISTS live_lot_limit (id INTEGER PRIMARY KEY CHECK(id=1), max_lots INTEGER)')
 

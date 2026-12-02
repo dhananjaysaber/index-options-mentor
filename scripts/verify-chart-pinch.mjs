@@ -98,9 +98,12 @@ try {
   assert.equal(await scrolled(),start,'The page does not scroll while the chart is dragged');
   const latestButton=canvas.locator('xpath=../..').getByRole('button',{name:'Latest'});
   await latestButton.click();await page.waitForTimeout(500);
+  // Tapping a button below the chart can scroll a phone page. The swipe points are fixed, so go back first.
+  await page.evaluate(y=>window.scrollTo(0,y),start);await page.waitForTimeout(400);
   await swipe(90,0);
   assert.ok(!before.equals(await shot()),'A one-finger sideways swipe still moves the chart');
   await latestButton.click();await page.waitForTimeout(500);
+  await page.evaluate(y=>window.scrollTo(0,y),start);await page.waitForTimeout(400);
   const priceSpan=async()=>Number(await canvas.getAttribute('data-price-span')||0);
   const timeSpan=async()=>Number(await canvas.getAttribute('data-time-span')||0);
   before=await shot();

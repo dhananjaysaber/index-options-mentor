@@ -279,6 +279,10 @@ class HostWiringTests(unittest.TestCase):
         self.assertEqual((practice.runtime.max_amount, practice.runtime.orders.max_quantity), (real.max_amount, real.orders.max_quantity))
         self.assertEqual((practice.runtime.execution.planner.max_amount, practice.runtime.execution.planner.fee_reserve),
                          (real.execution.planner.max_amount, real.execution.planner.fee_reserve))
+        # The server wires one Paper / Real switch into both, and it starts on Paper.
+        self.assertIsNotNone(real.money_gate); self.assertIsNotNone(practice.runtime.money_gate)
+        self.assertIs(real.money.practice, practice.runtime)
+        self.assertEqual(real.money.status(), {'mode': 'PAPER', 'realAvailable': False, 'realOpen': False, 'paperOpen': False})
         self.assertEqual(sent, [])
 
 

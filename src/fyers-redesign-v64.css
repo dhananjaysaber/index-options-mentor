@@ -169,3 +169,18 @@ html[data-theme] #root .premium-design-shell .max-lots-field .max-lots-current{f
 html[data-theme] #root .premium-design-shell .max-lots-field .max-lots-note{margin:0;font-size:11.5px;line-height:1.45}
 html[data-theme] #root .premium-design-shell .max-lots-field .max-lots-note.is-error{color:#ff8f8f}
 html[data-theme="light"] #root .premium-design-shell .max-lots-field .max-lots-note.is-error{color:#a61b1b}
+
+/* Paper / Real switch */
+html[data-theme] #root .premium-design-shell .money-switch{padding:10px 12px;display:grid;gap:7px;width:100%;box-sizing:border-box;}
+html[data-theme] #root .premium-design-shell .money-switch.is-real{border:2px solid #e25555!important;}
+html[data-theme] #root .premium-design-shell .money-switch p{margin:0;font-size:12px;line-height:1.35;}
+html[data-theme] #root .premium-design-shell .money-switch.is-real>p[role="status"]{font-weight:800;}
+html[data-theme] #root .premium-design-shell .money-switch-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+html[data-theme] #root .premium-design-shell .money-switch button{min-height:44px;border-radius:9px;border:1px solid var(--ui-line,#8886);background:transparent;color:inherit;font-size:14px;font-weight:800;}
+html[data-theme] #root .premium-design-shell .money-switch.is-paper .money-switch-buttons button[aria-pressed="true"]{background:#f0c25a!important;color:#231a05!important;border-color:#f0c25a!important;}
+html[data-theme] #root .premium-design-shell .money-switch.is-real .money-switch-buttons button[aria-pressed="true"]{background:#c2303f!important;color:#fff!important;border-color:#c2303f!important;opacity:1!important;filter:none!important;-webkit-text-fill-color:#fff;}
+html[data-theme] #root .premium-design-shell .money-switch-buttons button:disabled:not([aria-pressed="true"]){opacity:.45;}
+html[data-theme] #root .premium-design-shell .money-switch-ask{display:grid;gap:6px;padding:9px;border-radius:10px;border:1px solid #e25555;}
+html[data-theme] #root .premium-design-shell .money-switch .money-switch-yes{background:#c2303f;color:#fff;border-color:#c2303f;}
+html[data-theme] #root .premium-design-shell .money-switch .money-switch-warning{padding:8px 10px;border-radius:9px;border:1px solid #e25555;background:#3a1518;color:#ffe3e3;font-weight:800;}
+html[data-theme] #root .premium-design-shell .server-trade-card.is-real-money{border:2px solid #e25555!important;}

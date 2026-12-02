@@ -33,9 +33,29 @@ test('buy stays off when the server cannot be checked or the reading is old', ()
   assert.equal(check({ status: { ...base.status, attentionRequired: true } }).blocked, true);
 });
 
-test('the trade screens can send only practice requests and keep the 13-point hard safety check', () => {
+const onReal = (extra = {}) => ({ ...base.status, money: { mode: 'REAL', realAvailable: true }, ...extra });
+const realPrice = { ...base.preview, real: true };
+
+test('a price is used only with the money it was asked for', () => {
+  const paper = { ...base.status, money: { mode: 'PAPER', realAvailable: true } };
+  assert.equal(check({ status: paper }).real, false);
+  assert.equal(check({ status: onReal(), preview: realPrice }).real, true);
+  assert.equal(check({ status: onReal() }).label, 'Checking price', 'A practice price never buys with real money');
+  assert.equal(check({ status: paper, preview: realPrice }).label, 'Checking price', 'A real price never buys with paper money');
+  assert.equal(check({ preview: realPrice }).blocked, true, 'A server without the switch only practises');
+});
+
+test('an unread or locked switch buys nothing, and one open trade of either money blocks both', () => {
+  assert.equal(check({ status: { ...base.status, money: { mode: null } } }).label, 'Switch not read');
+  assert.equal(check({ status: onReal({ money: { mode: 'REAL', realAvailable: false } }), preview: realPrice }).label, 'Real is locked');
+  for (const real of [true, false]) {
+    const result = check({ status: onReal({ positions: [{ id: 'x', strategy: 'CORE', real }] }), preview: realPrice });
+    assert.equal(result.label, 'Trade already open');
+    assert.match(result.why, real ? /real-money trade is open/ : /practice trade is open/);
+  }
+});
+
+test('the 13-point screen keeps its must-pass safety check', () => {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-  const hook = read('src/hooks/useServerPractice.js');
-  assert.doesNotMatch(hook, /serverCall|\/api\/orders/);
   assert.match(read('src/components/CoreQuickActions.jsx'), /manual\?\.eligible && automatic\?\.hardSafetyPassed/);
 });

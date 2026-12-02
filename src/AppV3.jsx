@@ -645,7 +645,7 @@ function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, set
       <div className="sidebar-section-label">AUTOMATION</div>
       {[['13-point', 'mentorAutoOpen', 'CORE'], ['Scalp', 'scalpAutoOpen', 'SCALP']].map(([name, key, strategy]) => {
         const on = server.status?.settings?.[key];
-        return <div className={`sidebar-auto-card ${on ? 'active' : ''}`} key={key}><span>{name} server auto practice</span><strong>{on == null ? '—' : on ? 'ON' : 'OFF'}</strong><small>{server.trades.some(trade => trade.strategy === strategy) ? 'Trade open' : 'Change in Settings → Practice'}</small></div>;
+        return <div className={`sidebar-auto-card ${on ? 'active' : ''}`} key={key}><span>{name} server auto {server.real ? 'REAL' : 'practice'}</span><strong>{on == null ? '—' : on ? 'ON' : 'OFF'}</strong><small>{server.trades.some(trade => trade.strategy === strategy) ? 'Trade open' : server.real ? 'Change in Settings → Real money' : 'Change in Settings → Practice'}</small></div>;
       })}
       <div className="sidebar-mini-grid"><div><span>Capital</span><strong>₹{Number(settings.capital).toLocaleString('en-IN')}</strong></div><div><span>Per trade</span><strong>₹{Number(settings.tradeAmount).toLocaleString('en-IN')}</strong></div></div>
       <button className="sidebar-settings-link" onClick={() => navigate('settings')}>Adjust research settings</button>

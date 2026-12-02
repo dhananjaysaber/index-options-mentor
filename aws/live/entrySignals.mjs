@@ -16,6 +16,12 @@ export function scalpPremiumStop(ticket, option) {
   return Math.round((entry-loss)*100)/100;
 }
 
+// The Trade screen also needs the must-pass safety checks for a manual 13-point buy.
+// The server requires them too, so no other button can get round that screen.
+export function coreManualTicket(snapshot, settings, automatic=classifyResearchSetup(snapshot)) {
+  return automatic.hardSafetyPassed?buildManualResearchTicket(snapshot,settings):null;
+}
+
 export async function signals(input) {
   const nowMs=Number(input.nowMs);
   if (!Number.isFinite(nowMs)) throw Error('INVALID_SIGNAL_TIME');
@@ -26,7 +32,7 @@ export async function signals(input) {
   const auto=classifyResearchSetup(snapshot);
   const scalp=evaluateScalpSetup(snapshot,input.threeMinute||[],snapshot?.market?.spot,nowMs);
   const tickets={
-    CORE_MANUAL:buildManualResearchTicket(snapshot,settings),
+    CORE_MANUAL:coreManualTicket(snapshot,settings,auto),
     CORE_AUTO:tierEnabled(auto,settings)?buildSimulatedTicket(snapshot,settings,'MENTOR'):null,
     SCALP_MANUAL:buildScalpTicket(snapshot,scalp,settings,'USER'),
     SCALP_AUTO:buildScalpTicket(snapshot,scalp,settings,'MENTOR')

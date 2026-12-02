@@ -1,5 +1,6 @@
 import LiveOrderPanel from './LiveOrderPanel.jsx';
 import ServerPracticePanel from './ServerPracticePanel.jsx';
+import SettingsMoneySwitch from './SettingsMoneySwitch.jsx';
 import InfoTip from './InfoTip.jsx';
 import MaxLotsField from './MaxLotsField.jsx';
 import AppSignOutPanel from './AppSignOutPanel.jsx';
@@ -50,6 +51,7 @@ export default function SettingsPanel({ settings, onSave }) {
 
   return (
     <section className="settings-page panel">
+      <SettingsMoneySwitch />
       <Fold id="settings-amount" title="Trade amount" copy="How much to use for each trade, and Maximum lots">
         <div className="settings-grid">
         <SettingsCard title="Trade amount and account settings" copy="Enter your amount, then tap Save settings." info="Mentor uses the selected option price and its exchange lot size to buy whole lots within this amount. A trade is skipped when the amount cannot cover one lot.">

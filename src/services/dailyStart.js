@@ -35,14 +35,16 @@ export function dailySteps({ fyers, orders, ordersProblem = '', practice, now })
 
   const title = 'Check before starting';
   const auto = practice?.settings;
+  const realOff = orders?.realMoneyEnabled ? 'The switch is on Paper.' : 'Real buying is OFF.';
   let fourth;
   if (!orders || orders.waitingForTradingLogin || typeof orders.realMoneyEnabled !== 'boolean') fourth = step('check', title, 'waiting', blocked || 'Finish step 2 so the server can report these switches.');
-  else if (orders.realMoneyEnabled) fourth = step('check', title, 'todo', 'Real buying is ON. Real orders can be sent. Do not start a practice test until you have checked this.', 'real');
-  else if (!auto || typeof auto.mentorAutoOpen !== 'boolean' || typeof auto.scalpAutoOpen !== 'boolean') fourth = step('check', title, 'waiting', 'Real buying is OFF. Server practice auto-buy could not be checked.');
+  // With the Paper / Real switch on Paper, an unlocked server starts no new real buy.
+  else if (orders.realMoneyEnabled && orders.money?.mode !== 'PAPER') fourth = step('check', title, 'todo', 'Real buying is ON. Real orders can be sent. Do not start a practice test until you have checked this.', 'real');
+  else if (!auto || typeof auto.mentorAutoOpen !== 'boolean' || typeof auto.scalpAutoOpen !== 'boolean') fourth = step('check', title, 'waiting', `${realOff} Server practice auto-buy could not be checked.`);
   else {
     const on = [auto.mentorAutoOpen && '13-point', auto.scalpAutoOpen && 'Scalp'].filter(Boolean);
-    fourth = on.length ? step('check', title, 'todo', `Real buying is OFF. Server practice auto-buy is ON for ${on.join(' and ')}. For your first test, turn it off.`, 'practice-off')
-      : step('check', title, 'done', 'Real buying is OFF. Both server practice auto-buy switches are off.');
+    fourth = on.length ? step('check', title, 'todo', `${realOff} Server practice auto-buy is ON for ${on.join(' and ')}. For your first test, turn it off.`, 'practice-off')
+      : step('check', title, 'done', `${realOff} Both server practice auto-buy switches are off.`);
   }
   // A held real trade or a server warning must not hide behind a finished list.
   if (orders?.attentionRequired || orders?.mayHoldTrade || orders?.exitsAllowed && orders?.positions?.some(row => row.state !== 'PREPARED')) {

@@ -11,7 +11,10 @@ const current = await allCases();
 for (const section of Object.keys(baseline)) {
   test(`strategy behaviour is unchanged: ${section}`, () => {
     // Compare case by case so a failure names the case that moved.
-    const was = baseline[section], is = JSON.parse(JSON.stringify(current[section]));
+    const was = structuredClone(baseline[section]), is = JSON.parse(JSON.stringify(current[section]));
+    // Owner request 1 Dec 2026: the server offers no manual 13-point ticket unless the
+    // must-pass checks pass. That one field is the only allowed difference.
+    if (section === 'entries') for (const row of Object.values(was)) if (row.core?.hardSafetyPassed !== true && row.tickets) row.tickets.CORE_MANUAL = null;
     assert.deepEqual(Object.keys(is), Object.keys(was));
     for (const key of Object.keys(was)) assert.deepEqual(is[key], was[key], `${section} / ${key}`);
   });

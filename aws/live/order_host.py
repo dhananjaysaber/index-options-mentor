@@ -21,14 +21,14 @@ from account_connect import secure_json,verify_owner,NoRedirect
 from trading_login import TradingLogin,app_callback
 from bridge import signature
 from orders import Orders,encoded
-from planner import EntryPlanner,LotLimit
+from planner import EntryPlanner,LotLimit,MoneyMode
 from execution import Execution
 from manager import Manager
 from feed import Feed
 from practice import Practice,SharedFeed
 from price_login import PriceSignIn
 from market import Market
-from runtime import Runtime
+from runtime import Runtime,MoneySwitch
 from fyers_rest import FyersRest
 from fyers_broker import FyersBroker
 
@@ -99,9 +99,9 @@ class WaitingForLogin:
             'attentionRequired':'TRADING_LOGIN_NEEDED_WHILE_HOLDING' if held else None,'actualBrokerAcceptanceVerified':False}
 
 
-def server(runtime,secret,owner_proof,port=0,login=None,prices=None,practice=None):
+def server(runtime,secret,owner_proof,port=0,login=None,prices=None,practice=None,money=None):
     with runtime.orders.transaction() as db:db.execute('CREATE TABLE IF NOT EXISTS live_host_nonces(id TEXT PRIMARY KEY,expires REAL NOT NULL)')
-    actions={'status':set(),'settings':{'settings'},'preview':{'tradeAmount'},'buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'prepare':{'intentId','strategy'},'submit':{'intentId'},'exit':{'entryId'},'stop':set(),'login-start':set(),'login-finish':{'state','code'},'prices-login':set()}
+    actions={'status':set(),'settings':{'settings'},'preview':{'tradeAmount'},'buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'prepare':{'intentId','strategy'},'submit':{'intentId'},'exit':{'entryId'},'stop':set(),'login-start':set(),'login-finish':{'state','code'},'prices-login':set(),'money-mode':{'mode'}}
     # Practice has its own names and its own object. It never reaches the real runtime's order actions.
     practising={'practice-status':set(),'practice-settings':{'settings'},'practice-preview':{'tradeAmount'},'practice-buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'practice-exit':{'entryId'}}
     actions.update(practising)
@@ -132,9 +132,12 @@ def server(runtime,secret,owner_proof,port=0,login=None,prices=None,practice=Non
                     # Works while the trading sign-in is still needed: it concerns prices only.
                     if prices is None:raise ValueError('PRICE_SIGN_IN_NOT_AVAILABLE')
                     result=prices.start()
-                elif action=='status':result={**runtime.status(),**({'tradingLogin':login.summary()} if login else {}),**({'livePrices':prices.summary()} if prices else {}),'practiceAvailable':practice is not None}
+                elif action=='status':result={**runtime.status(),**({'tradingLogin':login.summary()} if login else {}),**({'livePrices':prices.summary()} if prices else {}),'practiceAvailable':practice is not None,**({'money':money.status()} if money and not waiting else {})}
                 elif waiting:raise ValueError('TRADING_LOGIN_NEEDED')
-                elif action in practising:result=practice_reply(practice,action,payload)
+                elif action=='money-mode':
+                    if money is None:raise ValueError('MONEY_MODE_UNAVAILABLE')
+                    result={'money':money.choose(payload['mode'])}
+                elif action in practising:result=practice_reply(practice,action,payload,money)
                 elif action=='settings':result={'settings':runtime.set_settings(payload['settings'])}
                 elif action=='preview':result={'preview':runtime.preview(payload['tradeAmount'])}
                 elif action=='buy':result={'order':runtime.buy(payload['intentId'],payload['strategy'],payload['symbol'],payload['quantity'],payload['maxPrice'],payload['tradeAmount'])}
@@ -152,9 +155,9 @@ def server(runtime,secret,owner_proof,port=0,login=None,prices=None,practice=Non
     value=ThreadingHTTPServer(('127.0.0.1',port),Handler);value.daemon_threads=True;return value
 
 
-def practice_reply(practice,action,payload):
+def practice_reply(practice,action,payload,money=None):
     if practice is None:raise ValueError('PRACTICE_NOT_AVAILABLE')
-    if action=='practice-status':value={'practiceStatus':practice.status()}
+    if action=='practice-status':value={'practiceStatus':{**practice.status(),**({'money':money.status()} if money else {})}}
     elif action=='practice-settings':value={'settings':practice.set_settings(payload['settings'])}
     elif action=='practice-preview':value={'preview':practice.preview(payload['tradeAmount'])}
     elif action=='practice-buy':value={'order':practice.buy(payload['intentId'],payload['strategy'],payload['symbol'],payload['quantity'],payload['maxPrice'],payload['tradeAmount'])}
@@ -190,6 +193,8 @@ def build(config,account,secret):
     execution=Execution(orders,planner);journal=JournalBridge(secret)
     lot_limit=LotLimit(DATA/'lot-limit.sqlite3') # One Maximum lots for practice and real.
     runtime=Runtime(execution,Manager(execution,journal),feed,market,max_amount=config['maxTradeAmount'],lot_limit=lot_limit)
+    # New buys follow the Paper / Real switch. It starts on Paper.
+    runtime.money=MoneySwitch(MoneyMode(DATA/'money-mode.sqlite3'),runtime)
     startup('JOURNAL_CONNECTION',journal.health) # No fake event is written.
     # Used to build practice. It is given prices, contracts and the journal only: never the FYERS broker.
     runtime.practice_parts={'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum,'lot_limit':lot_limit}
@@ -198,7 +203,10 @@ def build(config,account,secret):
 
 def build_practice(runtime):
     """If practice cannot start, real trade watching still starts."""
-    try:return Practice(DATA/'practice.sqlite3',market=runtime.market,**runtime.practice_parts)
+    try:
+        practice=Practice(DATA/'practice.sqlite3',market=runtime.market,**runtime.practice_parts)
+        runtime.money.attach(practice.runtime)
+        return practice
     except Exception:
         import sys
         print(encoded({'ok':False,'stage':'SERVER_PRACTICE','reason':'PRACTICE_NOT_AVAILABLE'}),file=sys.stderr,flush=True)
@@ -268,7 +276,7 @@ def main():
     if preflight:
         print(encoded({'ok':True,'stage':'DISABLED_HOST_PREFLIGHT','niftyContracts':len(runtime.market.master),'readOnlyAccountPassed':True,'journalReadPassed':True,'ordersSent':0,'realMoneyEnabled':False}));return
     practice=build_practice(runtime)
-    http=startup('LOCAL_HTTP_LISTENER',lambda:server(runtime,secret,account['ownerProof'],9078,login=login,prices=PriceSignIn(Feed(FEED_ROOT)),practice=practice))
+    http=startup('LOCAL_HTTP_LISTENER',lambda:server(runtime,secret,account['ownerProof'],9078,login=login,prices=PriceSignIn(Feed(FEED_ROOT)),practice=practice,money=runtime.money))
     stopped=threading.Event();initial=hashlib.sha256(ACCOUNT.read_bytes()).digest();token=login.account()['accessToken']
     changed_at=[None]
     def market_worker():

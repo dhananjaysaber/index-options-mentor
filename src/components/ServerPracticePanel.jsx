@@ -155,7 +155,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
 
       {status.needsChecking?.length > 0 && <div className="live-setup-step"><h3>Practice trades needing a check</h3>{status.needsChecking.map(trade => <p key={trade.id}>{trade.symbol} · quantity {trade.quantity}: not closed on the day it was opened. No profit or loss was recorded.</p>)}</div>}
 
-      <details className="live-setup-details"><summary>Automatic practice buying</summary><p>Works with the app closed. One practice trade at a time, manual or automatic.</p>
+      <details className="live-setup-details"><summary>Automatic practice buying</summary><p>Works with the app closed, while the Paper / Real switch is on Paper. One trade at a time, manual or automatic.</p>
         <Auto title="13-point automatic practice buying" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('mentorAutoOpen', checked) }, 'The setting change was not confirmed.')} />
         <Auto title="Scalp automatic practice buying" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('scalpAutoOpen', checked) }, 'The setting change was not confirmed.')} />
       </details>

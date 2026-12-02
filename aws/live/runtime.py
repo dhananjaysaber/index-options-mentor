@@ -24,6 +24,12 @@ STALE_READING_ALERT_SECONDS=15
 DOUBLE_TAP_SECONDS=3
 REASON=re.compile(r'[A-Z_]{3,60}')
 # Sales for these reasons say nothing about whether a strategy exit works.
+# What the app is shown about an open trade: chart levels and profit protection.
+DETAILS=('side','openedAt','underlyingEntry','underlyingStop','underlyingTarget','scalpMaxHoldMinutes',
+         'scalpTrailingActive','scalpTrailingFloorR','optionTrailingActive','optionTrailingFloorPnl',
+         'coreOptionTrailingActive','coreOptionTrailingFloorPnl','coreTargetIndexTrailActive',
+         'coreTargetIndexTrailStop')
+CLOSED_SHOWN=6
 NOT_STRATEGY_EXITS={'USER_EXIT','END_OF_DAY','PROTECTION_FAILED','PROTECTION_LOST','STOP_NOT_FILLED','STOP_PART_FILLED','CLOSED_OUTSIDE_APP'}
 
 # Owner request 1 Dec 2026: manual buys were refused by tiny price rises between the
@@ -34,6 +40,8 @@ PRICE_ALLOWANCE=decimal('0.01')
 
 class Runtime:
     def __init__(self,execution,manager,feed,market,*,max_amount=30000,clock=time.time,day_clock=None,lot_limit=None):
+        # Set by the host's Paper / Real switch. It raises when new buys belong to the other money.
+        self.money_gate=None
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
         self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None
@@ -62,6 +70,8 @@ class Runtime:
         # A lot is at least one unit, so the exchange's largest order quantity bounds it.
         if LotLimit.check(max_lots) is not None and max_lots>self.orders.max_quantity:raise ValueError('INVALID_MAX_LOTS')
         with self.lock:
+            # Real automatic buying can be switched on only while the switch is on Real.
+            if any(payload.get(key) is True for key in ('mentorAutoOpen','scalpAutoOpen')):self._check_money(automatic_switch=True)
             prior=self.settings();value={**prior,**payload};amount=decimal(value['tradeAmount'])
             if not 0<amount<=self.max_amount:raise ValueError('AMOUNT_LIMIT_EXCEEDED')
             if any(type(value[k]) is not bool for k in value if k!='tradeAmount'):raise ValueError('INVALID_SETTINGS')
@@ -74,6 +84,9 @@ class Runtime:
             return [dict(r) for r in db.execute("SELECT * FROM live_requests WHERE state NOT IN ('CLOSED','NO_FILL','EXPIRED')")]
     def _enabled(self):
         return self.orders.enabled is True and getattr(self.orders.broker,'send_enabled',False) is True
+    def _check_money(self,automatic_switch=False):
+        """Stops a new buy that belongs to the other money. Sales and stops never ask."""
+        if self.money_gate:self.money_gate(automatic_switch)
     def _exits_allowed(self):
         return ((self.orders.enabled is True or self.orders.exits_enabled is True)
                 and getattr(self.orders.broker,'send_enabled',False) is True)
@@ -96,10 +109,45 @@ class Runtime:
         with self.lock:
             rows=self._active()
             return {'ok':True,'mode':'OWNED_EXECUTION_HOST','actualLiveExecutionHostReleased':True,
-                'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[
-                    {'id':r['id'],'strategy':r['strategy'],'state':r['state'],'symbol':json.loads(r['ticket'])['symbol']} for r in rows],
+                'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[self._position(r) for r in rows],
+                'closedToday':self.closed_today(),
                 'attentionRequired':self.last_error,'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
+    def _position(self,row):
+        item={'id':row['id'],'strategy':row['strategy'],'state':row['state'],'symbol':json.loads(row['ticket'])['symbol']}
+        managed=self.manager.get(row['id'])
+        if managed:
+            held=json.loads(managed['payload'])
+            stop=self.orders.get(managed['stop_intent'])
+            item.update({'protected':managed['state']=='MANAGING','quantity':held.get('quantity'),'entry':held.get('entry'),'lastPrice':held.get('currentPrice'),
+                         'stop':json.loads(stop['payload']).get('stopPrice') if stop else None,
+                         'selling':bool(managed['exit_intent']),
+                         'details':{k:held[k] for k in DETAILS if held.get(k) is not None}})
+        return item
+    def closed_today(self):
+        """Today's latest finished trades, so the app can announce how each ended.
+
+        Only a trade with a recorded sale of every unit gets a result."""
+        orders=self.orders
+        today=self._day(self.day_clock())
+        with orders.transaction() as db:
+            rows=[dict(r) for r in db.execute("SELECT id,strategy,created FROM live_requests WHERE state='CLOSED' ORDER BY created DESC LIMIT ?",(CLOSED_SHOWN,))]
+        result=[]
+        for row in rows:
+            entry,managed=orders.get(row['id']),self.manager.get(row['id'])
+            if self._day(row['created'])!=today or not entry or not managed:continue
+            with orders.transaction() as db:
+                sales=[dict(r) for r in db.execute('SELECT filled_qty,average_price FROM live_intents WHERE parent_id=? AND filled_qty>0',(row['id'],))]
+            sold=sum(s['filled_qty'] for s in sales)
+            if not sold or sold!=entry['filled_qty']:continue
+            value=sum(s['filled_qty']*s['average_price'] for s in sales)
+            result.append({'id':row['id'],'strategy':row['strategy'],'symbol':json.loads(entry['payload'])['symbol'],'quantity':sold,
+                           'entry':entry['average_price'],'exit':round(value/sold,2),'pnl':round(value-entry['average_price']*sold,2),
+                           'reason':managed['exit_reason'] or 'PRACTICE_STOP' if getattr(self.orders.broker,'is_pretend',False) else managed['exit_reason'] or 'BROKER_PROTECTIVE_STOP'})
+        return result
+    @staticmethod
+    def _day(at):
+        return datetime.fromtimestamp(at,TZ).strftime('%Y-%m-%d')
     def prepare(self,intent_id,strategy,automatic=False,quantity_cap=None):
         with self.lock:
             if strategy not in ('CORE','SCALP') or type(automatic) is not bool:raise ValueError('INVALID_STRATEGY')
@@ -108,6 +156,7 @@ class Runtime:
             if prior:
                 if prior['strategy']!=strategy or bool(prior['automatic'])!=automatic:raise ValueError('INTENT_REUSED')
                 return self.execution.prepare(intent_id,json.loads(prior['ticket'])['symbol'],self.settings()['tradeAmount'],strategy)
+            self._check_money()
             if any(r['strategy']==strategy  for r in self._active()):raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
             if self.orders.buy_in_use():raise ValueError('LOT_LIMIT_IN_USE')
             if self.last_error:raise ValueError('RECONCILIATION_ATTENTION_REQUIRED')
@@ -140,6 +189,7 @@ class Runtime:
             trades={}
             for strategy in ('CORE','SCALP'):
                 try:
+                    self._check_money()
                     if any(r['strategy']==strategy for r in self._active() if r['state']!='PREPARED'):raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
                     if self.orders.buy_in_use():raise ValueError('LOT_LIMIT_IN_USE')
                     if self.last_error:raise ValueError('RECONCILIATION_ATTENTION_REQUIRED')
@@ -170,6 +220,8 @@ class Runtime:
                 if prior['strategy']!=strategy or prior['automatic']:raise ValueError('INTENT_REUSED')
                 return {**self._outcome(intent_id,prior['state']),'duplicate':True}
             if not self._enabled():raise ValueError('REAL_MONEY_DISABLED')
+            # Checked before anything is saved: a tap for the other money changes nothing.
+            self._check_money()
             with self.orders.transaction() as db:
                 if db.execute("SELECT 1 FROM live_requests WHERE strategy=? AND automatic=0 AND state!='EXPIRED' AND created>?",
                               (strategy,self.clock()-DOUBLE_TAP_SECONDS)).fetchone():raise ValueError('DUPLICATE_TAP')
@@ -218,6 +270,7 @@ class Runtime:
             if row['state']=='EXPIRED':raise ValueError('PLAN_EXPIRED')
             existing=self.orders.get(intent_id)
             if existing:return self._entry_progress(intent_id)
+            self._check_money()
             # Expired or changed strategy is not silently approved at submit time.
             data=self.market.current();ticket=json.loads(row['ticket'])
             current=data['tickets'].get(row['strategy']+('_AUTO' if row['automatic'] else '_MANUAL'))
@@ -347,3 +400,49 @@ class Runtime:
                         self.prepare(id,strategy,True);self.submit(id)
                     except ValueError:pass
             return self.status()
+
+
+class MoneySwitch:
+    """The one Paper / Real switch. The server decides; the app only asks.
+
+    Paper: only practice may start a new buy. Real: only real may, and only while the
+    server's own real-money lock is open. Open trades are always watched and sold.
+    """
+    def __init__(self,mode,real):
+        self.mode,self.real,self.practice=mode,real,None
+        real.money_gate=self._gate('REAL')
+    def attach(self,practice_runtime):
+        self.practice=practice_runtime
+        practice_runtime.money_gate=self._gate('PAPER')
+    def _gate(self,money):
+        def check(automatic_switch=False):
+            try:current=self.mode.get()
+            except (ValueError,sqlite3.Error):raise ValueError('MONEY_MODE_UNAVAILABLE') from None
+            if money=='REAL' and current!='REAL':raise ValueError('MONEY_MODE_IS_PAPER')
+            # Practice automatic switches may be changed at any time; they buy only on Paper.
+            if money=='PAPER' and automatic_switch:return
+            if money=='PAPER' and current!='PAPER':raise ValueError('MONEY_MODE_IS_REAL')
+            # One trade at a time, counting both kinds of money.
+            other=self.practice if money=='REAL' else self.real
+            if not automatic_switch and other and other.orders.buy_in_use():raise ValueError('OTHER_MONEY_TRADE_OPEN')
+        return check
+    def status(self):
+        try:current=self.mode.get()
+        except (ValueError,sqlite3.Error):current=None
+        return {'mode':current,'realAvailable':self.real._enabled(),'realOpen':self.real.orders.buy_in_use(),
+                'paperOpen':bool(self.practice and self.practice.orders.buy_in_use())}
+    def choose(self,value):
+        if value not in ('PAPER','REAL'):raise ValueError('INVALID_MONEY_MODE')
+        off={'mentorAutoOpen':False,'scalpAutoOpen':False}
+        # Both locks: when this returns, no buy of the other money is still starting.
+        with self.real.lock,(self.practice.lock if self.practice else threading.RLock()):
+            if value=='REAL':
+                if not self.real._enabled():raise ValueError('REAL_MONEY_LOCKED')
+                if self.practice and self.practice.orders.buy_in_use():raise ValueError('OTHER_MONEY_TRADE_OPEN')
+                if self.mode.get()!='REAL':
+                    # Nothing real buys by itself just because the switch moved.
+                    self.real.set_settings(off);self.mode.set('REAL')
+            else:
+                # Paper is saved first, so it holds even if the next step fails.
+                self.mode.set('PAPER');self.real.set_settings(off)
+        return self.status()
