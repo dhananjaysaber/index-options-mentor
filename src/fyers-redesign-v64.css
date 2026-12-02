@@ -184,3 +184,6 @@ html[data-theme] #root .premium-design-shell .money-switch-ask{display:grid;gap:
 html[data-theme] #root .premium-design-shell .money-switch .money-switch-yes{background:#c2303f;color:#fff;border-color:#c2303f;}
 html[data-theme] #root .premium-design-shell .money-switch .money-switch-warning{padding:8px 10px;border-radius:9px;border:1px solid #e25555;background:#3a1518;color:#ffe3e3;font-weight:800;}
 html[data-theme] #root .premium-design-shell .server-trade-card.is-real-money{border:2px solid #e25555!important;}
+/* Allow real money (Settings) */
+html[data-theme] #root .premium-design-shell .money-switch-lock{display:grid;gap:6px;padding:9px;border-radius:10px;border:1px solid var(--ui-line,#8886);}
+html[data-theme] #root .premium-design-shell .money-switch-lock.is-open{border-color:#e25555;}

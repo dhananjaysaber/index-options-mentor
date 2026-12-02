@@ -288,7 +288,7 @@ class OffSwitchTests(Case):
     def test_host_allows_exits_when_off_only_for_a_previously_approved_account(self):
         import order_host
         from unittest import mock
-        def build(config):
+        def build(config,pressed=False):
             made={}
             def keep(name):
                 def make(*a,**k):made[name]=(a,k);return mock.MagicMock(**({'exits_enabled':None} if name=='orders' else {}))
@@ -298,7 +298,7 @@ class OffSwitchTests(Case):
             def orders(*a,**k):holder['orders']=mock.MagicMock();holder['enabled']=k['enabled'];return holder['orders']
             with mock.patch.multiple(order_host,FyersRest=keep('client'),FyersBroker=keep('broker'),Orders=orders,verify_owner=lambda *a:'OWNER',
                     Market=lambda *a,**k:market,Feed=mock.MagicMock(),Execution=mock.MagicMock(),Manager=mock.MagicMock(),Runtime=mock.MagicMock(),
-                    JournalBridge=mock.MagicMock(),LotLimit=mock.MagicMock(),MoneyMode=mock.MagicMock(),startup=lambda stage,call:call()):
+                    JournalBridge=mock.MagicMock(),LotLimit=mock.MagicMock(),MoneyMode=mock.MagicMock(),RealArm=mock.MagicMock(return_value=mock.MagicMock(get=lambda:pressed)),startup=lambda stage,call:call()):
                 order_host.build({'version':1,'maxTradeAmount':30000,'feeReserve':100,**config},{'appId':'APP','accessToken':'t','ownerProof':'p'},'s')
             return (made['client'][1]['send_enabled'],made['broker'][1]['send_enabled'],made['broker'][1]['entries_enabled'],holder['enabled'],holder['orders'].exits_enabled)
         self.assertEqual(build({'realMoneyEnabled':False}),(False,False,False,False,False))
@@ -306,6 +306,8 @@ class OffSwitchTests(Case):
         self.assertEqual(build({'realMoneyEnabled':False,'operatorApprovedAppId':'APP'}),(True,True,False,False,True))
         self.assertEqual(build({'realMoneyEnabled':True,'operatorApprovedAppId':'APP'}),(True,True,True,True,True))
         with self.assertRaisesRegex(ValueError,'SEPARATE_OPERATOR_APPROVAL'):build({'realMoneyEnabled':True})
+        # The owner's Allow real money button, pressed earlier today: a restart keeps real buying open, with exits.
+        self.assertEqual(build({'realMoneyEnabled':False},pressed=True),(True,True,True,True,True))
 
 class UnconfirmedStopTests(Case):
     def lost_stop(self):

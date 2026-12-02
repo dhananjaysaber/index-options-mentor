@@ -16,7 +16,7 @@ import live_lot_limit_test as lots_test
 import live_practice_test as practice_test
 from bridge import signature
 from order_host import server
-from planner import MoneyMode
+from planner import MoneyMode,RealArm
 from runtime import MoneySwitch
 
 
@@ -149,10 +149,67 @@ class Both(lots_test.LotLimitCase):
         self.assertIsNone(self.switch.status()['mode']);self.assertEqual(self.broker.calls(),0)
         self.assertEqual(self.switch.choose('PAPER')['mode'],'PAPER')
 
+    def with_button(self,already=False):
+        """The same real rules, with the owner's "Allow real money" button and the lock closed."""
+        self.runtime.orders.enabled=False
+        folder=tempfile.TemporaryDirectory();self.addCleanup(folder.cleanup)
+        self.arm=RealArm(Path(folder.name)/'arm.sqlite3',lambda:self.today)
+        self.switch=MoneySwitch(self.mode,self.runtime,self.arm);self.switch.attach(self.practice.runtime)
+        return self.switch
+    def test_the_button_is_closed_until_pressed_and_closed_again_the_next_day(self):
+        switch=self.with_button()
+        self.assertEqual(switch.status(),{'mode':'PAPER','realAvailable':False,'realOpen':False,'paperOpen':False,'allowedToday':False,'canAllow':True})
+        with self.assertRaisesRegex(ValueError,'REAL_MONEY_LOCKED'):switch.choose('REAL')
+        self.assertEqual(self.broker.calls(),0)
+        self.assertTrue(switch.allow(True)['realAvailable']);switch.choose('REAL');self.real_tap()
+        self.assertEqual((len(self.buys()),self.held()),(1,130))
+        self.today+=86400
+        self.assertFalse(switch.status()['realAvailable']);self.assertFalse(self.runtime.orders.enabled)
+        # Stops and sales stay possible after the lock closes.
+        self.assertTrue(self.runtime._exits_allowed())
+        with self.assertRaisesRegex(ValueError,'REAL_MONEY_DISABLED|MONEY_MODE_IS_PAPER'):self.real_tap()
+        self.assertEqual(len(self.buys()),1)
+    def test_pressing_the_button_off_closes_the_lock_puts_the_switch_on_paper_and_keeps_selling(self):
+        switch=self.with_button();switch.allow(True);switch.choose('REAL')
+        self.runtime.set_settings({'scalpAutoOpen':True});self.real_tap()
+        state=switch.allow(False)
+        self.assertEqual((state['mode'],state['realAvailable'],state['allowedToday'],state['realOpen']),('PAPER',False,False,True))
+        self.assertFalse(self.runtime.settings()['scalpAutoOpen'])
+        for _ in range(3):self.cycle(230,1)
+        self.assertEqual((len(self.buys()),self.held(),[r['qty'] for r in self.stops()]),(1,130,[130]))
+        trade=self.runtime.status()['positions'][0];self.tick(231,6);self.runtime.request_exit(trade['id'])
+        for _ in range(4):self.cycle(231)
+        self.assertEqual(self.held(),0)
+    def test_the_button_alone_never_buys_and_only_a_true_or_false_is_accepted(self):
+        switch=self.with_button()
+        for bad in ('true',1,None,'yes'):
+            with self.assertRaisesRegex(ValueError,'INVALID_ALLOW'):switch.allow(bad)
+        switch.allow(True)
+        # Allowed but still on Paper: no real buy of any kind.
+        with self.assertRaisesRegex(ValueError,'MONEY_MODE_IS_PAPER'):self.real_tap()
+        self.assertEqual(self.broker.calls(),0)
+    def test_the_amount_and_the_maximum_lots_still_decide_the_size_when_the_button_is_on(self):
+        from decimal import Decimal
+        switch=self.with_button();switch.allow(True);switch.choose('REAL')
+        self.execution.planner.max_amount=self.runtime.max_amount=Decimal(100000)
+        shown=lambda:self.runtime.preview(100000)['trades']['SCALP']['lots']
+        self.assertEqual(shown(),6)
+        self.runtime.set_settings({'maxLots':3});self.assertEqual(shown(),3)
+        self.runtime.set_settings({'maxLots':9});self.assertEqual(shown(),6)
+        self.runtime.set_settings({'maxLots':2})
+        self.runtime.buy(str(uuid.uuid4()),'SCALP',self.symbol,130,230,100000)
+        self.assertEqual(([r['qty'] for r in self.buys()],self.held()),([130],130))
+    def test_a_restart_on_the_same_day_keeps_the_button_open(self):
+        switch=self.with_button();switch.allow(True)
+        self.assertTrue(RealArm(self.arm.store,lambda:self.today).get())
+        self.today+=86400
+        self.assertFalse(RealArm(self.arm.store,lambda:self.today).get())
+
 
 class RequestTests(Both):
-    def serve(self):
-        http=server(self.runtime,'x'*40,'o'*64,0,practice=self.practice,money=self.switch)
+    def serve(self):return self.serve_with(self.switch)
+    def serve_with(self,money):
+        http=server(self.runtime,'x'*40,'o'*64,0,practice=self.practice,money=money)
         threading.Thread(target=http.serve_forever,daemon=True).start()
         self.addCleanup(lambda:(http.shutdown(),http.server_close()))
         def call(action,payload):
@@ -172,10 +229,20 @@ class RequestTests(Both):
         self.assertEqual(call('money-mode',{'mode':'BOTH'})[1]['reason'],'INVALID_MONEY_MODE')
         for extra in ({},{'mode':'REAL','unlock':True},{'realMoneyEnabled':True}):
             self.assertEqual(call('money-mode',extra)[0],409)
-    def test_no_request_can_open_the_server_lock(self):
+    def test_the_choice_of_money_cannot_open_the_server_lock(self):
         self.runtime.orders.enabled=False;call=self.serve()
         code,value=call('money-mode',{'mode':'REAL'})
         self.assertEqual((code,value['reason'],value['realMoneyEnabled'],self.runtime.orders.enabled),(409,'REAL_MONEY_LOCKED',False,False))
+    def test_only_the_allow_button_request_opens_it_and_it_is_signed_and_exact(self):
+        self.with_button();call=self.serve_with(self.switch)
+        for wrong in ({},{'allow':'true'},{'allow':True,'extra':1},{'realMoneyEnabled':True}):
+            self.assertEqual(call('real-money-allow',wrong)[0],409)
+        self.assertFalse(self.runtime.orders.enabled)
+        code,value=call('real-money-allow',{'allow':True})
+        self.assertEqual((code,value['money']['realAvailable'],value['money']['allowedToday'],value['realMoneyEnabled']),(200,True,True,True))
+        self.assertEqual(call('money-mode',{'mode':'REAL'})[1]['money']['mode'],'REAL')
+        code,value=call('real-money-allow',{'allow':False})
+        self.assertEqual((value['money']['mode'],value['money']['realAvailable'],value['realMoneyEnabled']),('PAPER',False,False))
 
 
 # The base classes' own tests run in their own files.

@@ -60,7 +60,7 @@ try {
    window.__indexOptionsLiveQuote={nifty:25845,optionPrice:140,optionSymbol:'NSE:NIFTY26D0125800CE',at:new Date().toISOString()};
    window.setInterval(()=>{window.__indexOptionsLiveQuote={...window.__indexOptionsLiveQuote,at:new Date().toISOString()};window.dispatchEvent(new CustomEvent('mentor:live-quote',{detail:window.__indexOptionsLiveQuote}));},1000);
  });
- const money=()=>({mode,realAvailable:unlocked,realOpen:real.length>0,paperOpen:paper.length>0});
+ const money=()=>({mode,realAvailable:unlocked,realOpen:real.length>0,paperOpen:paper.length>0,canAllow:true,allowedToday:unlocked});
  const settings={tradeAmount:35000,maxLots:2,mentorAutoOpen:false,scalpAutoOpen:false};
  const plan={available:true,symbol:mockSymbol,quantity:130,lots:2,buyPrice:140,premiumCost:18200,feeReserve:100,initialStop:131};
  const trades={CORE:{available:false,reason:'MENTOR_ENTRY_NOT_READY'},SCALP:plan};
@@ -74,6 +74,7 @@ try {
      if(action==='practice-status')return send({ok:true,practice:true,practiceStatus:{practice:true,settings,positions:paper,closedToday:[],attentionRequired:false,needsChecking:[],...(oldServer?{}:{money:money()})}});
      if(action==='practice-preview')return send({ok:true,practice:true,preview:{trades}});
      if(action==='preview')return send({ok:true,preview:{trades}});
+     if(action==='real-money-allow'){unlocked=asked.allow;if(!unlocked)mode='PAPER';return send({ok:true,money:money()});}
      if(action==='money-mode'){mode=asked.mode;return send({ok:true,money:money()});}
      if(action==='buy'){real=[trade('real-1')];return send({ok:true,order:{state:'MANAGING'}});}
      if(action==='practice-buy'){paper=[trade('paper-1')];return send({ok:true,practice:true,order:{state:'MANAGING'}});}
@@ -101,7 +102,7 @@ try {
  const ready=()=>page.waitForFunction(()=>{const b=document.querySelector('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy');return b&&!b.disabled&&/lots/.test(b.innerText);},null,{timeout:30000});
 
  // Locked server: Paper, and Real cannot be tapped.
- await wait(box,/Paper money.*Real is locked on your server/);
+ await wait(box,/Paper money.*Real is locked\. Tap Allow real money in Settings/);
  assert.equal(await realTab.isDisabled(),true);
  await ready();assert.match(await buy.innerText(),/PRACTICE BUY CE/);
  await box.scrollIntoViewIfNeeded();await shot('1-locked');
@@ -156,12 +157,24 @@ try {
  await wait(setting,/Paper money/);
  assert.deepEqual(orders,[['money-mode',{mode:'REAL'}],['money-mode',{mode:'PAPER'}]]);
 
+ // The owner's Allow real money button, in Settings only.
+ orders.length=0;unlocked=false;
+ await wait(setting,/Real money is locked\./);
+ assert.equal(await setting.getByRole('button',{name:'Real',exact:true}).isDisabled(),true);
+ await setting.getByRole('button',{name:'Allow real money'}).click();
+ await wait(setting,/Real money is allowed for today/);await shot('8-settings-allowed');
+ assert.deepEqual(orders,[['real-money-allow',{allow:true}]]);
+ assert.equal(await page.locator('.settings-page .money-switch-lock').count(),1);
+ await setting.getByRole('button',{name:'Lock real money'}).click();
+ await wait(setting,/Real money is locked\./);
+ assert.deepEqual(orders,[['real-money-allow',{allow:true}],['real-money-allow',{allow:false}]]);
+
  // A server without the update: Paper only.
  oldServer=true;unlocked=false;
  await wait(setting,/Paper only\. The Paper \/ Real switch needs the server update/);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'No sideways scrolling on a phone');
  assert.deepEqual(pageErrors,[],'No UI runtime errors');
- console.log('PASS Paper / Real switch: locked, asks first, Real sends real requests only, Paper sends practice only, real trade stays real after switching, Settings switch, old server (fake data only)');
+ console.log('PASS Paper / Real switch: locked, Allow real money button in Settings, asks first, Real sends real requests only, Paper sends practice only, real trade stays real after switching, Settings switch, old server (fake data only)');
 } finally {
  if(browser)await browser.close();
  server.kill('SIGTERM');

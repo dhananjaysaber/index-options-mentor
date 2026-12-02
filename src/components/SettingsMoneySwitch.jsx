@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import MoneySwitch from './MoneySwitch.jsx';
-import { chooseMoney, MONEY_CHANGED, readTrading } from '../services/moneyMode.js';
+import { allowReal, chooseMoney, MONEY_CHANGED, readTrading } from '../services/moneyMode.js';
 
 const fetcher = (url, init) => fetch(url, init);
 
@@ -30,5 +30,13 @@ export default function SettingsMoneySwitch() {
     setRound(value => value + 1);
     return problem;
   }
-  return <MoneySwitch server={{ ...read, choose }} />;
+  async function allow(value) {
+    let problem = '';
+    try { await allowReal(fetcher, value); }
+    catch (failure) { problem = failure.message; }
+    window.dispatchEvent(new Event(MONEY_CHANGED));
+    setRound(value => value + 1);
+    return problem;
+  }
+  return <MoneySwitch server={{ ...read, choose, allow }} showLock />;
 }

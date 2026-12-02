@@ -21,7 +21,7 @@ from account_connect import secure_json,verify_owner,NoRedirect
 from trading_login import TradingLogin,app_callback
 from bridge import signature
 from orders import Orders,encoded
-from planner import EntryPlanner,LotLimit,MoneyMode
+from planner import EntryPlanner,LotLimit,MoneyMode,RealArm
 from execution import Execution
 from manager import Manager
 from feed import Feed
@@ -101,7 +101,7 @@ class WaitingForLogin:
 
 def server(runtime,secret,owner_proof,port=0,login=None,prices=None,practice=None,money=None):
     with runtime.orders.transaction() as db:db.execute('CREATE TABLE IF NOT EXISTS live_host_nonces(id TEXT PRIMARY KEY,expires REAL NOT NULL)')
-    actions={'status':set(),'settings':{'settings'},'preview':{'tradeAmount'},'buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'prepare':{'intentId','strategy'},'submit':{'intentId'},'exit':{'entryId'},'stop':set(),'login-start':set(),'login-finish':{'state','code'},'prices-login':set(),'money-mode':{'mode'}}
+    actions={'status':set(),'settings':{'settings'},'preview':{'tradeAmount'},'buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'prepare':{'intentId','strategy'},'submit':{'intentId'},'exit':{'entryId'},'stop':set(),'login-start':set(),'login-finish':{'state','code'},'prices-login':set(),'money-mode':{'mode'},'real-money-allow':{'allow'}}
     # Practice has its own names and its own object. It never reaches the real runtime's order actions.
     practising={'practice-status':set(),'practice-settings':{'settings'},'practice-preview':{'tradeAmount'},'practice-buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'practice-exit':{'entryId'}}
     actions.update(practising)
@@ -137,6 +137,9 @@ def server(runtime,secret,owner_proof,port=0,login=None,prices=None,practice=Non
                 elif action=='money-mode':
                     if money is None:raise ValueError('MONEY_MODE_UNAVAILABLE')
                     result={'money':money.choose(payload['mode'])}
+                elif action=='real-money-allow':
+                    if money is None:raise ValueError('MONEY_MODE_UNAVAILABLE')
+                    result={'money':money.allow(payload['allow'])}
                 elif action in practising:result=practice_reply(practice,action,payload,money)
                 elif action=='settings':result={'settings':runtime.set_settings(payload['settings'])}
                 elif action=='preview':result={'preview':runtime.preview(payload['tradeAmount'])}
@@ -173,8 +176,12 @@ def refresh_pause(took):
 def build(config,account,secret):
     if config.get('version')!=1 or type(config.get('realMoneyEnabled')) is not bool:raise ValueError('INVALID_HOST_CONFIG')
     enabled=config['realMoneyEnabled']
+    # The owner's daily "Allow real money" button. If it was pressed earlier today and the host restarted, it still counts.
+    arm=RealArm(DATA/'real-arm.sqlite3');pressed_today=arm.get() is True
     # Activation is a separate operator action, never an installer/env/browser toggle.
     approved=config.get('operatorApprovedAppId')==account['appId']
+    config_enabled=enabled
+    if pressed_today and not enabled:enabled=approved=True
     if enabled and not approved:raise ValueError('SEPARATE_OPERATOR_APPROVAL_REQUIRED')
     # Owner decision 27 Nov 2026: realMoneyEnabled false blocks new buys but keeps
     # stops and sales working for held trades. That needs the operator approval to
@@ -194,7 +201,7 @@ def build(config,account,secret):
     lot_limit=LotLimit(DATA/'lot-limit.sqlite3') # One Maximum lots for practice and real.
     runtime=Runtime(execution,Manager(execution,journal),feed,market,max_amount=config['maxTradeAmount'],lot_limit=lot_limit)
     # New buys follow the Paper / Real switch. It starts on Paper.
-    runtime.money=MoneySwitch(MoneyMode(DATA/'money-mode.sqlite3'),runtime)
+    runtime.money=MoneySwitch(MoneyMode(DATA/'money-mode.sqlite3'),runtime,arm,config_enabled)
     startup('JOURNAL_CONNECTION',journal.health) # No fake event is written.
     # Used to build practice. It is given prices, contracts and the journal only: never the FYERS broker.
     runtime.practice_parts={'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum,'lot_limit':lot_limit}

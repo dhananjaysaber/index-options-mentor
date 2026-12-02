@@ -1,7 +1,7 @@
 // The Paper / Real switch in the app. Made-up replies only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseMoney, combine, previewFor, readTrading, sellTrade } from '../src/services/moneyMode.js';
+import { allowReal, chooseMoney, combine, previewFor, readTrading, sellTrade } from '../src/services/moneyMode.js';
 import { tradeAlerts } from '../src/services/serverTradeAlerts.js';
 
 const money = (mode, extra = {}) => ({ mode, realAvailable: true, realOpen: false, paperOpen: false, ...extra });
@@ -60,4 +60,12 @@ test('alerts say which money was used', () => {
   const first = tradeAlerts(null, { positions: [], closedToday: [] });
   const texts = tradeAlerts(first.seen, { positions: [trade(true), trade(false)], closedToday: [] }).alerts.map(a => a.text);
   assert.match(texts[0], /^REAL MONEY BOUGHT/); assert.match(texts[1], /^Practice BOUGHT/);
+});
+
+test('the Allow real money button is confirmed only by the server\'s own answer', async () => {
+  const yes = server({ 'real-money-allow': { ok: true, money: money('PAPER', { allowedToday: true, canAllow: true }) } });
+  assert.equal((await allowReal(yes.fetcher, true)).allowedToday, true);
+  assert.deepEqual(yes.calls, [['real-money-allow', 'POST', { allow: true }]]);
+  const no = server({ 'real-money-allow': { ok: true, money: money('PAPER', { allowedToday: false, canAllow: true }) } });
+  await assert.rejects(allowReal(no.fetcher, true), /not confirmed/);
 });

@@ -99,8 +99,15 @@ can verify only a signed status through Netlify; it cannot submit an order.
 The server keeps one choice, Paper or Real, in `money-mode.sqlite3` and enforces it.
 
 - It starts on Paper. A Real choice lasts for that India day only.
-- Real can be chosen only while the real-money lock above is open
-  (`REAL_MONEY_LOCKED` otherwise). No app request can open that lock.
+- Real can be chosen only while the real-money lock is open (`REAL_MONEY_LOCKED`
+  otherwise). Choosing Paper or Real never opens that lock.
+- The lock is opened by the owner's **Allow real money** button in Settings (action
+  `real-money-allow`, a true or false only). It needs the app sign-in like every
+  other action. It lets real buys through for that India day only and closes itself
+  at midnight India time. A same-day restart keeps it open. **Lock real money** closes
+  it at once and puts the switch on Paper. Closing never stops stops or sales.
+  This replaces the typed server command for the daily open. The older server-file
+  setting still works as before.
 - It gates new buys, manual and automatic. Sales, stops and open-trade watching
   are never gated, whatever the switch says.
 - One trade at a time across both kinds of money. Real cannot be chosen while a

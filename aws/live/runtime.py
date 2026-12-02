@@ -41,7 +41,7 @@ PRICE_ALLOWANCE=decimal('0.01')
 class Runtime:
     def __init__(self,execution,manager,feed,market,*,max_amount=30000,clock=time.time,day_clock=None,lot_limit=None):
         # Set by the host's Paper / Real switch. It raises when new buys belong to the other money.
-        self.money_gate=None
+        self.money_gate=None;self.lock_sync=None
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
         self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None
@@ -83,6 +83,8 @@ class Runtime:
         with self.orders.transaction() as db:
             return [dict(r) for r in db.execute("SELECT * FROM live_requests WHERE state NOT IN ('CLOSED','NO_FILL','EXPIRED')")]
     def _enabled(self):
+        # The daily "Allow real money" lock is re-read first, so it closes itself at midnight.
+        if self.lock_sync:self.lock_sync()
         return self.orders.enabled is True and getattr(self.orders.broker,'send_enabled',False) is True
     def _check_money(self,automatic_switch=False):
         """Stops a new buy that belongs to the other money. Sales and stops never ask."""
@@ -408,9 +410,24 @@ class MoneySwitch:
     Paper: only practice may start a new buy. Real: only real may, and only while the
     server's own real-money lock is open. Open trades are always watched and sold.
     """
-    def __init__(self,mode,real):
+    def __init__(self,mode,real,arm=None,config_enabled=False):
         self.mode,self.real,self.practice=mode,real,None
+        # `arm` is the owner's daily "Allow real money" button. `config_enabled` is the older server-file switch.
+        self.arm,self.config_enabled=arm,config_enabled is True
         real.money_gate=self._gate('REAL')
+        if arm is not None:real.lock_sync=self._sync
+    def _sync(self):
+        """Opens or closes new real buys to match the button. Stops and sales are never closed."""
+        try:wanted=self.config_enabled or self.arm.get()
+        except sqlite3.Error:wanted=self.config_enabled
+        orders=self.real.orders;broker=orders.broker
+        orders.enabled=wanted
+        if hasattr(broker,'entries_enabled'):broker.entries_enabled=wanted
+        if wanted:
+            # Once real orders are allowed, protective stops and sales stay possible until the server restarts.
+            orders.exits_enabled=True
+            for target in (broker,getattr(broker,'client',None)):
+                if target is not None and hasattr(target,'send_enabled'):target.send_enabled=True
     def attach(self,practice_runtime):
         self.practice=practice_runtime
         practice_runtime.money_gate=self._gate('PAPER')
@@ -429,8 +446,25 @@ class MoneySwitch:
     def status(self):
         try:current=self.mode.get()
         except (ValueError,sqlite3.Error):current=None
-        return {'mode':current,'realAvailable':self.real._enabled(),'realOpen':self.real.orders.buy_in_use(),
+        status={'mode':current,'realAvailable':self.real._enabled(),'realOpen':self.real.orders.buy_in_use(),
                 'paperOpen':bool(self.practice and self.practice.orders.buy_in_use())}
+        if self.arm is not None:
+            try:status['allowedToday']=self.arm.get()
+            except sqlite3.Error:status['allowedToday']=False
+            status['canAllow']=True
+        return status
+    def allow(self,value):
+        """The owner's button. Opening it lets real buys through for today; closing it puts the switch on Paper."""
+        if type(value) is not bool:raise ValueError('INVALID_ALLOW')
+        if self.arm is None:raise ValueError('MONEY_MODE_UNAVAILABLE')
+        with self.real.lock:
+            if value:
+                self.arm.arm();self._sync()
+            else:
+                # Closed first, so it holds even if a later step fails. Open real trades are still watched and sold.
+                self.arm.disarm();self._sync()
+                self.choose('PAPER')
+        return self.status()
     def choose(self,value):
         if value not in ('PAPER','REAL'):raise ValueError('INVALID_MONEY_MODE')
         off={'mentorAutoOpen':False,'scalpAutoOpen':False}

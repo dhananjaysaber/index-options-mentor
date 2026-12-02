@@ -56,6 +56,25 @@ class MoneyMode:
         with self.store() as db:db.execute('INSERT OR REPLACE INTO live_money_mode VALUES (1,?,?)',(mode,self._today()))
 
 
+class RealArm:
+    """The owner's own "Allow real money" button: real buys are allowed for one India day.
+
+    The next day it reads as closed again. It is kept on the server, so it survives a restart
+    that happens on the same day."""
+    def __init__(self,store,clock=time.time):
+        self.store,self.clock=transactions(store),clock
+        with self.store() as db:db.execute('CREATE TABLE IF NOT EXISTS live_real_arm (id INTEGER PRIMARY KEY CHECK(id=1), day TEXT NOT NULL)')
+    def _today(self):
+        return datetime.fromtimestamp(self.clock(),ZoneInfo('Asia/Kolkata')).strftime('%Y-%m-%d')
+    def get(self):
+        with self.store() as db:row=db.execute('SELECT day FROM live_real_arm WHERE id=1').fetchone()
+        return bool(row and row[0]==self._today())
+    def arm(self):
+        with self.store() as db:db.execute('INSERT OR REPLACE INTO live_real_arm VALUES (1,?)',(self._today(),))
+    def disarm(self):
+        with self.store() as db:db.execute('DELETE FROM live_real_arm')
+
+
 class LotLimit:
     """The owner's one saved Maximum lots, shared by practice and real. None is blank.
 

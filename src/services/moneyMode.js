@@ -46,4 +46,11 @@ export async function chooseMoney(fetcher, mode) {
   return data.money;
 }
 
+// The owner's "Allow real money" button. The server opens real buying for today only.
+export async function allowReal(fetcher, allow) {
+  const data = await serverCall(fetcher, 'real-money-allow', { allow });
+  if (data?.money?.allowedToday !== allow) throw new Error('The change was not confirmed. Check Settings again.');
+  return data.money;
+}
+
 export const MONEY_CHANGED = 'iom-money-changed';

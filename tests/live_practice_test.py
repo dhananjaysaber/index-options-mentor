@@ -282,7 +282,7 @@ class HostWiringTests(unittest.TestCase):
         # The server wires one Paper / Real switch into both, and it starts on Paper.
         self.assertIsNotNone(real.money_gate); self.assertIsNotNone(practice.runtime.money_gate)
         self.assertIs(real.money.practice, practice.runtime)
-        self.assertEqual(real.money.status(), {'mode': 'PAPER', 'realAvailable': False, 'realOpen': False, 'paperOpen': False})
+        self.assertEqual(real.money.status(), {'mode': 'PAPER', 'realAvailable': False, 'realOpen': False, 'paperOpen': False, 'allowedToday': False, 'canAllow': True})
         self.assertEqual(sent, [])
 
 
