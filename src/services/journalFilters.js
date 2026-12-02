@@ -27,6 +27,11 @@ export function isArchived(trade) {
 }
 export const journalPeriod = (history, archive) => (Array.isArray(history) ? history : []).filter(trade => trade && isArchived(trade) === Boolean(archive));
 
+// Who started a trade, in current words. The server starts automatic trades.
+export const openedBy = trade => (isServerPractice(trade) || isRealTrade(trade)
+  ? (trade?.initiatedBy === 'USER' ? 'Opened by you' : 'Opened by server')
+  : trade?.initiatedBy === 'USER' ? 'Opened by you' : trade?.initiatedBy === 'MENTOR' ? 'Opened automatically' : `Opened by ${trade?.initiatedBy}`);
+
 export const moneyType = trade => (isRealTrade(trade) ? 'Real money' : 'Practice');
 
 // One wording for the pill, so the two recorders cannot be mistaken for two scores.

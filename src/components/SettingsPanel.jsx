@@ -86,7 +86,7 @@ export default function SettingsPanel({ settings, onSave }) {
       <Fold id="settings-more" title="More settings" copy="App paper switches, rules and sign out">
         <div className="settings-grid">
         <SettingsCard title="Test recording and research" copy="Automatic buying and selling are done by your server." info="The Trade and Scalp screens now use Server practice. This app does not buy or sell by itself. Server and real-money automatic buying have their own switches in their own sections.">
-          <Toggle checked={draft.mentorAutoOpen} onChange={value => update('mentorAutoOpen', value)} title="Score 60+ Test recording" copy="Records test trades only. Not your trades." info="The Score 60+ Test saves its own pretend records for comparison. It never places a practice or real order. This switch was called Mentor auto-open." />
+          <Toggle checked={draft.mentorAutoOpen} onChange={value => update('mentorAutoOpen', value)} title="Score 60+ Test recording" copy="Records test trades only. Not your trades." info="The Score 60+ Test saves its own pretend records for comparison. It never places a practice or real order." />
           <Toggle checked={draft.controlledResearch} onChange={value => update('controlledResearch', value)} title="4/5 controlled research" copy="Tracks 4/5 setups." info="Track 4/5 mandatory + at least 7/8 confirmation setups when hard safety gates still pass." />
           <Toggle checked={draft.experimentalResearch} onChange={value => update('experimentalResearch', value)} title="3/5 experimental research" copy="Tracks 3/5 setups. Research only." info="Track 3/5 mandatory + at least 6/8 confirmation setups when hard safety gates still pass. Research only." />
         </SettingsCard>

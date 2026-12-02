@@ -298,7 +298,7 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const filtered=filterJournal(rows,{strategy,source,tag});
   const pills=(label,options,value,choose,countKey)=><div role="group" aria-label={label}><b>{label}</b>{options.map(([v,text])=>{
     const count=filterJournal(rows,{strategy,source,tag,[countKey]:v}).length;
-    if((v==='other'||v==='researchOther'||v==='serverPractice'||(v==='legacy'&&!archive))&&!count&&value!==v) return null;
+    if((v==='other'||v==='researchOther'||v==='serverPractice'||(!archive&&(v==='legacy'||v==='auto'||v==='researchB')))&&!count&&value!==v) return null;
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import InfoTip from './InfoTip.jsx';
-import { explainTrade, researchRecorder } from '../services/researchAnalysis.js';
-import { groupForTotals, hideTestCopies, matchingCopy, moneyType, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
+import { explainTrade, isServerPractice, researchRecorder } from '../services/researchAnalysis.js';
+import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
 
@@ -32,8 +32,8 @@ export default function History({ history, allRecords, emptyText = 'No completed
       {displayHistory.some(trade => tradeSource(trade).startsWith('research')) && <p className="history-info-line">About the two tests
         <InfoTip label="What are the Score 60+ Test and Score 72+ Test?">
           <p><b>Two automatic practice tests.</b> They save pretend trades to test setups, including some that miss one or two of the 5 main checks. No real money.</p>
-          <p><b>Score 60+ Test</b> (earlier called Research A): score 60 or more, at least 4 of 8 supporting checks, and the retest held. It closes a trade at 90 minutes if nothing else has closed it first.</p>
-          <p><b>Score 72+ Test</b> (earlier called Research B): score 72 or more, no set number of supporting checks, and the retest has not failed. It has no 90-minute limit.</p>
+          <p><b>Score 60+ Test</b>: score 60 or more, at least 4 of 8 supporting checks, and the retest held. It closes a trade at 90 minutes if nothing else has closed it first.</p>
+          <p><b>Score 72+ Test</b>: score 72 or more, no set number of supporting checks, and the retest has not failed. It has no 90-minute limit.</p>
           <p>Both can save the same trade. The list then shows it once, as the Score 72+ Test's record. Each test's totals still count its own record, so never add them together.</p>
         </InfoTip>
       </p>}
@@ -81,13 +81,13 @@ export function TradeCard({ trade, everything }) {
     <details className="history-card-v2 history-card-expandable">
       <summary className="history-card-summary">
         <div className="history-card-head">
-          <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span><strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? `Opened by ${trade.initiatedBy}` : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
+          <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span><strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? openedBy(trade) : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
           {resultExclusion(trade)
             ? <div className="history-pnl excluded"><span>{resultExclusion(trade)}</span><strong>Not counted<CardInfo trade={trade} everything={everything} /></strong></div>
             : <div className={`history-pnl ${Number(trade.pnl) >= 0 ? 'positive' : 'negative'}`}><span>P&amp;L</span><strong>₹{formatMoney(trade.pnl)}{matchingCopy(trade, everything) && <CardInfo trade={trade} everything={everything} />}</strong><small>{formatR(trade.rAchieved)}</small></div>}
         </div>
         <div className="premium-history-prices"><span>₹{formatMoney(trade.entry)}</span><small>→ {resultExclusion(trade) === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}</small></div>
-        <div className="premium-history-quantity"><span>{trade.quantity ?? '—'} qty</span><small>{sourceName(trade).toUpperCase()} · {moneyType(trade).toUpperCase()}</small></div>
+        <div className="premium-history-quantity"><span>{trade.quantity ?? '—'} qty</span><small>{isServerPractice(trade) ? sourceName(trade).toUpperCase() : `${sourceName(trade).toUpperCase()} · ${moneyType(trade).toUpperCase()}`}</small></div>
         <div className="history-card-open-hint"><span>View position details</span><i aria-hidden="true" /></div>
       </summary>
 
