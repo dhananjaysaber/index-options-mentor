@@ -262,8 +262,38 @@ def wait_for_login(login,secret,account,stopped=None,buying_after_login=False):
     return not stopped.is_set()
 
 
+def research_command(args):
+    """Read-only research commands. They cannot send orders and print no sign-in details."""
+    import sys
+    from datetime import date as day_class
+    import research
+    store=research.Store(DATA/'research.sqlite3');name=args[0];options={}
+    for key,value in zip(args[1::2],args[2::2]):options[key.lstrip('-')]=value
+    if name=='research-backtest':
+        def n(key,default,kind=float):return kind(options.get(key,default))
+        book=research.Book(store)
+        base=dict(target=n('target',1.0),hold=n('hold',12,int),end=n('end',915,int),start=n('start',570,int),trend=n('trend',0.0),
+                  amount=n('amount',30000),max_lots=n('max-lots',10,int),slip_pct=n('slip',0.3),sides=options.get('sides','both'))
+        skip=options.get('skip')
+        if skip:
+            a,b=skip.split('-');base['skip']=((int(a),int(b)),)
+        trades,missing=research.backtest(book,**base)
+        print(encoded(research.report(trades,missing,'your settings')));return
+    if name not in ('research-probe','research-download'):raise ValueError('INVALID_HOST_COMMAND')
+    config_ok=startup('ACCOUNT_CONFIGURATION',lambda:secure_json(ACCOUNT))
+    secret=startup('JOURNAL_CONFIGURATION',lambda:secure_json('/etc/index-options-journal.json'))['secret']
+    login=TradingLogin(config_ok,secret,DATA,lambda:secure_json(TRADING_APP))
+    account=login.account()
+    client=FyersRest(account['appId'],account['accessToken'],send_enabled=False)
+    if name=='research-probe':
+        print(encoded(research.probe(client)));return
+    start=day_class.fromisoformat(options['from']);end=day_class.fromisoformat(options['to'])
+    print(encoded(research.download(client,store,start,end,log=lambda row:print(encoded(row),flush=True))))
+
+
 def main():
     import sys
+    if sys.argv[1:2] and sys.argv[1].startswith('research-'):research_command(sys.argv[1:]);return
     if sys.argv[1:]==['backup']:print(encoded(backup()));return
     preflight=sys.argv[1:]==['preflight']
     if sys.argv[1:] and not preflight:raise ValueError('INVALID_HOST_COMMAND')
@@ -283,6 +313,10 @@ def main():
     if preflight:
         print(encoded({'ok':True,'stage':'DISABLED_HOST_PREFLIGHT','niftyContracts':len(runtime.market.master),'readOnlyAccountPassed':True,'journalReadPassed':True,'ordersSent':0,'realMoneyEnabled':False}));return
     practice=build_practice(runtime)
+    try:
+        import research
+        runtime.market.recorder=research.Recorder(DATA/'option-quotes.sqlite3') # Research only: saves option prices.
+    except Exception:pass
     http=startup('LOCAL_HTTP_LISTENER',lambda:server(runtime,secret,account['ownerProof'],9078,login=login,prices=PriceSignIn(Feed(FEED_ROOT)),practice=practice,money=runtime.money))
     stopped=threading.Event();initial=hashlib.sha256(ACCOUNT.read_bytes()).digest();token=login.account()['accessToken']
     changed_at=[None]

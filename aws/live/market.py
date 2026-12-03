@@ -98,7 +98,7 @@ class Market:
     def __init__(self,client,settings,clock=time.time,sleep=time.sleep):
         self.client,self.settings,self.clock,self.sleep=client,settings,clock,sleep
         self.lock=threading.RLock();self.master={};self.master_at=0;self.history={};self.history_at=0
-        self.latest=None;self.last_error='STRATEGY_NOT_LOADED';self.refresh_lock=threading.Lock()
+        self.latest=None;self.last_error='STRATEGY_NOT_LOADED';self.refresh_lock=threading.Lock();self.recorder=None
     def session_open(self):
         now=datetime.fromtimestamp(self.clock(),TZ)
         if now.weekday()>=5 or not 9*60+15 <= now.hour*60+now.minute <= 15*60+15:return False
@@ -148,6 +148,10 @@ class Market:
                     'historyResponse':self.history['5'],
                     'chainResponse':self.client.market('/options-chain-v3',{'symbol':'NSE:NIFTY50-INDEX','strikecount':12,'greeks':'1'})}
             read_at=self.clock()
+            # Research only: saves the option chain. It can never raise or change anything.
+            if self.recorder:
+                try:self.recorder(market,read_at)
+                except Exception:pass
             # A candle may have closed while prices were loading.
             if not candles_cover(self.history_at,read_at):return None
             data={'market':market,'threeMinute':self.history['3'].get('candles',[]),'settings':self.settings(), 'nowMs':read_at*1000,'masterAt':self.master_at*1000,'symbolLots':{s:{'minLotSize':r.get('minLotSize')} for s,r in self.master.items()}}

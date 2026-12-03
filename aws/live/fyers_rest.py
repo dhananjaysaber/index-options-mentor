@@ -23,7 +23,7 @@ class FyersRest:
         self._lock=threading.RLock();self._cache={};self._last_write=0
     def _request(self, method, path, data=None, params=None):
         reads={'/profile','/funds','/orders','/positions'}
-        market={'/history','/quotes','/options-chain-v3','/marketStatus'}
+        market={'/history','/quotes','/options-chain-v3','/marketStatus','/history/fno/expired/expiry-dates','/history/fno/expired/historical-data'}
         if method=='GET':
             if path not in reads|market:raise ValueError('BROKER_ROUTE_NOT_ALLOWED')
         elif method not in ('POST','PATCH','DELETE') or path!='/orders/sync' or self.send_enabled is not True:
