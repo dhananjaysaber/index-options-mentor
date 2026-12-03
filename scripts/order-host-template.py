@@ -174,13 +174,13 @@ WantedBy=multi-user.target
                 if '/monitor/orders/' in source:raise RuntimeError('An unmanaged order route exists; refusing to replace it.')
                 p.write_text(re.sub(r'(?m)^([ \t]*server_name\s+[^;]*\bapi\.optionsmentor\.in\b[^;]*;)',lambda m:route+m.group(1),source))
             run(['nginx','-t']);run(['systemctl','daemon-reload']);run(['systemctl','enable',SERVICE,TIMER]);run(['systemctl','restart',SERVICE,TIMER]);run(['systemctl','reload','nginx'])
-            for attempt in range(80):
+            for attempt in range(360):
                 try:
                     status=status_request('http://127.0.0.1:9078','/monitor/orders/status',secret,owner)
                     if status.get('realMoneyEnabled') is not False or status.get('mode')!='OWNED_EXECUTION_HOST':raise RuntimeError('Unexpected live status.')
                     break
-                except Exception:
-                    if attempt==79:raise RuntimeError('The disabled order host could not start.')
+                except Exception as waiting:
+                    if attempt==359:raise RuntimeError('The disabled order host could not start within 3 minutes (last answer: '+type(waiting).__name__+' '+re.sub(r'[^A-Za-z0-9 ,.:_/()-]','',str(waiting))[:100]+').')
                     time.sleep(.5)
             print('Checking '+website+' → signed AWS order host. No buy/sell requests are sent.',flush=True)
             website_checked=True
