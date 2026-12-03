@@ -170,3 +170,24 @@ html[data-theme] #root .premium-design-shell .dv-settings :is(#settings-amount .
 #root .dv-settings #settings-real .live-setup-buy-list>:nth-child(1){--tint:#e0505f}
 #root .dv-settings #settings-real .live-setup-buy-list>:nth-child(2){--tint:#a074ff}
 #root .dv-settings #settings-real .live-setup-stat::before{display:none}
+
+/* ---- Real money, third pass ---- */
+/* The four status cards share one colour */
+html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-status-grid>.live-setup-stat,
+html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-card>.live-setup-note:not(.live-max-lots){
+  --tint:#4c8dff;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 24%,transparent),color-mix(in srgb,var(--tint) 7%,transparent))!important;
+  border:1px solid color-mix(in srgb,var(--tint) 50%,transparent)!important;border-radius:12px;color:inherit}
+/* Buy with one tap: column 1 = amount and its notes, column 2 = 13-point, column 3 = Scalp */
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;row-gap:0;align-items:start}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>.live-setup-step-heading{grid-column:1/-1;margin-bottom:10px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>:is(.live-setup-budget,.live-setup-note,.live-setup-error){grid-column:1;margin:0 0 10px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>.live-setup-buy-list{display:contents}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type .live-setup-buy-list>.live-setup-plan{grid-row:2/span 8;align-self:stretch;margin:0 0 10px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type .live-setup-buy-list>.live-setup-plan:nth-child(1){grid-column:2}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type .live-setup-buy-list>.live-setup-plan:nth-child(2){grid-column:3}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>.live-setup-budget{grid-row:2}
+/* Choosing Real: the whole page turns red while the question is open and while Real is on */
+html[data-theme] #root .premium-design-shell .dv-settings:has(.money-switch.is-real,.money-switch-ask){
+  background:linear-gradient(180deg,rgba(194,48,63,.20),rgba(194,48,63,.06) 60%,transparent);
+  box-shadow:inset 0 0 0 2px rgba(226,85,85,.55);border-radius:16px;padding:12px 14px 16px}
