@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import DailyChecklist from './DailyChecklist.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
 import './DesktopViews.css';
+import './SettingsCompact.css';
 
 const SECTIONS = [
   ['start', 'Daily checklist', 'Do this before the market'],

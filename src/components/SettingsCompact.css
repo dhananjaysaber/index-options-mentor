@@ -1,0 +1,172 @@
+/* Compact desktop Settings: menu as one row of tabs, status as one tight row,
+   Paper/Real switch as a small segmented control with its notes beside it.
+   Looks only; no setting, rule or strategy is touched. Desktop Settings only. */
+#root .dv-settings .dv-status{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:10px 0}
+#root .dv-settings .dv-status>div{padding:8px 11px;border-radius:10px}
+#root .dv-settings .dv-status span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .dv-settings .dv-status strong{font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .dv-settings .dv-settings-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+#root .dv-settings .dv-menu{flex-direction:row;gap:6px;padding:4px;border-radius:12px;background:var(--dv-card);border:1px solid var(--dv-line);overflow-x:auto}
+html[data-theme] #root .premium-design-shell .dv-settings .dv-menu button{flex:1 1 0;min-width:max-content;padding:8px 14px;border-radius:9px;text-align:center}
+#root .dv-settings .dv-menu strong{font-size:14px}
+#root .dv-settings .dv-menu span{display:none}
+/* Paper / Real switch */
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:16px;row-gap:8px;padding:10px 14px}
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-buttons{grid-template-columns:repeat(2,110px);gap:4px;padding:3px;border-radius:12px;background:rgba(127,127,127,.14)}
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch button{min-height:36px;font-size:14px;border-radius:9px}
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch>p[role="status"]{font-size:12.5px;margin:0}
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-lock,
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-ask,
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch .money-switch-warning{grid-column:1/-1}
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-lock,
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-ask{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:8px 12px}
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-lock p,
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-ask p{flex:1 1 320px;margin:0}
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-lock button,
+html[data-theme] #root .premium-design-shell .dv-settings .money-switch-ask button{flex:0 0 auto;width:auto;min-width:150px;min-height:34px;padding:0 16px}
+
+/* ---- Wide-screen columns for every tab. The tab bar already names the section,
+   so the section's own title bar is hidden to save a row. ---- */
+#root .dv-settings .settings-fold>summary{display:none}
+#root .dv-settings .settings-fold-body{padding-top:0}
+#root .dv-settings .settings-card{margin:0}
+/* Daily checklist: header on one line, four steps in 2 columns */
+#root .dv-settings .daily-card{display:block}
+#root .dv-settings .daily-card .live-setup-header{margin-bottom:4px}
+#root .dv-settings .daily-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0;padding:0;list-style:none}
+#root .dv-settings .daily-steps>li{margin:0}
+#root .dv-settings .daily-step{height:100%;box-sizing:border-box}
+/* Trade amount: the fields in 3 columns, Maximum lots across the full row */
+#root .dv-settings #settings-amount .settings-card-body{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+#root .dv-settings #settings-amount .settings-card-body>.max-lots-field,
+#root .dv-settings #settings-amount .settings-card-body>p{grid-column:1/-1}
+#root .dv-settings #settings-amount .settings-field{margin:0}
+/* Cards that sit side by side on the rest of the tabs */
+#root .dv-settings #settings-more .settings-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px;align-items:start}
+#root .dv-settings #settings-more .settings-grid>.settings-card:last-child{grid-column:auto}
+#root .dv-settings .locked-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Practice and Real money: steps pair up, wide parts span the row */
+#root .dv-settings .live-setup-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+#root .dv-settings .live-setup-card>*{grid-column:1/-1;margin-top:0;margin-bottom:0}
+#root .dv-settings .live-setup-card>.live-setup-step{grid-column:auto;height:100%;box-sizing:border-box}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{grid-column:1/-1}
+#root .dv-settings #settings-real .live-setup-step:last-of-type{display:grid;grid-template-columns:minmax(180px,.7fr) repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+#root .dv-settings #settings-real .live-setup-step:last-of-type>*{margin:0}
+#root .dv-settings #settings-real .live-setup-step:last-of-type>.live-setup-step-heading{grid-column:1/-1}
+#root .dv-settings #settings-real .live-setup-buy-list{display:contents}
+#root .dv-settings #settings-practice .live-setup-buy-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-column:1/-1}
+#root .dv-settings .live-setup-plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* More settings: sign-out strip on one line */
+#root .dv-settings #settings-more .live-setup-card:not(:first-child){display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+#root .dv-settings #settings-more .live-setup-card .live-setup-actions{margin-left:auto}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{height:auto;align-self:start}
+
+/* ---- Premium pass: Trade amount, Practice, Real money ---- */
+#root .dv-settings #settings-amount .settings-field,#root .dv-settings .live-setup-stat,#root .dv-settings .live-setup-budget,
+#root .dv-settings .live-setup-plan,#root .dv-settings .live-setup-position,#root .dv-settings .live-setup-details{
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid rgba(140,165,210,.18);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+/* Trade amount: four tiles, each: label, big input, small hint */
+#root .dv-settings #settings-amount .settings-card{background:transparent;border:0;box-shadow:none}
+#root .dv-settings #settings-amount .settings-card-head{padding:0 2px 10px;border:0}
+#root .dv-settings #settings-amount .settings-card-body{grid-template-columns:repeat(4,minmax(0,1fr));padding:0;gap:12px;align-items:stretch}
+#root .dv-settings #settings-amount .settings-field,#root .dv-settings #settings-amount .max-lots-field{display:flex;flex-direction:column;gap:6px;padding:14px 16px;margin:0;grid-column:auto!important;border-bottom:1px solid rgba(140,165,210,.18)}
+#root .dv-settings #settings-amount .settings-field>span{display:contents}
+#root .dv-settings #settings-amount .settings-field strong{order:1;font-size:12px;letter-spacing:.05em;text-transform:uppercase;opacity:.75}
+#root .dv-settings #settings-amount .settings-field input{order:2;width:100%;box-sizing:border-box;font-size:22px;font-weight:700;padding:8px 10px;min-height:44px}
+#root .dv-settings #settings-amount .settings-field small{order:3;font-size:11.5px;line-height:1.4;opacity:.7}
+#root .dv-settings #settings-amount .max-lots-field .max-lots-save{order:4;align-self:flex-start;min-height:34px;padding:0 14px}
+#root .dv-settings #settings-amount .max-lots-field .max-lots-current,#root .dv-settings #settings-amount .max-lots-field .max-lots-note{order:5}
+#root .dv-settings #settings-amount .settings-actions{margin-top:12px}
+/* Status tiles and headers */
+#root .dv-settings .live-setup-status-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#root .dv-settings .live-setup-stat{padding:10px 14px;min-height:0}
+#root .dv-settings .live-setup-stat span{font-size:11px;letter-spacing:.05em;text-transform:uppercase;opacity:.7}
+#root .dv-settings .live-setup-stat strong{display:block;font-size:18px;margin-top:2px}
+#root .dv-settings .live-setup-header{align-items:center}
+#root .dv-settings .live-setup-lead{font-size:14px;margin:0}
+#root .dv-settings .live-setup-note{padding:9px 14px;font-size:13px}
+/* Real money: sign-in and connection check become slim rows with the button on the right */
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;row-gap:2px;padding:14px 16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid rgba(140,165,210,.18);border-radius:12px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>.live-setup-button{grid-column:2;grid-row:1/span 2;white-space:nowrap;min-height:38px;padding:0 16px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type) h3{font-size:15px;margin:0}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type) p{margin:0;font-size:12.5px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>.live-setup-step-heading{grid-column:1;grid-row:1/span 2}
+#root .dv-settings .live-setup-budget strong{font-size:24px}
+#root .dv-settings .live-setup-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#root .dv-settings .live-setup-plan,#root .dv-settings .live-setup-position{padding:12px 14px}
+#root .dv-settings .live-setup-details{padding:2px 14px}
+#root .dv-settings .live-paper-check{margin-top:12px;padding:6px 14px}
+
+/* ---- Fixes after first premium preview ---- */
+#root .dv-settings #settings-amount .settings-card-body{align-items:start}
+#root .dv-settings #settings-amount .settings-field,#root .dv-settings #settings-amount .max-lots-field{align-items:stretch;justify-content:flex-start;text-align:left}
+#root .dv-settings #settings-amount .settings-field strong,#root .dv-settings #settings-amount .settings-field small,#root .dv-settings #settings-amount .max-lots-field label{text-align:left}
+#root .dv-settings #settings-amount .max-lots-field>span{display:contents}
+#root .dv-settings #settings-amount .max-lots-field label{order:1;font-size:12px;letter-spacing:.05em;text-transform:uppercase;opacity:.75}
+#root .dv-settings #settings-amount .max-lots-field input{order:2;font-size:22px;font-weight:700;min-height:44px}
+/* Practice: slim banner, budget and max lots side by side, steps full width */
+#root .dv-settings #settings-practice .practice-banner{padding:8px 14px;min-height:0;font-size:13px}
+#root .dv-settings #settings-practice .live-setup-card>.live-setup-step{grid-column:1/-1;height:auto}
+#root .dv-settings #settings-practice .live-setup-budget{grid-column:1;padding:12px 16px}
+#root .dv-settings #settings-practice .live-setup-budget small{display:block}
+#root .dv-settings #settings-practice .practice-max-lots{grid-column:2;align-self:stretch;display:flex;align-items:center;margin:0}
+/* Real money: tidy slim rows */
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){align-content:center;grid-template-rows:auto auto}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>h3,
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>p{grid-column:1}
+html[data-theme] #root .premium-design-shell .dv-settings #settings-amount .settings-field,
+html[data-theme] #root .premium-design-shell .dv-settings #settings-amount .max-lots-field{padding:14px 16px!important}
+
+/* ---- Real money, second pass: flat, one 12-column grid, no box inside a box ---- */
+html[data-theme] #root .premium-design-shell .dv-settings #settings-real .settings-fold-body>.live-setup-card{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px 12px;align-items:stretch}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-header{grid-column:span 5;margin:0;align-self:center}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-lead{grid-column:span 7;align-self:center;margin:0;font-size:13.5px;opacity:.9}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-status-grid{grid-column:span 8}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-note{grid-column:span 4;display:flex;align-items:center;margin:0;font-size:12.5px;line-height:1.4}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){grid-column:span 6}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{grid-column:1/-1}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-details{grid-column:1/-1}
+/* Status tiles: coloured accent edge instead of heavy boxes */
+#root .dv-settings #settings-real .live-setup-stat{position:relative;padding:10px 14px 10px 18px}
+#root .dv-settings #settings-real .live-setup-stat::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:rgba(140,165,210,.45)}
+#root .dv-settings #settings-real .live-setup-stat:first-child::before{background:#2fc58a}
+#root .dv-settings #settings-real .live-setup-stat:nth-child(2)::before{background:#e0a93a}
+#root .dv-settings #settings-real .live-setup-stat:nth-child(3)::before{background:#8c9bb5}
+/* Buy step: title line, small explanation, then the three tiles */
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{padding:0;border:0;background:none}
+#root .dv-settings #settings-real .live-setup-step:last-of-type .live-setup-step-heading p{font-size:12px;line-height:1.45;opacity:.8}
+#root .dv-settings #settings-real .live-setup-step:last-of-type .live-setup-step-heading{margin:0}
+/* Practice-mode check: slim strip */
+#root .dv-settings #settings-real .live-paper-check{margin-top:10px;padding:4px 14px;border-radius:12px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-header{grid-column:span 5;padding:0 6px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-lead{grid-column:span 7;padding-left:8px}
+html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){padding:8px 16px;min-height:0;height:auto;align-self:start}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{margin-top:4px}
+html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){align-self:stretch}
+
+/* ---- Colour-coded cards: each card gets its own tint (--tint) ---- */
+html[data-theme] #root .premium-design-shell .dv-settings :is(#settings-amount .settings-field,#settings-amount .max-lots-field,.live-setup-stat,.live-setup-budget,.live-setup-plan,.live-setup-position,#settings-real .live-setup-card>.live-setup-step:not(:last-of-type)){
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tint,#6c8cff) 24%,transparent),color-mix(in srgb,var(--tint,#6c8cff) 7%,transparent))!important;
+  border:1px solid color-mix(in srgb,var(--tint,#6c8cff) 50%,transparent)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 14px -8px color-mix(in srgb,var(--tint,#6c8cff) 60%,transparent)}
+/* Trade amount */
+#root .dv-settings #settings-amount .settings-card-body>:nth-child(1){--tint:#4c8dff}
+#root .dv-settings #settings-amount .settings-card-body>:nth-child(2){--tint:#f0a040}
+#root .dv-settings #settings-amount .settings-card-body>:nth-child(3){--tint:#2fc58a}
+#root .dv-settings #settings-amount .settings-card-body>:nth-child(4){--tint:#a074ff}
+/* Practice */
+#root .dv-settings #settings-practice .live-setup-budget{--tint:#22b8b0}
+#root .dv-settings #settings-practice .live-setup-buy-list>:nth-child(1){--tint:#f0c25a}
+#root .dv-settings #settings-practice .live-setup-buy-list>:nth-child(2){--tint:#a074ff}
+#root .dv-settings #settings-practice .live-setup-position{--tint:#4c8dff}
+#root .dv-settings #settings-practice .live-setup-plan .live-setup-stat{--tint:#8fa3c8}
+/* Real money */
+#root .dv-settings #settings-real .live-setup-status-grid>:nth-child(1){--tint:#2fc58a}
+#root .dv-settings #settings-real .live-setup-status-grid>:nth-child(2){--tint:#f0a040}
+#root .dv-settings #settings-real .live-setup-status-grid>:nth-child(3){--tint:#8fa3c8}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:nth-of-type(2){--tint:#4c8dff}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:nth-of-type(3){--tint:#22b8b0}
+#root .dv-settings #settings-real .live-setup-budget{--tint:#2fc58a}
+#root .dv-settings #settings-real .live-setup-buy-list>:nth-child(1){--tint:#e0505f}
+#root .dv-settings #settings-real .live-setup-buy-list>:nth-child(2){--tint:#a074ff}
+#root .dv-settings #settings-real .live-setup-stat::before{display:none}
