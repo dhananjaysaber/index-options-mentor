@@ -20,7 +20,7 @@ class FyersRest:
         if not APP.fullmatch(app) or not re.fullmatch(r'[A-Za-z0-9_.-]{20,16384}',token):raise ValueError('INVALID_TRADING_CREDENTIALS')
         self._auth=app+':'+token;self.send_enabled=send_enabled is True
         self._opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
-        self._lock=threading.RLock();self._cache={};self._last_write=0
+        self._lock=threading.RLock();self._cache={};self._last_write=0;self.last_detail=''
     def _request(self, method, path, data=None, params=None):
         reads={'/profile','/funds','/orders','/positions'}
         market={'/history','/quotes','/options-chain-v3','/marketStatus','/history/fno/expired/expiry-dates','/history/fno/expired/historical-data'}
@@ -37,7 +37,16 @@ class FyersRest:
                 raw=response.read(2_000_001)
                 if len(raw)>2_000_000:raise ValueError('BROKER_RESPONSE_TOO_LARGE')
                 value=json.loads(raw)
-        except (OSError,ValueError,urllib.error.URLError):raise ValueError('BROKER_REQUEST_UNAVAILABLE_RECONCILE') from None
+        except (OSError,ValueError,urllib.error.URLError) as error:
+            self.last_detail=''
+            if method=='GET' and path in ('/history/fno/expired/expiry-dates','/history/fno/expired/historical-data'):
+                # Research only: keep FYERS's own short reason (no sign-in details) so a failed history request can be understood.
+                try:
+                    code=getattr(error,'code',None);body=error.read(400).decode('utf-8','replace') if hasattr(error,'read') else ''
+                    message=str(json.loads(body).get('message',''))[:120] if body[:1]=='{' else ''
+                    self.last_detail=re.sub(r'[^A-Za-z0-9 ,.:_/-]','',('HTTP %s %s'%(code,message) if code else type(error).__name__+' '+str(getattr(error,'reason',''))))[:160]
+                except Exception:self.last_detail=type(error).__name__
+            raise ValueError('BROKER_REQUEST_UNAVAILABLE_RECONCILE') from None
         if not isinstance(value,dict) or value.get('s')!='ok':raise ValueError('BROKER_REQUEST_REJECTED_RECONCILE')
         # Some official sync responses use id_fyers. Never accept conflicting IDs.
         if method!='GET':

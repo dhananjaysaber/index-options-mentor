@@ -181,7 +181,9 @@ def ask(client, path, params):
         return client.market(path, params), 'ok'
     except Exception as error:
         text = str(error)
-        return None, text if re.fullmatch(r'[A-Z_]{3,80}', text) else type(error).__name__
+        reason = text if re.fullmatch(r'[A-Z_]{3,80}', text) else type(error).__name__
+        detail = getattr(client, 'last_detail', '')
+        return None, reason + (' | ' + detail if detail else '')
 
 
 def probe(client, day=None):
