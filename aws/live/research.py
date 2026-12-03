@@ -283,6 +283,11 @@ def download(client, store, start, end, pause=0.4, log=print, sleep=time.sleep):
         answer, why = ask(client, HISTORICAL, {'symbol': symbol, 'resolution': '3', 'date_format': '1',
                                                'range_from': (expiry - timedelta(days=9)).isoformat(), 'range_to': expiry.isoformat(),
                                                'include_oi': '1', 'include_greeks': '1'})
+        if answer is None and 'HTTP 422' in why:
+            # FYERS says this contract does not exist (strike never listed). Remember it and move on; it is not a fault.
+            store.run('INSERT OR REPLACE INTO done VALUES(?,?,?)', (symbol, 0, 'not_listed'))
+            sleep(pause)
+            continue
         if answer is None:
             errors += 1
             if errors >= 5:
