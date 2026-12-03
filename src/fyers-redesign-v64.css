@@ -180,6 +180,9 @@ html[data-theme] #root .premium-design-shell .money-switch button{min-height:44p
 html[data-theme] #root .premium-design-shell .money-switch.is-paper .money-switch-buttons button[aria-pressed="true"]{background:#f0c25a!important;color:#231a05!important;border-color:#f0c25a!important;}
 html[data-theme] #root .premium-design-shell .money-switch.is-real .money-switch-buttons button[aria-pressed="true"]{background:#c2303f!important;color:#fff!important;border-color:#c2303f!important;opacity:1!important;filter:none!important;-webkit-text-fill-color:#fff;}
 html[data-theme] #root .premium-design-shell .money-switch-buttons button:disabled:not([aria-pressed="true"]){opacity:.45;}
+/* While the "Use real money?" question is open, the yellow moves to Real so the next state is clear. Paper is still the real setting until you confirm. */
+html[data-theme] #root .premium-design-shell .money-switch.is-paper:has(.money-switch-ask) .money-switch-buttons button[aria-pressed="true"]{background:transparent!important;color:inherit!important;border-color:var(--ui-line,#8886)!important;}
+html[data-theme] #root .premium-design-shell .money-switch.is-paper:has(.money-switch-ask) .money-switch-buttons button:not([aria-pressed="true"]){background:#f0c25a!important;color:#231a05!important;border-color:#f0c25a!important;opacity:1!important;}
 html[data-theme] #root .premium-design-shell .money-switch-ask{display:grid;gap:6px;padding:9px;border-radius:10px;border:1px solid #e25555;}
 html[data-theme] #root .premium-design-shell .money-switch .money-switch-yes{background:#c2303f;color:#fff;border-color:#c2303f;}
 html[data-theme] #root .premium-design-shell .money-switch .money-switch-warning{padding:8px 10px;border-radius:9px;border:1px solid #e25555;background:#3a1518;color:#ffe3e3;font-weight:800;}
