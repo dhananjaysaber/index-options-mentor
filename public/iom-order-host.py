@@ -198,7 +198,8 @@ WantedBy=multi-user.target
             print(json.dumps({'ok':True,'stage':'ACTUAL_ORDER_HOST_INSTALLED_DISABLED','accountMatchesAws':True,'netlifyToAwsVerified':website_checked,'publicServerAddressVerified':not website_checked,'realMoneyEnabled':False,'ordersSent':0,'productionPositionsModified':False,'productionJournalTouched':False,'dailyLedgerBackupEnabled':True,'existingServices':before,'actualBrokerStopsAndExitsVerified':False}))
             if not website_checked:print('STILL TO CHECK: website to server. Sign in to the app and confirm the server status appears.')
             print('Actual order service connected and daily ledger backup enabled. Real-money sending remains OFF. Actual broker buy/stop/exit proof requires a user-executed live acceptance test.')
-        except Exception:
+        except Exception as failure:
+            print('Reason: '+type(failure).__name__+' - '+re.sub(r'[^A-Za-z0-9 ,.:_/()-]','',str(failure))[:240]+' (checked '+str(locals().get('website','?'))+')',flush=True)
             subprocess.run(['systemctl','stop',SERVICE,TIMER],check=False)
             # Disable while the unit files still exist, removing enablement links
             # before restoring/removing configuration files.
