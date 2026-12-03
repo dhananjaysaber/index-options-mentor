@@ -49,17 +49,17 @@ html[data-theme] #root .premium-design-shell .dv-settings .money-switch-ask butt
 #root .dv-settings .live-setup-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
 #root .dv-settings .live-setup-card>*{grid-column:1/-1;margin-top:0;margin-bottom:0}
 #root .dv-settings .live-setup-card>.live-setup-step{grid-column:auto;height:100%;box-sizing:border-box}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{grid-column:1/-1}
-#root .dv-settings #settings-real .live-setup-step:last-of-type{display:grid;grid-template-columns:minmax(180px,.7fr) repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
-#root .dv-settings #settings-real .live-setup-step:last-of-type>*{margin:0}
-#root .dv-settings #settings-real .live-setup-step:last-of-type>.live-setup-step-heading{grid-column:1/-1}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list){grid-column:1/-1}
+#root .dv-settings #settings-real .live-setup-step:has(>.live-setup-buy-list){display:grid;grid-template-columns:minmax(180px,.7fr) repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+#root .dv-settings #settings-real .live-setup-step:has(>.live-setup-buy-list)>*{margin:0}
+#root .dv-settings #settings-real .live-setup-step:has(>.live-setup-buy-list)>.live-setup-step-heading{grid-column:1/-1}
 #root .dv-settings #settings-real .live-setup-buy-list{display:contents}
 #root .dv-settings #settings-practice .live-setup-buy-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-column:1/-1}
 #root .dv-settings .live-setup-plan-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* More settings: sign-out strip on one line */
 #root .dv-settings #settings-more .live-setup-card:not(:first-child){display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
 #root .dv-settings #settings-more .live-setup-card .live-setup-actions{margin-left:auto}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{height:auto;align-self:start}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list){height:auto;align-self:start}
 
 /* ---- Premium pass: Trade amount, Practice, Real money ---- */
 #root .dv-settings #settings-amount .settings-field,#root .dv-settings .live-setup-stat,#root .dv-settings .live-setup-budget,
@@ -86,11 +86,11 @@ html[data-theme] #root .premium-design-shell .dv-settings .money-switch-ask butt
 #root .dv-settings .live-setup-lead{font-size:14px;margin:0}
 #root .dv-settings .live-setup-note{padding:9px 14px;font-size:13px}
 /* Real money: sign-in and connection check become slim rows with the button on the right */
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;row-gap:2px;padding:14px 16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid rgba(140,165,210,.18);border-radius:12px}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>.live-setup-button{grid-column:2;grid-row:1/span 2;white-space:nowrap;min-height:38px;padding:0 16px}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type) h3{font-size:15px;margin:0}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type) p{margin:0;font-size:12.5px}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>.live-setup-step-heading{grid-column:1;grid-row:1/span 2}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list)){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px;row-gap:2px;padding:14px 16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));border:1px solid rgba(140,165,210,.18);border-radius:12px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list))>.live-setup-button{grid-column:2;grid-row:1/span 2;white-space:nowrap;min-height:38px;padding:0 16px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list)) h3{font-size:15px;margin:0}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list)) p{margin:0;font-size:12.5px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list))>.live-setup-step-heading{grid-column:1;grid-row:1/span 2}
 #root .dv-settings .live-setup-budget strong{font-size:24px}
 #root .dv-settings .live-setup-plan-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #root .dv-settings .live-setup-plan,#root .dv-settings .live-setup-position{padding:12px 14px}
@@ -111,9 +111,9 @@ html[data-theme] #root .premium-design-shell .dv-settings .money-switch-ask butt
 #root .dv-settings #settings-practice .live-setup-budget small{display:block}
 #root .dv-settings #settings-practice .practice-max-lots{grid-column:2;align-self:stretch;display:flex;align-items:center;margin:0}
 /* Real money: tidy slim rows */
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){align-content:center;grid-template-rows:auto auto}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>h3,
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type)>p{grid-column:1}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list)){align-content:center;grid-template-rows:auto auto}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list))>h3,
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list))>p{grid-column:1}
 html[data-theme] #root .premium-design-shell .dv-settings #settings-amount .settings-field,
 html[data-theme] #root .premium-design-shell .dv-settings #settings-amount .max-lots-field{padding:14px 16px!important}
 
@@ -123,8 +123,8 @@ html[data-theme] #root .premium-design-shell .dv-settings #settings-real .settin
 #root .dv-settings #settings-real .live-setup-card>.live-setup-lead{grid-column:span 7;align-self:center;margin:0;font-size:13.5px;opacity:.9}
 #root .dv-settings #settings-real .live-setup-card>.live-setup-status-grid{grid-column:span 8}
 #root .dv-settings #settings-real .live-setup-card>.live-setup-note{grid-column:span 4;display:flex;align-items:center;margin:0;font-size:12.5px;line-height:1.4}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){grid-column:span 6}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{grid-column:1/-1}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list)){grid-column:span 6}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list){grid-column:1/-1}
 #root .dv-settings #settings-real .live-setup-card>.live-setup-details{grid-column:1/-1}
 /* Status tiles: coloured accent edge instead of heavy boxes */
 #root .dv-settings #settings-real .live-setup-stat{position:relative;padding:10px 14px 10px 18px}
@@ -133,19 +133,19 @@ html[data-theme] #root .premium-design-shell .dv-settings #settings-real .settin
 #root .dv-settings #settings-real .live-setup-stat:nth-child(2)::before{background:#e0a93a}
 #root .dv-settings #settings-real .live-setup-stat:nth-child(3)::before{background:#8c9bb5}
 /* Buy step: title line, small explanation, then the three tiles */
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{padding:0;border:0;background:none}
-#root .dv-settings #settings-real .live-setup-step:last-of-type .live-setup-step-heading p{font-size:12px;line-height:1.45;opacity:.8}
-#root .dv-settings #settings-real .live-setup-step:last-of-type .live-setup-step-heading{margin:0}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list){padding:0;border:0;background:none}
+#root .dv-settings #settings-real .live-setup-step:has(>.live-setup-buy-list) .live-setup-step-heading p{font-size:12px;line-height:1.45;opacity:.8}
+#root .dv-settings #settings-real .live-setup-step:has(>.live-setup-buy-list) .live-setup-step-heading{margin:0}
 /* Practice-mode check: slim strip */
 #root .dv-settings #settings-real .live-paper-check{margin-top:10px;padding:4px 14px;border-radius:12px}
 #root .dv-settings #settings-real .live-setup-card>.live-setup-header{grid-column:span 5;padding:0 6px}
 #root .dv-settings #settings-real .live-setup-card>.live-setup-lead{grid-column:span 7;padding-left:8px}
-html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){padding:8px 16px;min-height:0;height:auto;align-self:start}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{margin-top:4px}
-html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:last-of-type){align-self:stretch}
+html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list)){padding:8px 16px;min-height:0;height:auto;align-self:start}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list){margin-top:4px}
+html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list)){align-self:stretch}
 
 /* ---- Colour-coded cards: each card gets its own tint (--tint) ---- */
-html[data-theme] #root .premium-design-shell .dv-settings :is(#settings-amount .settings-field,#settings-amount .max-lots-field,.live-setup-stat,.live-setup-budget,.live-setup-plan,.live-setup-position,#settings-real .live-setup-card>.live-setup-step:not(:last-of-type)){
+html[data-theme] #root .premium-design-shell .dv-settings :is(#settings-amount .settings-field,#settings-amount .max-lots-field,.live-setup-stat,.live-setup-budget,.live-setup-plan,.live-setup-position,#settings-real .live-setup-card>.live-setup-step:not(:has(>.live-setup-buy-list))){
   background:linear-gradient(135deg,color-mix(in srgb,var(--tint,#6c8cff) 24%,transparent),color-mix(in srgb,var(--tint,#6c8cff) 7%,transparent))!important;
   border:1px solid color-mix(in srgb,var(--tint,#6c8cff) 50%,transparent)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 14px -8px color-mix(in srgb,var(--tint,#6c8cff) 60%,transparent)}
@@ -179,15 +179,19 @@ html[data-theme] #root .premium-design-shell .dv-settings #settings-real .live-s
   background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 24%,transparent),color-mix(in srgb,var(--tint) 7%,transparent))!important;
   border:1px solid color-mix(in srgb,var(--tint) 50%,transparent)!important;border-radius:12px;color:inherit}
 /* Buy with one tap: column 1 = amount and its notes, column 2 = 13-point, column 3 = Scalp */
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;row-gap:0;align-items:start}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>.live-setup-step-heading{grid-column:1/-1;margin-bottom:10px}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>:is(.live-setup-budget,.live-setup-note,.live-setup-error){grid-column:1;margin:0 0 10px}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>.live-setup-buy-list{display:contents}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type .live-setup-buy-list>.live-setup-plan{grid-row:2/span 8;align-self:stretch;margin:0 0 10px}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type .live-setup-buy-list>.live-setup-plan:nth-child(1){grid-column:2}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type .live-setup-buy-list>.live-setup-plan:nth-child(2){grid-column:3}
-#root .dv-settings #settings-real .live-setup-card>.live-setup-step:last-of-type>.live-setup-budget{grid-row:2}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list){grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;row-gap:0;align-items:start}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list)>.live-setup-step-heading{grid-column:1/-1;margin-bottom:10px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list)>:is(.live-setup-budget,.live-setup-note,.live-setup-error){grid-column:1;margin:0 0 10px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list)>.live-setup-buy-list{display:contents}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list) .live-setup-buy-list>.live-setup-plan{grid-row:2/span 8;align-self:stretch;margin:0 0 10px}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list) .live-setup-buy-list>.live-setup-plan:nth-child(1){grid-column:2}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list) .live-setup-buy-list>.live-setup-plan:nth-child(2){grid-column:3}
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list)>.live-setup-budget{grid-row:2}
 /* Choosing Real: the whole page turns red while the question is open and while Real is on */
 html[data-theme] #root .premium-design-shell .dv-settings:has(.money-switch.is-real,.money-switch-ask){
   background:linear-gradient(180deg,rgba(194,48,63,.20),rgba(194,48,63,.06) 60%,transparent);
   box-shadow:inset 0 0 0 2px rgba(226,85,85,.55);border-radius:16px;padding:12px 14px 16px}
+/* Any step after "Buy with one tap" (e.g. the stop and exit test) takes a full row, so the page never has an empty half. */
+#root .dv-settings #settings-real .live-setup-card>.live-setup-step:has(>.live-setup-buy-list)~.live-setup-step{grid-column:1/-1;height:auto;align-self:start}
+/* With no note beside them, the status cards use the whole row. */
+#root .dv-settings #settings-real .live-setup-card>.live-setup-status-grid:not(:has(+.live-setup-note)){grid-column:1/-1}
