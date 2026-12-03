@@ -268,7 +268,7 @@ def download(client, store, start, end, pause=0.4, log=print, sleep=time.sleep):
             cursor = stop + timedelta(days=1)
             sleep(pause)
     answer, why = ask(client, EXPIRY_DATES, {'symbol': INDEX, 'range_from': start.isoformat(),
-                                             'range_to': (end + timedelta(days=10)).isoformat(), 'date_format': '1'})
+                                             'range_to': min(end + timedelta(days=10), date.today() - timedelta(days=1)).isoformat(), 'date_format': '1'})
     dates = sorted({datetime.strptime(d, '%Y-%m-%d').date() for d in find_dates(answer)}) if answer else []
     if not dates:
         return {'ok': False, 'stage': 'EXPIRY_DATES', 'reason': why}
