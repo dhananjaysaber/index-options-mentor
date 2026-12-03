@@ -16,7 +16,15 @@ const protectedRoutes = new Set([
 const pending = new Map();
 const recentlyCompleted = new Map();
 const routeBackoff = new Map();
-const SHORT_BACKOFF_MS = 2500;
+const SHORT_BACKOFF_MS = 30000;   // was 2.5 s: FYERS keeps refusing while we keep asking
+const BURST_WINDOW_MS = 300000;   // 3 refusals inside 5 minutes ...
+const BURST_PAUSE_MS = 600000;    // ... pause every FYERS data request for 10 minutes, in every tab
+const BUDGET_KEY = 'iom-fyers-request-log-v1';
+const BUDGET_WINDOW_MS = 60000;
+// FYERS Data allowance is 500 a minute on Prime and 50 on Standard (shared by everything on the account).
+// Stay well under it so a second tab or a burst can never reach the "blocked for the day" rule.
+export const FYERS_BUDGET_PER_MINUTE = FYERS_REFRESH.tier === 'prime' ? 240 : 40;
+const recentRefusals = [];
 
 function cooldownState() {
   try {
@@ -55,6 +63,14 @@ function saveCooldown(kind, message, route) {
     // A snapshot or candle throttle must not stop the independent 1s
     // NIFTY quote stream or automatic paper-position monitoring.
     const until = now + SHORT_BACKOFF_MS;
+    recentRefusals.push(now);
+    while (recentRefusals.length && now - recentRefusals[0] > BURST_WINDOW_MS) recentRefusals.shift();
+    if (recentRefusals.length >= 3) {
+      const pauseUntil = now + BURST_PAUSE_MS;
+      try { localStorage.setItem(COOLDOWN_KEY, JSON.stringify({ kind: 'burst', until: pauseUntil, message })); } catch {}
+      window.dispatchEvent(new CustomEvent('mentor:fyers-rate-limit', { detail: { kind: 'burst', until: pauseUntil, route, message } }));
+      return;
+    }
     if (route) routeBackoff.set(route, { kind, until, message });
     window.dispatchEvent(new CustomEvent('mentor:fyers-rate-limit', {
       detail: { kind, until, route, message }
@@ -70,6 +86,18 @@ function saveCooldown(kind, message, route) {
   }));
 }
 
+// Shared across tabs through localStorage. Returns false when this minute's allowance is used up.
+export function takeRequestBudget(now = Date.now(), limit = FYERS_BUDGET_PER_MINUTE, storage = (typeof localStorage === 'undefined' ? null : localStorage)) {
+  if (!storage) return true;
+  try {
+    const log = (JSON.parse(storage.getItem(BUDGET_KEY) || '[]') || []).filter(t => Number.isFinite(t) && now - t < BUDGET_WINDOW_MS);
+    if (log.length >= limit) return false;
+    log.push(now);
+    storage.setItem(BUDGET_KEY, JSON.stringify(log));
+  } catch { /* storage unavailable: do not block trading data over bookkeeping */ }
+  return true;
+}
+
 function refusedResponse(state) {
   const daily = state.kind === 'daily';
   return new Response(JSON.stringify({
@@ -77,7 +105,9 @@ function refusedResponse(state) {
     limitScope: daily ? 'daily' : 'temporary',
     error: daily
       ? 'FYERS Standard daily allowance exhausted. Requests are paused until the next market session; a manual retry cannot restore today\'s quota.'
-      : 'FYERS is rate limiting requests. Automatic requests are paused briefly to protect the allowance.',
+      : state.kind === 'burst'
+        ? 'FYERS asked us to slow down several times. Data requests are paused for a few minutes so FYERS does not block the account for the day.'
+        : 'FYERS is rate limiting requests. Automatic requests are paused briefly to protect the allowance.',
     authRequired: false
   }), { status: 429, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }
@@ -112,6 +142,11 @@ export function installFyersRequestGuard() {
     if (cached && cached.until > now) return cached.response.clone();
     if (pending.has(key)) return (await pending.get(key)).clone();
 
+    if (!takeRequestBudget()) {
+      // Over this minute's allowance: reuse the last good answer if it is recent, otherwise wait.
+      if (cached && now - cached.until < 30000) return cached.response.clone();
+      return refusedResponse({ kind: 'temporary' });
+    }
     const request = (async () => {
       const response = await nativeFetch(input, init);
       if (response.status === 429) {
