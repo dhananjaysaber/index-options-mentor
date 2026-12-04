@@ -12,7 +12,7 @@ export default function ExecutionConnectionPanel({terminal=false}){
     }catch(e){setError(e.message||'The execution check could not finish.');}finally{setBusy(false);}
   }
   return <details className={`settings-card live-setup-card live-paper-check${terminal?' tm-check':''}`} open={terminal||undefined}>
-    <summary><span><strong>Practice-mode system check</strong><small>Optional · tests paper trades only</small></span><span className="live-setup-badge">{result ? 'Passed' : 'Not checked'}</span></summary>
+    <summary><span><strong>Practice check</strong><small>Optional · tests practice trades only</small></span><span className="live-setup-badge">{result ? 'Passed' : 'Not checked'}</span></summary>
     <p>Checks the practice-trade exit rules using dummy orders. It does not place real trades or change your trade history.</p>
     <button type="button" className="live-setup-button" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'Run practice check'}</button>
     <div aria-live="polite">{result && <p className="live-setup-success">Practice checks passed for 13-point and Scalp. Each exit was recorded once. No real orders were sent.</p>}</div>

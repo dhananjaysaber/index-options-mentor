@@ -103,16 +103,15 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved, term
   const auto = (key, on) => on && chosen && amount > 0 ? { [key]: on, tradeAmount: amount } : { [key]: on };
 
   return <section className="settings-card live-setup-card practice-card" aria-label="Server practice">
-    <header className="live-setup-header">
-      <div><span className="live-setup-eyebrow">SERVER PRACTICE</span><h2>Practise in the live market</h2></div>
-      <span className="practice-badge">PRACTICE · PRETEND MONEY</span>
-    </header>
+    <header className="pr-hero"><div><h2>Practice</h2><p>Pretend money. No order goes to FYERS. It uses live prices and the same rules and limits as real.</p></div><span className="pr-badge">Pretend money</span></header>
+    {terminal && extra}
     {!status && <p className="live-setup-note" role="status">{problem || 'Checking server practice…'}</p>}
     {status?.attentionRequired && <p className="live-setup-error" role="alert">A practice trade needs attention. This can happen when fresh prices stop. This is practice only.</p>}
 
     {status && <>
       {unsaved && <p className="live-setup-note" role="status">Your new Trade amount is not saved. Tap Save settings under Trade amount.</p>}
       {chosen && Number(status.settings.tradeAmount) !== saved && <div className="live-setup-error" role="alert"><p>Automatic practice buying uses {money(status.settings.tradeAmount)}, not {money(saved)}. {amountProblem}</p><button className="live-setup-button" type="button" disabled={busy} onClick={() => change('practice-settings', { settings: { tradeAmount: saved } }, 'The amount was not changed.')}>Use {money(saved)}</button></div>}
+      <div className="pr-head"><h3>Practice buy<InfoTip label="How practice works">Whole lots that fit your saved Trade amount, up to your Maximum lots. One buy open at a time, the same stops and profit protection, new buys until 3:15 and forced selling from 3:18.</InfoTip></h3><span className="rm-chip">{money(status.settings.tradeAmount)}{savedMaxLots(status.settings).known ? ` · ${maxLotsText(status.settings.maxLots).replace('at most ', 'max ')}` : ''}</span></div>
       <div className="live-setup-buy-list">
         {STRATEGIES.map(([strategy, name]) => {
           const current = preview && preview.amount === amount && now - preview.askedAt <= FRESH_MS ? preview.trades[strategy] : null;
@@ -135,7 +134,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved, term
         })}
       </div>
 
-      <div className="live-setup-step"><h3>Open practice trades</h3>
+      <div className="live-setup-step"><h3>Open practice trades</h3><p className="pr-sub">Closed trades show in the Journal as Server practice.</p>
         {!status.positions.length && <p className="practice-empty">No open practice trades.</p>}
         {status.positions.map(position => {
           const gain = position.entry != null && position.lastPrice != null ? (position.lastPrice - position.entry) * position.quantity : null;
@@ -152,17 +151,13 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved, term
 
       {status.needsChecking?.length > 0 && <div className="live-setup-step"><h3>Practice trades needing a check</h3>{status.needsChecking.map(trade => <p key={trade.id}>{trade.symbol} · quantity {trade.quantity}: not closed on the day it was opened. No profit or loss was recorded.</p>)}</div>}
 
-      {terminal ? <div className="tm-practice-auto">
-        <section className="tm-step"><span className="tm-badge" aria-hidden="true">1</span><div className="tm-step-text"><h3>13-point practice auto-buy</h3><p className="tm-help">Allow 13-point to buy in practice.</p></div><div className="tm-step-control"><Auto title="13-point practice auto-buy" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('mentorAutoOpen', checked) }, 'The setting change was not confirmed.')} /></div></section>
-        <section className="tm-step"><span className="tm-badge" aria-hidden="true">2</span><div className="tm-step-text"><h3>Scalp practice auto-buy</h3><p className="tm-help">Allow Scalp to buy in practice.</p></div><div className="tm-step-control"><Auto title="Scalp practice auto-buy" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('scalpAutoOpen', checked) }, 'The setting change was not confirmed.')} /></div></section>
-        {extra}
-      </div> : <details className="live-setup-details"><summary>Automatic practice buying</summary><p>Works with the app closed, while the Paper / Real switch is on Paper. One trade at a time, manual or automatic.</p>
+      {terminal ? null : <details className="live-setup-details"><summary>Automatic practice buying</summary><p>Works with the app closed, while Real money is off. One trade at a time, manual or automatic.</p>
         <Auto title="13-point automatic practice buying" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('mentorAutoOpen', checked) }, 'The setting change was not confirmed.')} />
         <Auto title="Scalp automatic practice buying" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('scalpAutoOpen', checked) }, 'The setting change was not confirmed.')} />
       </details>}
     </>}
     {error && <p className="live-setup-error" role="alert">{error}</p>}
-    <p>Closed trades show in the Journal as “Server practice”.<InfoTip label="What practice cannot show">Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s own paper switches, under More settings, are separate.</InfoTip></p>
+    <p className="pr-sub">What practice cannot show<InfoTip label="What practice cannot show">Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s own paper switches, under More settings, are separate.</InfoTip></p>
   </section>;
 }
 

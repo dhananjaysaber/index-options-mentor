@@ -257,3 +257,21 @@ html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practi
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-plan > p { font-style: italic; opacity: .7; font-size: 13px; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-plan .practice-buy { width: calc(100% - 28px); margin: 12px 14px 0; border-radius: 10px; min-height: 44px; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-empty { padding: 16px; border-radius: 14px; border: 1px dashed rgba(255,255,255,.2); font-style: italic; opacity: .7; }
+
+/* Practice tab: same shape as Real money */
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .practice-card { display: block; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .pr-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px; margin: 0 0 12px; border-radius: 18px; border: 1px solid rgba(91,140,255,.35); background: rgba(91,140,255,.08); }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .pr-hero h2 { margin: 0; font-size: 22px; font-weight: 700; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .pr-hero p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; opacity: .8; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .pr-badge { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; background: rgba(91,140,255,.16); border: 1px solid rgba(91,140,255,.35); color: #9db9ff; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .pr-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 0 12px; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .pr-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .pr-sub { margin: 3px 0 0; font-size: 12px; font-style: italic; opacity: .68; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-buy-list { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px; width: 100%; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-step { width: 100%; box-sizing: border-box; border: 0; padding: 0; background: none; margin-top: 22px; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-step h3 { margin: 0; font-size: 17px; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check { display: block; margin: 0; padding: 12px 4px; border: 0; border-bottom: 1px solid var(--t-line); background: none; border-radius: 0; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; list-style: none; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check > summary strong { font-size: 15px; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check > summary small { display: block; font-size: 12px; font-style: italic; opacity: .68; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check > p { margin: 6px 0 8px; font-size: 12px; font-style: italic; opacity: .68; }

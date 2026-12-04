@@ -34,3 +34,11 @@ test('Positions has a desktop table with Sell last, and the phone menu links eve
   for (const id of ['start', 'settings-amount', 'settings-practice', 'settings-filters', 'settings-real', 'settings-more']) assert.match(menu, new RegExp(`setting\\('${id}'`));
   assert.match(read('src/components/TerminalSettings.css'), /grid-template-columns: 320px/);
 });
+
+test('the Practice tab is shaped like Real money: hero, slim check, slim buy header', () => {
+  const practice = read('src/components/ServerPracticePanel.jsx');
+  assert.match(practice, /className="pr-hero"/);
+  assert.match(practice, /className="pr-head"/);
+  assert.doesNotMatch(practice, /tm-practice-auto/);
+  assert.doesNotMatch(read('src/components/ExecutionConnectionPanel.jsx'), /paper trades/);
+});
