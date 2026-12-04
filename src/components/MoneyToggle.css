@@ -21,3 +21,4 @@ html[data-theme] #root .ms-ask small{display:block;margin:4px 0 10px;opacity:.8}
 html[data-theme] #root .ms-ask div{display:flex;gap:8px;justify-content:flex-end}
 html[data-theme] #root .ms-ask button{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font-weight:700;cursor:pointer}
 html[data-theme] #root .ms-ask .ms-yes{background:#d23f3f;border-color:#d23f3f;color:#fff}
+html[data-theme] #root .ms-text p:empty{display:none}

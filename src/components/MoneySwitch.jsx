@@ -46,7 +46,7 @@ export default function MoneySwitch({ server, hero = false }) {
           : unreadable ? 'The switch could not be read. Nothing new can be bought. Turn it off to reset.'
             : on ? `ON. Buy sends a real order to FYERS. Real automatic buying: ${autos.length ? autos.join(' and ') : 'off'}. It switches itself off at midnight tonight, India time.`
               : cannot ? 'Off. Real money is locked on your server.'
-                : 'Off. No real order can be sent. Switch on to allow real buys until midnight tonight, India time. It switches itself off every night.'}</p>
+                : hero ? 'Off. No real order can be sent. Switch on to allow real buys until midnight tonight, India time. It switches itself off every night.' : ''}</p>
       </div>
       <button type="button" ref={toggle} role="switch" aria-checked={on} aria-label="Real money" className="ms-switch" disabled={busy || cannot} onClick={press}><i /></button>
     </div>
