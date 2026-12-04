@@ -4,7 +4,7 @@ import { TradeDetails } from './History.jsx';
 import InfoTip from './InfoTip.jsx';
 import { explainTrade, summariseTrades } from '../services/researchAnalysis.js';
 import { hideTestCopies, isScalpRecord, matchingCopy, tradeSource } from '../services/journalFilters.js';
-import { TESTS, closeReason, inDates, optionName, rowsFor, shownViews, strategyName, whoBought } from '../services/desktopViews.js';
+import { TESTS, closeReason, inDates, filterReadings, optionName, rowsFor, shownViews, strategyName, versionName, whoBought } from '../services/desktopViews.js';
 import './DesktopViews.css';
 
 const number = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
@@ -62,13 +62,14 @@ function SidePanel({ trade, isTest, copy }) {
     ['Quantity', trade.quantity ?? '—'],
     ['Opened', `${date(trade)}, ${time(trade)}`],
     ['Held', number(trade.heldMinutes) ? `${Math.round(Number(trade.heldMinutes))} min` : '—'],
+    ...filterReadings(trade),
     ...(number(trade.peakUnrealizedPnl) ? [['Highest profit seen', result(trade.peakUnrealizedPnl)]] : []),
     ...(number(trade.maxProfitGivebackPnl) ? [['Profit given back', amount(trade.maxProfitGivebackPnl)]] : [])
   ];
   return <aside className="dv-card dv-detail" aria-label="Selected trade">
     <small>Selected trade{isTest ? ` · ${testName(trade)}` : ''}</small>
     <strong className={`dv-money ${tone(trade.pnl)}`}>{result(trade.pnl)} <em>{rText(trade.rAchieved)}</em></strong>
-    <p>{optionName(trade.symbol).name} · {strategyName(trade)}<br />{isTest ? 'Saved by a research test' : who === 'Auto' ? 'Bought automatically' : who === 'You tapped' ? 'You tapped Buy' : 'Who bought: not saved'}<br />Closed: <b>{closeReason(trade)}</b></p>
+    <p>{optionName(trade.symbol).name} · {strategyName(trade)}<br />Rules followed: <b>{versionName(trade)}</b><br />{isTest ? 'Saved by a research test' : who === 'Auto' ? 'Bought automatically' : who === 'You tapped' ? 'You tapped Buy' : 'Who bought: not saved'}<br />Closed: <b>{closeReason(trade)}</b></p>
     {copy && <p className="dv-note">The {testName(copy)} also saved this setup. It is listed once here.</p>}
     <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <section className="dv-why" aria-label="Analysis"><h2>Analysis</h2><small>{analysis.cohortLabel}</small>
@@ -112,11 +113,11 @@ export default function DesktopJournal({ rows, archive = false }) {
         </InfoTip></p> : <Tiles trades={list} />}
       <section className="dv-card dv-table" aria-label="Trades">
         {!list.length ? <p className="dv-empty">{empty}</p>
-          : <table><thead><tr><th>{isTest ? 'Setup time' : 'When bought'}</th><th>Option</th><th>Strategy</th><th>Bought → Sold</th><th>Why it closed</th><th className="dv-right">Result</th></tr></thead><tbody>
+          : <table><thead><tr><th>{isTest ? 'Setup time' : 'When bought'}</th><th>Option</th><th>Rules followed</th><th>Bought → Sold</th><th>Why it closed</th><th className="dv-right">Result</th></tr></thead><tbody>
             {list.map(trade => <tr key={keyOf(trade)} className={selected === trade ? 'dv-selected' : ''} onClick={() => setPicked(keyOf(trade))}>
               <td>{date(trade)}<small>{time(trade)}</small></td>
               <td><button type="button" className="dv-link" aria-pressed={selected === trade} onClick={() => setPicked(keyOf(trade))}>{optionName(trade.symbol).name} ›</button><small>{optionName(trade.symbol).expiry}</small></td>
-              <td>{strategyName(trade)}<small>{isTest ? savedBy(trade) : whoBought(trade)}</small></td>
+              <td>{versionName(trade)}<small>{isTest ? savedBy(trade) : whoBought(trade)}</small></td>
               <td>{price(trade.entry)} → {price(trade.exit)}<small>{trade.quantity ?? '—'} qty</small></td><td>{closeReason(trade)}</td><td className={`dv-right dv-money ${tone(trade.pnl)}`}>{result(trade.pnl)}<small>{rText(trade.rAchieved)}</small></td></tr>)}
           </tbody></table>}
       </section>

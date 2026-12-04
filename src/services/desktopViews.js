@@ -5,9 +5,9 @@ import { isRealTrade } from './researchAnalysis.js';
 // Each box keeps its own totals. Totals are never added across boxes.
 export const VIEWS = [
   { id: 'real', name: 'Real money', note: 'Real orders. Kept apart from all practice.', has: t => isRealTrade(t) },
-  { id: 'mine', name: 'My practice', note: 'Your server trades. Same rules as real. Pretend money.', has: t => tradeSource(t) === 'serverPractice' },
-  { id: 'tests', name: 'Research tests', note: 'Experiments the app records. Not your trades.', has: t => tradeSource(t).startsWith('research') },
-  { id: 'old', name: 'Old app practice', note: 'Saved by the app. Not server practice or a test.', has: t => tradeSource(t) !== 'serverPractice' && !tradeSource(t).startsWith('research') }
+  { id: 'mine', name: 'Practice trades', note: 'Pretend money, same rules as real.', has: t => tradeSource(t) === 'serverPractice' },
+  { id: 'tests', name: 'Background tests', note: 'The app tests ideas by itself. Not your trades.', has: t => tradeSource(t).startsWith('research') },
+  { id: 'old', name: 'Older app trades', note: 'Saved before the server took over.', has: t => tradeSource(t) !== 'serverPractice' && !tradeSource(t).startsWith('research') }
 ];
 const viewOf = trade => (isRealTrade(trade) ? 'real' : VIEWS.slice(1).find(view => view.has(trade)).id);
 export const rowsFor = (rows, id) => rows.filter(row => viewOf(row) === id);
@@ -60,6 +60,28 @@ export function optionName(symbol) {
 }
 
 export const strategyName = trade => (isScalpRecord(trade) ? 'Scalp' : '13-point');
+
+// Which version of the rules a trade followed, in plain words. New trades carry the version
+// saved at entry. Older trades are named from what was saved; nothing is guessed.
+export function versionName(trade) {
+  const tags = Array.isArray(trade?.entryFilters) ? trade.entryFilters.filter(tag => typeof tag === 'string' && tag.includes(' · ')) : [];
+  if (tags.length) {
+    const [first, ...rest] = tags;
+    return [first, ...rest.map(tag => tag.split(' · ').slice(1).join(' · '))].join(' + ');
+  }
+  const source = tradeSource(trade);
+  if (source.startsWith('research')) return `${strategyName(trade)} · background test`;
+  if (whoBought(trade) === 'You tapped') return `${strategyName(trade)} · bought by hand`;
+  if (source === 'serverPractice' || isRealTrade(trade)) return `${strategyName(trade)} · standard`;
+  return `${strategyName(trade)} · standard (older)`;
+}
+const READING_NAMES = { entryTime: 'Time at entry', roomPoints: 'Room (points)', stopDistance: 'Stop distance (points)', atr: 'Average candle size', bodyRatio: 'Candle body' };
+export function filterReadings(trade) {
+  const readings = trade?.entryFilterReadings;
+  if (!readings || typeof readings !== 'object') return [];
+  return Object.entries(READING_NAMES).filter(([key]) => readings[key] !== undefined && readings[key] !== null)
+    .map(([key, label]) => [label, typeof readings[key] === 'number' ? String(Math.round(readings[key] * 100) / 100) : String(readings[key])]);
+}
 
 const day = value => new Date(new Date(value).getTime() + 19800000).toISOString().slice(0, 10);
 export function inDates(trade, range, now = Date.now()) {
