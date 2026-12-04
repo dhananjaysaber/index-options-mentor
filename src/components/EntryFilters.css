@@ -6,3 +6,4 @@ html[data-theme] #root .entry-filters .ef-switches .rm-toggle{display:flex;flex-
 html[data-theme] #root .entry-filters .ef-switches .rm-toggle>span:first-child{display:inline;font-weight:600}
 html[data-theme] #root .entry-filters>.tm-help{padding:10px 14px;margin:0}
 @media(max-width:700px){html[data-theme] #root .entry-filters .ef-row{grid-template-columns:1fr}}
+html[data-theme] #root .entry-filters .ef-group{margin:14px 14px 2px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}

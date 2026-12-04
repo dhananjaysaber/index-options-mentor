@@ -98,7 +98,7 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
       <Fold id="settings-practice" title="Practice" copy="Pretend money. No order goes to FYERS">
         <ServerPracticePanel terminal={terminal} extra={terminal ? <ExecutionConnectionPanel terminal /> : null} tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
       </Fold>
-      <Fold id="settings-filters" title="Tested entry filters" copy="Optional extra checks before an automatic buy">
+      <Fold id="settings-filters" title="Auto-buy and filters" copy="Automatic buying and extra checks">
         <EntryFilters />
       </Fold>
       <Fold id="settings-real" title="Real money" copy="Real orders, trades and connection checks">
