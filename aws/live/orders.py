@@ -258,7 +258,12 @@ class Orders:
             raise ValueError('BROKER_ORDER_MISMATCH')
         if order.get('clientId',self.account_id) != self.account_id:
             raise ValueError('ACCOUNT_MISMATCH')
-        if expected['type']==4 and (order.get('type')!=4 or order.get('productType')!='INTRADAY'):
+        # When a stop fires, FYERS shows the finished order as a plain Limit order at the
+        # stop's own limit price. That is still our stop, but only once it is fully filled.
+        fired = (order.get('type')==1 and order.get('status')==2 and order.get('filledQty')==expected['qty'] and
+                 isinstance(order.get('limitPrice'),(int,float)) and not isinstance(order.get('limitPrice'),bool) and
+                 abs(float(order['limitPrice'])-float(expected.get('limitPrice',-1)))<1e-9)
+        if expected['type']==4 and ((order.get('type')!=4 and not fired) or order.get('productType')!='INTRADAY'):
             raise ValueError('BROKER_PROTECTION_MISMATCH')
         filled, remaining, price = order.get('filledQty'), order.get('remainingQuantity'), order.get('tradedPrice')
         if type(filled) is not int or type(remaining) is not int or min(filled,remaining) < 0 or filled+remaining != expected['qty']:
