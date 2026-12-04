@@ -1,0 +1,12 @@
+html[data-theme] #root .premium-design-shell .so-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 18px;margin:12px 0 0;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);box-sizing:border-box}
+html[data-theme] #root .so-who{display:flex;align-items:center;gap:14px;min-width:0}
+html[data-theme] #root .so-avatar{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(91,140,255,.16);border:1px solid rgba(91,140,255,.4);color:#9db9ff}
+html[data-theme] #root .so-eyebrow{display:block;font-size:10px;letter-spacing:.16em;font-weight:700;opacity:.6}
+html[data-theme] #root .so-card h3{display:flex;align-items:center;gap:8px;margin:2px 0 0;font-size:16px}
+html[data-theme] #root .so-ok{font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(62,207,142,.15);color:#3ecf8e}
+html[data-theme] #root .so-card p{margin:4px 0 0;font-size:12px;font-style:italic;line-height:1.5;opacity:.68}
+html[data-theme] #root .so-acts{display:flex;gap:8px;flex:none}
+html[data-theme] #root .so-acts button{min-height:40px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:700;background:transparent;cursor:pointer}
+html[data-theme] #root .so-out{border:1px solid rgba(91,140,255,.5);color:#cfe0ff;background:rgba(91,140,255,.12)!important}
+html[data-theme] #root .so-all{border:1px solid rgba(226,85,85,.55);color:#ff9a9a}
+@media(max-width:700px){html[data-theme] #root .premium-design-shell .so-card{flex-direction:column;align-items:stretch}html[data-theme] #root .so-acts{width:100%}html[data-theme] #root .so-acts button{flex:1}}
