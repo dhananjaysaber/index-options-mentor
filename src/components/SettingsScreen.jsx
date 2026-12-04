@@ -6,6 +6,7 @@ import DailyChecklist from './DailyChecklist.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
 import './DesktopViews.css';
 import './SettingsCompact.css';
+import './SettingsTerminal.css';
 
 const SECTIONS = [
   ['start', 'Daily checklist', 'Do this before the market'],
