@@ -1,5 +1,5 @@
 import { useState } from 'react';
-export default function ExecutionConnectionPanel(){
+export default function ExecutionConnectionPanel({terminal=false}){
   const [busy,setBusy]=useState(false),[result,setResult]=useState(null),[error,setError]=useState('');
   async function check(){
     if(busy)return;setBusy(true);setError('');setResult(null);
@@ -11,7 +11,7 @@ export default function ExecutionConnectionPanel(){
       setResult(data);
     }catch(e){setError(e.message||'The execution check could not finish.');}finally{setBusy(false);}
   }
-  return <details className="settings-card live-setup-card live-paper-check">
+  return <details className={`settings-card live-setup-card live-paper-check${terminal?' tm-check':''}`} open={terminal||undefined}>
     <summary><span><strong>Practice-mode system check</strong><small>Optional · tests paper trades only</small></span><span className="live-setup-badge">{result ? 'Passed' : 'Not checked'}</span></summary>
     <p>Checks the practice-trade exit rules using dummy orders. It does not place real trades or change your trade history.</p>
     <button type="button" className="live-setup-button" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'Run practice check'}</button>

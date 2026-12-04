@@ -7,7 +7,7 @@ import AppSignOutPanel from './AppSignOutPanel.jsx';
 import ExecutionConnectionPanel from './ExecutionConnectionPanel.jsx';
 import { useEffect, useId, useState } from 'react';
 
-export default function SettingsPanel({ settings, onSave }) {
+export default function SettingsPanel({ settings, onSave, terminal = false }) {
   const [draft, setDraft] = useState(settings);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -53,6 +53,23 @@ export default function SettingsPanel({ settings, onSave }) {
     <section className="settings-page panel">
       <SettingsMoneySwitch />
       <Fold id="settings-amount" title="Trade amount" copy="How much to use for each trade, and Maximum lots">
+        {terminal ? <>
+          <TStep n={1} title="Amount per trade" help="Enter the amount you want to use for each trade.">
+            <div className="tm-inputs">
+              <label className="tm-field"><span>Amount per trade (₹)</span><input className="tm-amount" type="number" min="1" step="100" value={draft.tradeAmount} onChange={e => update('tradeAmount', e.target.value)} /></label>
+              <button type="button" className="tm-primary" onClick={() => save(true)} disabled={saving}>{saving ? 'Saving…' : saved ? 'Saved' : 'Save'}</button>
+            </div>
+            <p className="tm-help">{sizingError || `Saved on this device: ₹${Number(settings.tradeAmount).toLocaleString('en-IN')} per trade. Charges are extra. One trade open at a time.`}</p>
+          </TStep>
+          <TStep n={2} title="Maximum lots" help="Set the most lots a single trade can buy."><MaxLotsField /></TStep>
+          <TStep n={3} title="Capital and risk" help="Used for risk calculations and checks.">
+            <div className="tm-inputs">
+              <label className="tm-field"><span>Capital</span><input type="number" min="10000" step="5000" value={draft.capital} onChange={e => update('capital', e.target.value)} /></label>
+              <label className="tm-field"><span>Risk %</span><input type="number" min="0.1" max="10" step="0.1" value={draft.riskPct} onChange={e => update('riskPct', e.target.value)} /></label>
+              <button type="button" className="tm-primary" onClick={() => save(false)} disabled={saving}>{saving ? 'Saving…' : saved ? 'Saved' : 'Save'}</button>
+            </div>
+          </TStep>
+        </> : <>
         <div className="settings-grid">
         <SettingsCard title="Trade amount and account settings" copy="Enter your amount, then tap Save settings." info="Mentor uses the selected option price and its exchange lot size to buy whole lots within this amount. A trade is skipped when the amount cannot cover one lot.">
           <Field label="Capital" hint="Used for risk calculations.">
@@ -75,13 +92,14 @@ export default function SettingsPanel({ settings, onSave }) {
         </button>
         <span className={saved ? 'settings-success-copy' : ''}>{saved ? 'Saved.' : 'Saved on this device.'}</span>
       </div>
+        </>}
       </Fold>
       <Fold id="settings-practice" title="Practice" copy="Pretend money. No order goes to FYERS">
-        <ServerPracticePanel tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
+        <ServerPracticePanel terminal={terminal} extra={terminal ? <ExecutionConnectionPanel terminal /> : null} tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
       </Fold>
       <Fold id="settings-real" title="Real money" copy="Real orders, trades and connection checks">
-        <LiveOrderPanel tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
-        <ExecutionConnectionPanel />
+        <LiveOrderPanel terminal={terminal} tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
+        {!terminal && <ExecutionConnectionPanel />}
       </Fold>
       <Fold id="settings-more" title="More settings" copy="App paper switches, rules and sign out">
         <div className="settings-grid">
@@ -128,6 +146,10 @@ function Fold({ id, title, copy, children }) {
     <summary><strong>{title}</strong><small>{copy}</small></summary>
     <div className="settings-fold-body">{children}</div>
   </details>;
+}
+
+function TStep({ n, title, help, children }) {
+  return <section className="tm-step"><span className="tm-badge" aria-hidden="true">{n}</span><div className="tm-step-text"><h3>{title}</h3><p className="tm-help">{help}</p></div><div className="tm-step-control">{children}</div></section>;
 }
 
 function SettingsCard({ title, copy, info, children }) {

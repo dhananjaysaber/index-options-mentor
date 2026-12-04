@@ -10,7 +10,7 @@ const FRESH_MS = 6000;
 const fetcher = (url, init) => fetch(url, init);
 const money = value => value != null && Number.isFinite(Number(value)) ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(value)) : '—';
 
-export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
+export default function ServerPracticePanel({ tradeAmount, chosen, unsaved, terminal = false, extra = null}) {
   const [status, setStatus] = useState(null);
   const [problem, setProblem] = useState('');
   const [error, setError] = useState('');
@@ -155,10 +155,14 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
 
       {status.needsChecking?.length > 0 && <div className="live-setup-step"><h3>Practice trades needing a check</h3>{status.needsChecking.map(trade => <p key={trade.id}>{trade.symbol} · quantity {trade.quantity}: not closed on the day it was opened. No profit or loss was recorded.</p>)}</div>}
 
-      <details className="live-setup-details"><summary>Automatic practice buying</summary><p>Works with the app closed, while the Paper / Real switch is on Paper. One trade at a time, manual or automatic.</p>
+      {terminal ? <div className="tm-practice-auto">
+        <section className="tm-step"><span className="tm-badge" aria-hidden="true">1</span><div className="tm-step-text"><h3>13-point practice auto-buy</h3><p className="tm-help">Allow 13-point to buy in practice.</p></div><div className="tm-step-control"><Auto title="13-point practice auto-buy" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('mentorAutoOpen', checked) }, 'The setting change was not confirmed.')} /></div></section>
+        <section className="tm-step"><span className="tm-badge" aria-hidden="true">2</span><div className="tm-step-text"><h3>Scalp practice auto-buy</h3><p className="tm-help">Allow Scalp to buy in practice.</p></div><div className="tm-step-control"><Auto title="Scalp practice auto-buy" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('scalpAutoOpen', checked) }, 'The setting change was not confirmed.')} /></div></section>
+        {extra}
+      </div> : <details className="live-setup-details"><summary>Automatic practice buying</summary><p>Works with the app closed, while the Paper / Real switch is on Paper. One trade at a time, manual or automatic.</p>
         <Auto title="13-point automatic practice buying" checked={Boolean(status.settings.mentorAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('mentorAutoOpen', checked) }, 'The setting change was not confirmed.')} />
         <Auto title="Scalp automatic practice buying" checked={Boolean(status.settings.scalpAutoOpen)} disabled={busy} onChange={checked => change('practice-settings', { settings: auto('scalpAutoOpen', checked) }, 'The setting change was not confirmed.')} />
-      </details>
+      </details>}
     </>}
     {error && <p className="live-setup-error" role="alert">{error}</p>}
     <p>Closed trades show in the Journal as “Server practice”.<InfoTip label="What practice cannot show">Results are before charges. Practice cannot show whether FYERS would accept, fill or trigger a real order the same way, and it has no part fills. A real FYERS stop can work while your server is down; a practice stop cannot. The app’s own paper switches, under More settings, are separate.</InfoTip></p>
@@ -166,4 +170,4 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved }) {
 }
 
 function Stat({ label, value }) { return <div className="live-setup-stat"><span>{label}</span><strong>{value}</strong></div>; }
-function Auto({ title, checked, disabled, onChange }) { return <label className="live-setup-toggle"><span>{title}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} /></label>; }
+function Auto({ title, checked, disabled, onChange }) { return <label className="live-setup-toggle"><span>{title}</span><span className="tm-state" aria-hidden="true">{checked ? 'ON' : 'OFF'}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} /></label>; }

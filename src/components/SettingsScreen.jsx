@@ -6,14 +6,14 @@ import DailyChecklist from './DailyChecklist.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
 import './DesktopViews.css';
 import './SettingsCompact.css';
-import './SettingsTerminal.css';
+import './TerminalSettings.css';
 
 const SECTIONS = [
-  ['start', 'Daily checklist', 'Do this before the market'],
-  ['settings-amount', 'Trade amount', 'How much each trade may use'],
-  ['settings-practice', 'Practice', 'Pretend money'],
-  ['settings-real', 'Real money', 'Real orders and checks'],
-  ['settings-more', 'More settings', 'Tests, rules, sign out']
+  ['start', 'Daily checklist', 'Do this before the market', 'Do these every morning before 9:10 am India time, in order.'],
+  ['settings-amount', 'Trade amount', 'How much each trade may use', 'How much each trade may use, and the most lots it can buy.'],
+  ['settings-practice', 'Practice', 'Pretend money', 'Pretend money. No order goes to FYERS.'],
+  ['settings-real', 'Real money', 'Real orders and checks', 'Real orders, trades and connection checks.'],
+  ['settings-more', 'More settings', 'Tests, rules, sign out', 'Test recording, copy details, rules and sign out.']
 ];
 
 export default function SettingsScreen({ desktop, settings, onSave }) {
@@ -32,15 +32,17 @@ export default function SettingsScreen({ desktop, settings, onSave }) {
   }, [desktop, section]);
 
   const contents = desktop ? undefined : { display: 'contents' };
-  return <div className={`fyers-ref-page fyers-ref-settings${desktop ? ' dv-page dv-settings' : ''}`}>
-    <h1>Settings</h1><p>{desktop ? 'See what is on, then change one thing at a time.' : 'Start here each trading day'}</p>
-    {desktop && <StatusRow read={read} settings={settings} />}
+  const current = SECTIONS.find(([id]) => id === section);
+  return <div className={`fyers-ref-page fyers-ref-settings${desktop ? ' dv-page dv-settings tm' : ''}`}>
+    <h1>Settings</h1>{!desktop && <p>Start here each trading day</p>}
+    {desktop && <div className="tm-status-wrap"><StatusRow read={read} settings={settings} /></div>}
     <div className={desktop ? 'dv-settings-layout' : undefined} style={contents}>
       {desktop && <nav className="dv-menu" aria-label="Settings sections">{SECTIONS.map(([id, name, note]) =>
         <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}><strong>{name}</strong><span>{note}</span></button>)}</nav>}
-      <div className={desktop ? 'dv-section' : undefined} style={contents} data-section={desktop ? section : undefined} ref={body}>
+      <div className={desktop ? 'dv-section tm-content' : undefined} style={contents} data-section={desktop ? section : undefined} ref={body}>
+        {desktop && <header className="tm-title"><h2>{current[1]}</h2><p>{current[3]}</p></header>}
         <div className={desktop ? 'dv-start' : undefined} style={contents}><DailyChecklist onRead={setRead} /></div>
-        <div id="fyers-ref-advanced-settings" className="fyers-ref-full-settings open"><SettingsPanel settings={settings} onSave={onSave} /></div>
+        <div id="fyers-ref-advanced-settings" className="fyers-ref-full-settings open"><SettingsPanel settings={settings} onSave={onSave} terminal={desktop} /></div>
       </div>
     </div>
   </div>;
@@ -64,5 +66,5 @@ function StatusRow({ read, settings }) {
     ['Practice auto-buy', known ? [on.length ? `On · ${on.join(' and ')}` : 'Off', ''] : unknown],
     ['Real buying', orders?.realMoneyEnabled === true && orders.money?.mode === 'PAPER' ? ['Off · switch on Paper', ''] : orders?.realMoneyEnabled === true ? ['ON · real orders', 'bad'] : orders?.realMoneyEnabled === false && !orders.waitingForTradingLogin ? ['Off', ''] : unknown]
   ];
-  return <div className="dv-status" role="status">{chips.map(([label, [value, kind]]) => <div key={label}><span>{label}</span><strong className={kind ? `dv-${kind}` : ''}>{value}</strong></div>)}</div>;
+  return <div className="dv-status" role="status">{chips.map(([label, [value, kind]]) => <div key={label} className={kind === 'bad' ? 'tm-danger' : undefined}><span><i className={`tm-dot ${kind ? `dv-${kind}` : ''}`} aria-hidden="true" />{label}</span><strong className={kind ? `dv-${kind}` : ''}>{value}</strong></div>)}</div>;
 }

@@ -7,6 +7,10 @@ import { startTradingLogin } from '../services/tradingLogin.js';
 
 const fetcher = (url, init) => fetch(url, init);
 const PRICE_WAIT_MS = 120000;
+const ACT = {
+  fyers: 'Connect FYERS', trading: 'Connect trading account', prices: 'Connect live prices',
+  'practice-off': 'Turn practice auto-buy off', real: 'Open Real money', check: 'Check again'
+};
 const TAP = {
   fyers: 'Tap to connect', trading: 'Tap to connect', prices: 'Tap to connect',
   'practice-off': 'Tap to turn practice auto-buy off', real: 'Tap to open Real money', check: 'Tap to check again'
@@ -109,8 +113,10 @@ export default function DailyChecklist({ onRead }) {
       if (action === 'prices' && waitingForPrices) action = null;
       const working = busy && (busy === action || busy === `check-${row.id}`);
       const body = <>
-        <span className="daily-step-top"><strong>{index + 1}. {row.title}</strong><span className="daily-state">{row.label}</span></span>
+        <span className="daily-badge" aria-hidden="true">{index + 1}</span>
+        <span className="daily-step-top"><strong><span className="daily-num">{index + 1}. </span>{row.title}</strong><span className="daily-state">{row.label}</span></span>
         <span className="daily-note">{row.note}</span>
+        <span className="daily-act">{working ? 'Please wait…' : ACT[action || 'check']}</span>
         <span className="daily-tap-line">{working ? (action ? 'Please wait…' : 'Checking…') : `${TAP[action || 'check']} ›`}</span>
       </>;
       const tap = { fyers: null, trading: tradingLogin, prices: priceLogin, 'practice-off': practiceOff, real: () => openSection('settings-real') }[action];

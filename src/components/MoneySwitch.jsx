@@ -1,10 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** The Paper / Real switch. It shows only what your server reports. */
 export default function MoneySwitch({ server, showLock = false }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  const realButton = useRef(null);
+  // Escape cancels the question and returns to the Real button.
+  useEffect(() => {
+    if (!asking) return undefined;
+    const key = event => { if (event.key === 'Escape') { setAsking(false); realButton.current?.focus(); } };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [asking]);
   const status = server.status;
   const money = status?.money;
   if (!status) return <section className="fyers-ref-card money-switch" aria-label="Paper or real money"><p role="status">{server.problem || 'Checking the Paper / Real switch…'}</p></section>;
@@ -26,7 +34,7 @@ export default function MoneySwitch({ server, showLock = false }) {
   return <section className={`fyers-ref-card money-switch ${mode === 'REAL' ? 'is-real' : 'is-paper'}`} aria-label="Paper or real money">
     <div className="money-switch-buttons" role="group" aria-label="Choose Paper or Real">
       <button type="button" aria-pressed={mode === 'PAPER'} disabled={busy} onClick={() => choose('PAPER')}>Paper</button>
-      <button type="button" aria-pressed={mode === 'REAL'} disabled={busy || mode !== 'PAPER' || !money.realAvailable} onClick={() => { setProblem(''); setAsking(true); }}>Real</button>
+      <button type="button" ref={realButton} aria-pressed={mode === 'REAL'} disabled={busy || mode !== 'PAPER' || !money.realAvailable} onClick={() => { setProblem(''); setAsking(true); }}>Real</button>
     </div>
     <p role="status">{busy ? 'Waiting for your server…'
       : mode === 'REAL' ? `REAL MONEY. Buy sends a real order to FYERS. Real automatic buying: ${autos.length ? `ON for ${autos.join(' and ')}` : 'off'}. Goes back to Paper tomorrow.`

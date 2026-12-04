@@ -9,7 +9,7 @@ const STRATEGIES = [['CORE', '13-point'], ['SCALP', 'Scalp']];
 // The figures beside a Buy button are never more than a few seconds old.
 const FRESH_MS = 6000;
 
-export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
+export default function LiveOrderPanel({ tradeAmount, chosen, unsaved, terminal = false }) {
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -149,7 +149,7 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
   const autoLocked = !enabled || onPaper;
   const openTrades = status?.positions || [];
 
-  return <section className="rm" aria-label="Real-money trading setup">
+  return <section className={`rm${terminal ? ' tm-real' : ''}`} aria-label="Real-money trading setup">
     <header className="rm-top">
       <div><span className="rm-eyebrow">REAL MONEY</span><p className="rm-lead">{lead}</p></div>
       <span className={`rm-badge ${enabled && !onPaper ? 'is-on' : 'is-off'}`}>{badge}</span>
@@ -186,9 +186,8 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
           const shown = current?.available ? current : null;
           const outcome = outcomes[strategy];
           return <div className="rm-buy" role="region" aria-label={`${name} real-money buy`} key={strategy}>
-            <span className="rm-tag">{name}</span>
+            <div className="rm-buy-head"><span className="rm-tag">{name}</span>{shown && <h4>{shown.symbol}</h4>}</div>
             {shown ? <>
-              <h4>{shown.symbol}</h4>
               <dl>
                 <div><dt>Quantity</dt><dd>{shown.quantity} ({shown.lots} {shown.lots === 1 ? 'lot' : 'lots'})</dd></div>
                 <div><dt>Cost</dt><dd>{money(shown.premiumCost)} + charges</dd></div>
@@ -206,8 +205,8 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved }) {
 
     <section className="rm-step" aria-label="Automatic buying">
       <div className="rm-step-head"><span className="rm-num">3</span><div><h3>Automatic buying</h3><p>{autoLocked ? (!enabled ? 'Unavailable while real-money buying is switched off.' : 'Unavailable while the switch is on Paper.') : 'Your server buys by itself when a strategy signals. Moving the Paper / Real switch turns both off.'}</p></div></div>
-      <AutoToggle title="13-point automatic buying" checked={!onPaper && Boolean(status?.settings?.mentorAutoOpen)} disabled={busy || autoLocked || !status} onChange={checked => run(async () => { await api('settings', { settings: auto('mentorAutoOpen', checked) }); await quietRefresh(); })} />
-      <AutoToggle title="Scalp automatic buying" checked={!onPaper && Boolean(status?.settings?.scalpAutoOpen)} disabled={busy || autoLocked || !status} onChange={checked => run(async () => { await api('settings', { settings: auto('scalpAutoOpen', checked) }); await quietRefresh(); })} />
+      <div className="rm-toggles"><AutoToggle title="13-point automatic buying" checked={!onPaper && Boolean(status?.settings?.mentorAutoOpen)} disabled={busy || autoLocked || !status} onChange={checked => run(async () => { await api('settings', { settings: auto('mentorAutoOpen', checked) }); await quietRefresh(); })} />
+      <AutoToggle title="Scalp automatic buying" checked={!onPaper && Boolean(status?.settings?.scalpAutoOpen)} disabled={busy || autoLocked || !status} onChange={checked => run(async () => { await api('settings', { settings: auto('scalpAutoOpen', checked) }); await quietRefresh(); })} /></div>
     </section>
 
     {(openTrades.length > 0 || status?.needsChecking?.length > 0) && <section className="rm-step" aria-label="Open real trades">
@@ -228,4 +227,4 @@ function partSaleWarning(sale) {
     : `Part of ${sale.symbol} was sold outside the app and quantity ${sale.held} was left. The app has NOT confirmed a smaller stop: it may still be for quantity ${sale.stopQuantity}. ${locked}`;
 }
 function Fact({ label, value }) { return <div className="rm-fact"><span>{label}</span><strong>{value}</strong></div>; }
-function AutoToggle({ title, checked, disabled, onChange }) { return <label className="rm-toggle"><span>{title}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} /></label>; }
+function AutoToggle({ title, checked, disabled, onChange }) { return <label className="rm-toggle"><span>{title}</span><span className="tm-state" aria-hidden="true">{checked ? 'ON' : 'OFF'}</span><input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} /></label>; }

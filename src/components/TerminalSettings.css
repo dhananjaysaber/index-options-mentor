@@ -1,0 +1,236 @@
+/* Desktop Settings in the trading-terminal style (Index Options Mentor · Trading Terminal Settings).
+   Wide screens only; phones keep their own layout. Looks only: every control keeps its own handler.
+   Rules use a long selector so they win over the older card styles. */
+.daily-badge, .daily-act, .tm-state { display: none; }
+
+@media (min-width: 900px) {
+  html[data-theme] #root .premium-design-shell .dv-settings.tm {
+    --t-bg: #0c121e; --t-surface: #141e2d; --t-line: #2a394d; --t-ink: #eff4fc; --t-muted: #adbed4;
+    --t-blue: #a8ceff; --t-primary: #215db6; --t-selected: #203858; --t-green: #8be5b7; --t-greenbg: #18382f;
+    --t-amber: #ffdc9a; --t-amberbg: #372c19; --t-red: #ffb6bd; --t-redbg: #40232e; --t-buy: #166343; --t-danger: #9c2840;
+    --t-ticket: #1c304f; --t-ticket-ink: #f2f6ff; --t-ticket-tag: #c8dbf7;
+    display: block; max-width: none; padding: 0 22px 24px; background: none; box-shadow: none; border-radius: 0; color: var(--t-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-theme="light"] #root .premium-design-shell .dv-settings.tm {
+    --t-bg: #edf2f8; --t-surface: #ffffff; --t-line: #cdd8e6; --t-ink: #14243d; --t-muted: #40536f;
+    --t-blue: #174f9e; --t-primary: #1956ad; --t-selected: #e6effd; --t-green: #116241; --t-greenbg: #e6f5ee;
+    --t-amber: #754600; --t-amberbg: #fff4da; --t-red: #97223a; --t-redbg: #fbe9ed;
+  }
+}
+
+/* One long selector prefix for everything below. */
+@media (min-width: 900px) {
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm h1 { font-size: 26px; margin: 10px 0 0; letter-spacing: -.5px; color: var(--t-ink); }
+
+  /* Status strip: sticky, six cells, one surface */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-status-wrap { position: sticky; top: 0; z-index: 6; padding: 5px 0 9px; background: var(--t-bg); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 0; background: var(--t-surface); border: 1px solid var(--t-line); border-radius: 7px; overflow: hidden; box-shadow: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status > div { background: transparent; border: 0; border-right: 1px solid var(--t-line); border-radius: 0; padding: 7px 10px; min-height: 55px; box-shadow: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status > div:last-child { border-right: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status > div.tm-danger { background: var(--t-redbg); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status span { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 650; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status strong { display: block; font-size: 15px; line-height: 1.18; margin-top: 2px; font-weight: 750; color: var(--t-ink); overflow-wrap: anywhere; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t-muted); flex: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-dot.dv-good { background: var(--t-green); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-dot.dv-wait { background: var(--t-amber); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-dot.dv-bad { background: var(--t-red); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status strong.dv-good { color: var(--t-green); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status strong.dv-wait { color: var(--t-amber); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status strong.dv-bad { color: var(--t-red); }
+
+  /* Menu and content */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-settings-layout { display: grid; grid-template-columns: 165px minmax(0, 880px); gap: 16px; align-items: start; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu { display: flex; flex-direction: column; gap: 4px; padding: 3px; background: var(--t-surface); border: 1px solid var(--t-line); border-radius: 7px; overflow: visible; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button { flex: none; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid transparent !important; border-radius: 5px; background: transparent !important; text-align: left; box-shadow: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button strong { font-size: 14px; font-weight: 650; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button span { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button[aria-pressed="true"] { background: var(--t-selected) !important; box-shadow: inset 3px 0 var(--t-blue); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button[aria-pressed="true"] strong { color: var(--t-blue); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(button, input, select, summary):focus-visible { outline: 3px solid var(--t-blue); outline-offset: 2px; }
+
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-content { background: var(--t-surface); border: 1px solid var(--t-line); border-radius: 7px; overflow: hidden; align-self: start; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-title { padding: 7px 11px; border-bottom: 1px solid var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-title h2 { font-size: 19px; line-height: 1.2; margin: 0; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-title p { font-size: 12px; margin: 2px 0 0; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .settings-page { gap: 0; background: none; border: 0; padding: 0; box-shadow: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .settings-fold { background: none; border: 0; padding: 0; margin: 0; box-shadow: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .settings-fold > summary { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .settings-fold-body { padding: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-section:not([data-section="settings-real"]) .money-switch { display: none; }
+
+  /* Step rows (shared) */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-step { display: grid; grid-template-columns: 28px minmax(135px, 1fr) auto; column-gap: 8px; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--t-line); background: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-badge, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-badge, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-num, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > summary::before { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 5px; background: var(--t-bg); color: var(--t-blue); border: 1px solid var(--t-line); font-size: 12px; font-weight: 750; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-step h3 { font-size: 15px; margin: 0; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-help { font-size: 13px; margin: 0; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-step-control { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-step-control .tm-help { text-align: right; }
+
+  /* Buttons and fields */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(.tm-primary, .rm-btn, .live-setup-button, .money-switch-yes) { min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--t-primary); background: var(--t-primary); color: #fff; font-weight: 650; box-shadow: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(.tm-primary, .rm-btn, .live-setup-button):disabled { background: var(--t-bg); color: var(--t-muted); border-color: var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-btn.is-quiet { background: var(--t-surface); color: var(--t-ink); border-color: var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-btn.is-buy { background: var(--t-buy); border-color: var(--t-buy); color: #fff; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-btn.is-buy:disabled { background: var(--t-bg); color: var(--t-muted); border-color: var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-btn.is-exit { background: var(--t-danger); border-color: var(--t-danger); color: #fff; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-inputs { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-field { display: grid; gap: 4px; font-size: 13px; font-weight: 650; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(.tm-field input, .max-lots-field input) { min-height: 44px !important; font-size: 14px !important; width: 124px !important; padding: 0 12px !important; border-radius: 6px; border: 1px solid var(--t-line); background: var(--t-surface); color: var(--t-ink); padding: 0 12px; font: inherit; width: 124px; box-shadow: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-field input.tm-amount { font-size: 21px !important; font-weight: 750; width: 200px !important; }
+
+  /* Maximum lots */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .max-lots-field { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; justify-content: flex-end; gap: 6px 10px !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: none !important; background-image: none !important; box-shadow: none !important; border-radius: 0 !important; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .max-lots-field > span { display: none !important; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .max-lots-field > :is(small, p) { flex-basis: 100%; text-align: right; font-size: 13px; margin: 0; color: var(--t-muted); }
+
+  /* Daily checklist */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-card { background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-card > header { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-summary { margin: 0; padding: 5px 9px; font-size: 13px; font-weight: 650; border-left: 3px solid var(--t-primary); border-bottom: 1px solid var(--t-line); background: var(--t-bg); color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-card > p:not(.daily-summary) { margin: 0; padding: 4px 10px; font-size: 12px; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-steps { display: block; margin: 0; padding: 0; list-style: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-steps > li { margin: 0; border-bottom: 1px solid var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-steps > li:has(.is-todo) { background: var(--t-redbg); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-steps > li > .daily-step { display: grid !important; grid-template-columns: 28px minmax(0, 1fr) auto auto; grid-template-areas: "badge top state act" "badge note state act"; column-gap: 8px; align-items: center !important; width: 100%; height: auto; min-height: 0; padding: 7px 10px; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; text-align: left; color: var(--t-ink); text-decoration: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-badge { display: grid; grid-area: badge; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step .daily-step-top { display: contents; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step .daily-step-top > strong { grid-area: top; align-self: end; font-size: 15px; font-weight: 700; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-num { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step .daily-note { grid-area: note; align-self: start; font-size: 13px; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step .daily-tap-line { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step .daily-state { grid-area: state; justify-self: center; min-width: 88px; text-align: center; padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 750; background: var(--t-amberbg); color: var(--t-amber); width: auto; border: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step.is-done .daily-state { background: var(--t-greenbg); color: var(--t-green); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step.is-todo .daily-state { background: var(--t-redbg); color: var(--t-red); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step .daily-act { display: inline-flex; grid-area: act; align-items: center; justify-content: center; min-width: 174px; min-height: 44px; padding: 0 14px; border-radius: 6px; font-weight: 650; background: var(--t-primary); color: #fff; border: 1px solid var(--t-primary); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step.is-done .daily-act { background: var(--t-surface); color: var(--t-ink); border-color: var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step.is-todo .daily-act { background: var(--t-danger); border-color: var(--t-danger); }
+
+  /* Practice */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card { display: flex; flex-direction: column; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; border-radius: 0; gap: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card > header { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-practice-auto { order: -1; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card :is(.practice-banner, .live-setup-note, .live-setup-error, .live-setup-budget, .live-setup-position, .live-setup-step, .live-setup-buy-list, .live-setup-stat, .practice-plan) { background: none !important; box-shadow: none !important; border-radius: 0 !important; margin: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card :is(.practice-banner, .live-setup-note, .live-setup-budget, .live-setup-step, .live-setup-position) { padding: 7px 10px; border: 0 !important; border-bottom: 1px solid var(--t-line) !important; font-size: 13px; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card .live-setup-budget strong { display: block; font-size: 17px; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card .live-setup-buy-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card .practice-plan { border: 1px solid var(--t-line) !important; border-radius: 6px !important; padding: 6px 8px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card .live-setup-plan-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card .live-setup-stat { padding: 0; border: 0; font-size: 12px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card .practice-buy { width: 100%; margin-top: 6px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .practice-card > p { margin: 0; padding: 5px 10px; font-size: 12px; color: var(--t-muted); }
+
+  /* Switches: practice, real, more settings */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(.live-setup-toggle, .rm-toggle) { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 44px; padding: 0 8px; margin: 0; border: 0; background: transparent; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .live-setup-toggle > span:first-child { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-state { display: inline; min-width: 28px; font-size: 13px; font-weight: 750; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(.live-setup-toggle, .rm-toggle) input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 34px; height: 20px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 12px; cursor: pointer; flex: none; background: radial-gradient(circle at 10px 50%, var(--t-surface) 7px, transparent 7.5px), var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(.live-setup-toggle, .rm-toggle) input[type="checkbox"]:checked { background: radial-gradient(circle at 24px 50%, var(--t-surface) 7px, transparent 7.5px), var(--t-green); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm :is(.live-setup-toggle, .rm-toggle) input[type="checkbox"]:disabled { opacity: .55; cursor: default; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-practice-auto .tm-step-control { align-items: stretch; }
+
+  /* Practice-mode system check (step 3) */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check { background: none; border: 0; border-bottom: 1px solid var(--t-line); border-radius: 0; box-shadow: none; padding: 7px 10px; margin: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: default; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > summary::before { content: "3"; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > summary::-webkit-details-marker { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > summary > span:first-of-type { flex: 1; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > summary strong { display: block; font-size: 15px; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > summary small { display: block; font-size: 13px; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check .live-setup-badge { padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 750; background: var(--t-bg); color: var(--t-muted); border: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > p { margin: 4px 0 4px 36px; font-size: 13px; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .tm-check > button { margin-left: 36px; }
+
+  /* Real money: notice, trading mode */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 0; background: none; border: 0 !important; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-lock { order: 1; flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 5px 9px; background: var(--t-bg); border: 0; border-left: 3px solid var(--t-primary); border-bottom: 1px solid var(--t-line); border-radius: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch.is-real .money-switch-lock { background: var(--t-redbg); border-left-color: var(--t-red); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-lock p { margin: 0; font-size: 13px; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-lock button { min-height: 44px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--t-line); background: var(--t-surface); color: var(--t-ink); font-weight: 650; flex: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch.is-real .money-switch-lock button { background: var(--t-danger); border-color: var(--t-danger); color: #fff; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-lock .money-switch-yes { background: var(--t-primary); border-color: var(--t-primary); color: #fff; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-buttons { order: 2; display: flex; gap: 4px; padding: 2px; margin: 4px 10px; border: 1px solid var(--t-line); border-radius: 6px; background: var(--t-bg); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-buttons button { min-width: 70px; min-height: 44px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--t-muted); font-weight: 650; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-buttons button[aria-pressed="true"] { background: var(--t-selected); color: var(--t-blue); border-color: var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch.is-real .money-switch-buttons button[aria-pressed="true"] { background: var(--t-redbg); color: var(--t-red); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch:has(.money-switch-ask) .money-switch-buttons button:last-child { background: var(--t-amberbg); color: var(--t-amber); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch > p[role="status"] { order: 3; flex: 1; margin: 0; font-size: 13px; color: var(--t-muted); padding-right: 10px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-ask { order: 4; flex: 1 1 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px; margin: 0; background: var(--t-amberbg); border: 0; border-top: 1px solid var(--t-line); border-radius: 0; color: var(--t-amber); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-ask p { flex: 1; margin: 0; font-size: 13px; color: var(--t-amber); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch-warning { order: 5; flex: 1 1 100%; margin: 0; padding: 5px 9px; background: var(--t-redbg); color: var(--t-red); border-left: 3px solid var(--t-red); border-radius: 0; font-size: 13px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .money-switch { border-bottom: 1px solid var(--t-line) !important; }
+
+  /* Real money steps */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm { background: none; border: 0; padding: 0; margin: 0; box-shadow: none; gap: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-top { display: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-alerts, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-note { margin: 0; padding: 5px 9px; border: 0; border-left: 3px solid var(--t-red); border-bottom: 1px solid var(--t-line); border-radius: 0; background: var(--t-redbg); color: var(--t-red); font-size: 13px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-note { background: var(--t-amberbg); color: var(--t-amber); border-left-color: var(--t-amber); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-alerts p { margin: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 5px; align-items: center; padding: 7px 10px !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--t-line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step > * { grid-column: 1 / -1; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head h3 { font-size: 15px; margin: 0; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head p { font-size: 13px; margin: 0; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step[aria-label="Connection"] > .rm-step-head { grid-column: 1; grid-row: 1; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step[aria-label="Connection"] > .rm-actions { grid-column: 2; grid-row: 1; display: flex; gap: 5px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step[aria-label="Connection"] > .rm-facts { grid-row: 2; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-fact { padding: 4px 7px; background: var(--t-bg); border: 1px solid var(--t-line); border-radius: 5px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-fact span { display: block; font-size: 12px; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-fact strong { display: block; font-size: 13px; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-small, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-amount { font-size: 13px; margin: 0; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-amount strong { color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy { display: flex; flex-direction: column; padding: 0 !important; background: var(--t-surface) !important; border: 1px solid var(--t-line) !important; border-radius: 6px !important; overflow: hidden; box-shadow: none !important; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 4px 7px; background: var(--t-ticket); color: var(--t-ticket-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy-head .rm-tag { font-size: 12px; color: var(--t-ticket-tag); background: none; border: 0; padding: 0; font-weight: 700; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy-head h4 { font-size: 13px; margin: 0; color: var(--t-ticket-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy dl { display: grid; grid-template-columns: .8fr 1.5fr .8fr .8fr; gap: 2px 4px; margin: 0; padding: 5px 7px; border-bottom: 1px solid var(--t-line); font-size: 12px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy dt { color: var(--t-muted); white-space: nowrap; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy dd { margin: 0; font-size: 13px; font-weight: 650; color: var(--t-ink); overflow-wrap: anywhere; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy > .rm-small { padding: 5px 7px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy .rm-btn { width: 100%; border-radius: 0; border: 0; margin-top: auto; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy .rm-outcome { margin: 0; padding: 4px 7px; font-size: 12px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-toggle { justify-content: space-between; background: var(--t-bg); border-radius: 5px; border: 0; font-size: 13px; font-weight: 650; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-toggle > span:first-child { flex: 1; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-trade { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; margin: 0; border: 0; background: none; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-trade p { margin: 0; font-size: 13px; color: var(--t-muted); }
+
+  /* More settings: groups as rows */
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-grid { display: block; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more :is(.settings-card, .live-setup-card) { background: none !important; border: 0 !important; border-bottom: 1px solid var(--t-line) !important; border-radius: 0 !important; box-shadow: none !important; padding: 7px 10px !important; margin: 0 !important; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-card-head h2, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more h3 { font-size: 15px; margin: 0; color: var(--t-ink); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more :is(.settings-card-head p, .settings-note, .live-setup-card p) { font-size: 13px; color: var(--t-muted); margin: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-card-body { display: block; padding: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 0; background: none; border: 0; border-top: 1px solid var(--t-line); border-radius: 0; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-actions { padding: 8px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--t-line); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-save-btn { min-height: 44px; border-radius: 6px; background: var(--t-primary); color: #fff; border: 1px solid var(--t-primary); padding: 0 14px; font-weight: 650; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .live-setup-actions { display: flex; gap: 8px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm:has(.money-switch.is-real, .money-switch-ask) { background: none; box-shadow: none; border-radius: 0; padding: 0 22px 24px; }
+}
+
+/* Tablet width: 1024 */
+@media (min-width: 900px) and (max-width: 1150px) {
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm { padding: 0 16px 24px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-settings-layout { grid-template-columns: 142px minmax(0, 1fr); gap: 10px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status > div { padding: 7px 7px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status span { font-size: 10px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status strong { font-size: 13px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy dl { padding-inline: 5px; font-size: 11px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-buy dd { font-size: 11px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .daily-step .daily-act { min-width: 150px; }
+}
+
+/* Real money mode row: legacy card background must not show through */
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm section.fyers-ref-card.money-switch { background: var(--t-surface) !important; background-image: none !important; color: var(--t-ink); padding: 0 !important; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm section.money-switch.is-real { background: var(--t-surface) !important; }
+
+/* Practice / More settings: remove legacy tinted cells */
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice :is(.live-setup-budget, .live-setup-stat, .live-setup-ticket, .settings-stat, .settings-ticket, .live-setup-card),
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more :is(.live-setup-card, .settings-stat) { background: var(--t-bg) !important; background-image: none !important; border: 1px solid var(--t-line) !important; box-shadow: none !important; color: var(--t-ink); }
+
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice :is(.live-setup-plan, .live-setup-budget, .live-setup-stat, .live-setup-position) { background: var(--t-bg) !important; background-image: none !important; border-color: var(--t-line) !important; box-shadow: none !important; color: var(--t-ink); }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-plan .practice-tag { background: #1c304f !important; color: #fff !important; border-radius: 0; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-plan .live-setup-button { background: var(--t-primary) !important; border-color: var(--t-primary) !important; color: #fff !important; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-plan-grid { grid-template-columns: .8fr 1.5fr .8fr .8fr; }
