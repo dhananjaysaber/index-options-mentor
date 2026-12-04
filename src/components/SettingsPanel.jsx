@@ -115,19 +115,6 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
           <Toggle checked={draft.liveHandoffEnabled !== false} onChange={value => update('liveHandoffEnabled', value)} title="Show live handoff" copy="Shows trade details to copy." info="Show the current symbol, quantity, reference price, NIFTY stop and target. Copy saves these details to your clipboard; Open FYERS opens its website." />
           <div className="settings-note">You place and manage copied trades in FYERS. Buttons under Real money send a real order with one tap.</div>
         </SettingsCard>
-
-        <SettingsCard title="Rules Mentor always checks" copy="Automatic trades follow these too.">
-          <div className="locked-rules">
-            <span>Live regular-session data</span>
-            <span>Completed 5-minute confirmation</span>
-            <span>Retest held</span>
-            <span>Defined structural invalidation</span>
-            <span>Risk / entry freshness gate</span>
-            <span>Option liquidity gate</span>
-            <span>R:R at least 1:1</span>
-            <span>Confluence at least 80 for research positions</span>
-          </div>
-        </SettingsCard>
         </div>
       <div className="settings-actions">
         <button type="button" className={`settings-save-btn ${saving ? 'is-saving' : saved ? 'is-saved' : ''}`} onClick={() => save(false)} disabled={saving}>

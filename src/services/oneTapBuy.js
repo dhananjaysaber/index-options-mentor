@@ -16,7 +16,7 @@ export const REASONS = {
   DUPLICATE_TAP: 'This was a second tap. Only the first one counted. Check the status below.',
   RECONCILIATION_ATTENTION_REQUIRED: 'An open trade needs checking first.',
   REAL_MONEY_DISABLED: 'Real-money buying is off.',
-  MONEY_MODE_IS_PAPER: 'The switch is on Paper. No real buy can be made.',
+  MONEY_MODE_IS_PAPER: 'Real money is off. No real buy can be made.',
   MONEY_MODE_IS_REAL: 'The switch is on Real. Practice buying is paused.',
   MONEY_MODE_UNAVAILABLE: 'Your server could not read the Paper / Real switch.',
   INVALID_MONEY_MODE: 'That switch choice was not recognised.',

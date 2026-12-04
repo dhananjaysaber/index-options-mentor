@@ -46,7 +46,7 @@ export default function EntryFilters() {
 
   return <div className="entry-filters">
     <p className="tm-help">Filters are OFF unless you turn them on. A filter only stops an automatic buy that would otherwise happen. Buying by hand is never stopped. Each trade is labelled with the filters it followed.</p>
-    <h3 className="ef-group">Paper variants</h3>
+    <h3 className="ef-group">Practice versions</h3>
     <section className="ef-row">
       <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, room check, time blocks). They run at the same time, even while real money is on, and never send an order to FYERS. See them in Positions and in the Journal under Practice versions.</p></div>
       <div className="ef-switches">{cell(practice, 'practice-settings', 'paperVariants', 'Run the 6 practice versions')}</div>

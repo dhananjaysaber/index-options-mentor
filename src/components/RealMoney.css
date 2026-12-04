@@ -54,3 +54,8 @@ html[data-theme] #root .rm-trade p{margin-top:3px;font-size:13px;opacity:.85}
 html[data-theme] #root .rm-step-head{justify-content:space-between;align-items:center}
 html[data-theme] #root .rm-pill{flex:none;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.1)}
 html[data-theme] #root .rm-pill.is-good{background:rgba(62,207,142,.18);color:#3ecf8e}
+/* Premium sub-labels: small, italic, quiet */
+html[data-theme] #root .rm-step-head p,html[data-theme] #root .premium-design-shell .dv-settings.tm .rm-step-head p{font-size:12px;font-style:italic;line-height:1.5;opacity:.65;letter-spacing:.01em}
+html[data-theme] #root .rm-amount{display:inline-flex;align-items:baseline;gap:6px;margin:4px 0 12px;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(91,140,255,.16),rgba(91,140,255,.04));border:1px solid rgba(91,140,255,.35)}
+html[data-theme] #root .rm-amount strong{font-size:20px}
+html[data-theme] #root .rm-amount small{font-size:12px;font-style:italic;opacity:.65}

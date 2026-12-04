@@ -7,3 +7,8 @@ html[data-theme] #root .entry-filters .ef-switches .rm-toggle>span:first-child{d
 html[data-theme] #root .entry-filters>.tm-help{padding:10px 14px;margin:0}
 @media(max-width:700px){html[data-theme] #root .entry-filters .ef-row{grid-template-columns:1fr}}
 html[data-theme] #root .entry-filters .ef-group{margin:14px 14px 2px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+/* Premium sub-labels: small, italic, quiet */
+html[data-theme] #root .entry-filters .ef-text .tm-help,html[data-theme] #root .entry-filters>.tm-help{font-size:12px;font-style:italic;line-height:1.5;opacity:.65}
+html[data-theme] #root .entry-filters .ef-text h3{font-size:15px;font-weight:700;letter-spacing:.01em}
+html[data-theme] #root .entry-filters .ef-group{margin:22px 14px 4px;font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.55}
+html[data-theme] #root .entry-filters .ef-row{padding:14px 16px}

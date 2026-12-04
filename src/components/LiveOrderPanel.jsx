@@ -170,8 +170,8 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved, terminal 
     </section>
 
     <section className="rm-step" aria-label="Buy">
-      <div className="rm-step-head"><div><h3>Buy with one tap</h3><p>Sends a real order. If the price rises a little first, it can pay up to 1% more than shown, never more than your Trade amount or Maximum lots.</p></div></div>
-      <p className="rm-amount"><strong>{money(tradeAmount)}</strong> per trade{limit.known ? <> · <strong>{maxLotsText(limit.value)}</strong></> : null}<small>{unsaved ? ' Your new amount is not saved yet. Tap Save settings under Trade amount.' : ' Brokerage and other charges are extra.'}</small></p>
+      <div className="rm-step-head"><div><h3>Buy with one tap</h3><p className="rm-sub">Real order. It may pay up to 1% above the price shown, never above your Trade amount or Maximum lots.</p></div></div>
+      <p className="rm-amount"><strong>{money(tradeAmount)}</strong> per trade{limit.known ? <> · <strong>{maxLotsText(limit.value)}</strong></> : null}<small>{unsaved ? ' Your new amount is not saved yet. Tap Save settings under Trade amount.' : ' · charges extra'}</small></p>
       {amountDiffers && <div className="rm-alerts" role="alert"><p>Automatic real-money buying on your server still uses {money(serverAmount)}, not {money(amount)}.</p><button className="rm-btn" type="button" disabled={busy} onClick={sendAmount}>Use {money(amount)} on server</button></div>}
       <div className="rm-buy-row">
         {STRATEGIES.map(([strategy, name]) => {

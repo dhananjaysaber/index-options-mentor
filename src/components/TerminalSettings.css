@@ -234,3 +234,9 @@ html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settin
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-plan .practice-tag { background: #1c304f !important; color: #fff !important; border-radius: 0; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-plan .live-setup-button { background: var(--t-primary) !important; border-color: var(--t-primary) !important; color: #fff !important; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .live-setup-plan-grid { grid-template-columns: .8fr 1.5fr .8fr .8fr; }
+
+/* Premium sub-labels: small, italic, quiet */
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head p, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .entry-filters .ef-text .tm-help, html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .entry-filters > .tm-help { font-size: 12px; font-style: italic; line-height: 1.5; opacity: .68; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-amount { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 8px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(91,140,255,.16), rgba(91,140,255,.04)); border: 1px solid rgba(91,140,255,.35); }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-amount small { display: inline; margin: 0; font-size: 12px; font-style: italic; opacity: .68; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .entry-filters .ef-group { margin: 22px 14px 4px; font-size: 11px; font-weight: 800; letter-spacing: .14em; opacity: .55; }
