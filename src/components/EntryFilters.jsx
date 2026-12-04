@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import './EntryFilters.css';
 import { serverCall } from '../services/serverPractice.js';
 
 // Tested entry filters. Each can only stop an automatic buy. Manual buys are never touched.
@@ -28,7 +29,7 @@ export default function EntryFilters() {
     catch (failure) { setError(failure.message); }
     setBusy(false);
   }
-  const cell = (settings, action, key, label) => <label className="live-setup-toggle">
+  const cell = (settings, action, key, label) => <label className="rm-toggle">
     <span>{label}</span>
     <span className="tm-state" aria-hidden="true">{settings ? (settings[key] === true ? 'ON' : 'OFF') : '—'}</span>
     <input type="checkbox" checked={settings?.[key] === true} disabled={busy || !settings} onChange={event => change(action, key, event.target.checked)} />
@@ -36,9 +37,9 @@ export default function EntryFilters() {
 
   return <div className="entry-filters">
     <p className="tm-help">All switches are OFF unless you turn them on. A filter only stops an automatic buy that would otherwise happen. Buying by hand is never stopped. Each trade is labelled with the filters it followed.</p>
-    {FILTERS.map(([key, strategy, name, copy]) => <section className="tm-step" key={key}>
-      <div className="tm-step-text"><h3>{strategy} · {name}</h3><p className="tm-help">{copy}</p></div>
-      <div className="tm-step-control">{cell(practice, 'practice-settings', key, 'Practice')}{cell(real, 'settings', key, 'Real money')}</div>
+    {FILTERS.map(([key, strategy, name, copy]) => <section className="ef-row" key={key}>
+      <div className="ef-text"><h3>{strategy} · {name}</h3><p className="tm-help">{copy}</p></div>
+      <div className="ef-switches">{cell(practice, 'practice-settings', key, 'Practice')}{cell(real, 'settings', key, 'Real money')}</div>
     </section>)}
     {(real === null || practice === null) && <p className="tm-help">Some switches could not be read from your server yet. If it has not had the update for this, that is expected.</p>}
     {error && <p role="alert">{error}</p>}

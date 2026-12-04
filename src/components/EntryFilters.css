@@ -1,0 +1,8 @@
+html[data-theme] #root .entry-filters .ef-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--t-line,rgba(255,255,255,.1))}
+html[data-theme] #root .entry-filters .ef-text h3{margin:0 0 4px;font-size:15px}
+html[data-theme] #root .entry-filters .ef-text .tm-help{margin:0}
+html[data-theme] #root .entry-filters .ef-switches{display:flex;gap:18px;align-items:center}
+html[data-theme] #root .entry-filters .ef-switches .rm-toggle{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:44px}
+html[data-theme] #root .entry-filters .ef-switches .rm-toggle>span:first-child{display:inline;font-weight:600}
+html[data-theme] #root .entry-filters>.tm-help{padding:10px 14px;margin:0}
+@media(max-width:700px){html[data-theme] #root .entry-filters .ef-row{grid-template-columns:1fr}}
