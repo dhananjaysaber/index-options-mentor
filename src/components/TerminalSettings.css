@@ -168,7 +168,7 @@
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-alerts p { margin: 0; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 5px; align-items: center; padding: 7px 10px !important; margin: 0 !important; border: 0 !important; border-bottom: 1px solid var(--t-line) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step > * { grid-column: 1 / -1; }
-  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head h3 { font-size: 15px; margin: 0; color: var(--t-ink); }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step-head p { font-size: 13px; margin: 0; color: var(--t-muted); }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .rm-step[aria-label="Connection"] > .rm-step-head { grid-column: 1; grid-row: 1; }
