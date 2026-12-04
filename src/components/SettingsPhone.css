@@ -1,0 +1,10 @@
+/* Phone Settings: one section at a time. The ☰ menu chooses which. */
+#root .ph-section[data-section]:not([data-section="start"]) .dv-start{display:none!important}
+#root .ph-section[data-section="start"] #fyers-ref-advanced-settings{display:none!important}
+#root .ph-section[data-section="settings-amount"] .settings-fold:not(#settings-amount){display:none!important}
+#root .ph-section[data-section="settings-practice"] .settings-fold:not(#settings-practice){display:none!important}
+#root .ph-section[data-section="settings-filters"] .settings-fold:not(#settings-filters){display:none!important}
+#root .ph-section[data-section="settings-real"] .settings-fold:not(#settings-real){display:none!important}
+#root .ph-section[data-section="settings-more"] .settings-fold:not(#settings-more){display:none!important}
+#root .ph-section .settings-fold>summary{display:none}
+#root .ph-section .settings-fold-body{padding-top:0}

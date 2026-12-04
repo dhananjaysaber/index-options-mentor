@@ -40,10 +40,10 @@
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status strong.dv-bad { color: var(--t-red); }
 
   /* Menu and content */
-  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-settings-layout { display: grid; grid-template-columns: 165px minmax(0, 880px); gap: 16px; align-items: start; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-settings-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu { display: flex; flex-direction: column; gap: 4px; padding: 3px; background: var(--t-surface); border: 1px solid var(--t-line); border-radius: 7px; overflow: visible; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button { flex: none; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid transparent !important; border-radius: 5px; background: transparent !important; text-align: left; box-shadow: none; }
-  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button strong { font-size: 14px; font-weight: 650; color: var(--t-muted); }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button strong { font-size: 15px; white-space: nowrap; font-weight: 650; color: var(--t-muted); }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button span { display: none; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button[aria-pressed="true"] { background: var(--t-selected) !important; box-shadow: inset 3px 0 var(--t-blue); }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-menu button[aria-pressed="true"] strong { color: var(--t-blue); }
@@ -213,7 +213,7 @@
 /* Tablet width: 1024 */
 @media (min-width: 900px) and (max-width: 1150px) {
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm { padding: 0 16px 24px; }
-  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-settings-layout { grid-template-columns: 142px minmax(0, 1fr); gap: 10px; }
+  html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-settings-layout { grid-template-columns: 260px minmax(0, 1fr); gap: 10px; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status > div { padding: 7px 7px; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status span { font-size: 10px; }
   html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm .dv-status strong { font-size: 13px; }

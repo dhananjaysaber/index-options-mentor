@@ -1,0 +1,23 @@
+html[data-theme] #root .ms{border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.03);margin:0 0 12px}
+html[data-theme] #root .ms.is-real{border:2px solid #e25555;background:rgba(226,85,85,.10)}
+html[data-theme] #root .ms-hero{padding:20px 22px;border-radius:20px}
+html[data-theme] #root .ms-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+html[data-theme] #root .ms-text{min-width:0}
+html[data-theme] #root .ms-text strong{font-size:17px}
+html[data-theme] #root .ms-hero .ms-text strong{font-size:22px}
+html[data-theme] #root .ms-text p{margin:4px 0 0;font-size:13px;line-height:1.45;opacity:.85}
+html[data-theme] #root .ms-switch{flex:none;width:62px;height:36px;border-radius:999px;border:0;background:#4a4f58;position:relative;cursor:pointer;transition:background .2s}
+html[data-theme] #root .ms-hero .ms-switch{width:76px;height:44px}
+html[data-theme] #root .ms-switch i{position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .2s}
+html[data-theme] #root .ms-hero .ms-switch i{width:36px;height:36px}
+html[data-theme] #root .ms-switch[aria-checked="true"]{background:#d23f3f}
+html[data-theme] #root .ms-switch[aria-checked="true"] i{transform:translateX(26px)}
+html[data-theme] #root .ms-hero .ms-switch[aria-checked="true"] i{transform:translateX(32px)}
+html[data-theme] #root .ms-switch:disabled{opacity:.5;cursor:default}
+html[data-theme] #root .ms-warn{margin:8px 0 0;color:#ff7a7a;font-weight:700;font-size:13px}
+html[data-theme] #root .ms-ask{margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25)}
+html[data-theme] #root .ms-ask p{margin:0;font-weight:800}
+html[data-theme] #root .ms-ask small{display:block;margin:4px 0 10px;opacity:.8}
+html[data-theme] #root .ms-ask div{display:flex;gap:8px;justify-content:flex-end}
+html[data-theme] #root .ms-ask button{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font-weight:700;cursor:pointer}
+html[data-theme] #root .ms-ask .ms-yes{background:#d23f3f;border-color:#d23f3f;color:#fff}

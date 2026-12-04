@@ -33,9 +33,10 @@ test('top strategy toggle is truly removed; existing Home/Scalp navigation persi
 test('Advanced is default and Basic/Advanced selector exists only in hamburger drawer', () => {
   const app = read('src/AppV3.jsx');
   assert.match(app, /const \[mode, setMode\] = useState\('advanced'\)/);
-  assert.match(app, /className="segmented drawer-segmented" role="group" aria-label="Select Basic or Advanced view"/);
-  assert.match(app, /setMode\('simple'\); onClose\(\); \}\}>Basic/);
-  assert.match(app, /setMode\('advanced'\); onClose\(\); \}\}>Advanced/);
+  const menu = read('src/components/PhoneMenu.jsx');
+  assert.match(menu, /role="group" aria-label="Select Basic or Advanced view"/);
+  assert.match(menu, /setMode\('simple'\); onClose\(\); \}\}>Basic/);
+  assert.match(menu, /setMode\('advanced'\); onClose\(\); \}\}>Advanced/);
   assert.doesNotMatch(app, /<div className="segmented"><button className=\{mode === 'simple'/);
   const reference = read('src/components/FyersReferenceViews.jsx');
   assert.match(app, /<FyersCoreTrade snapshot=\{snapshot\}/);

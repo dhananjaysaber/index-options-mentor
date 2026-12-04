@@ -1,7 +1,6 @@
 import EntryFilters from './EntryFilters.jsx';
 import LiveOrderPanel from './LiveOrderPanel.jsx';
 import ServerPracticePanel from './ServerPracticePanel.jsx';
-import SettingsMoneySwitch from './SettingsMoneySwitch.jsx';
 import InfoTip from './InfoTip.jsx';
 import MaxLotsField from './MaxLotsField.jsx';
 import AppSignOutPanel from './AppSignOutPanel.jsx';
@@ -52,7 +51,6 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
 
   return (
     <section className="settings-page panel">
-      <SettingsMoneySwitch />
       <Fold id="settings-amount" title="Trade amount" copy="How much to use for each trade, and Maximum lots">
         {terminal ? <>
           <TStep n={1} title="Amount per trade" help="Enter the amount you want to use for each trade.">

@@ -50,3 +50,7 @@ html[data-theme] #root .rm-trade p{margin-top:3px;font-size:13px;opacity:.85}
   html[data-theme] #root .rm-fact strong{font-size:13px}
   html[data-theme] #root .rm-actions>button,html[data-theme] #root .rm-trade>button{width:100%}
 }
+
+html[data-theme] #root .rm-step-head{justify-content:space-between;align-items:center}
+html[data-theme] #root .rm-pill{flex:none;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.1)}
+html[data-theme] #root .rm-pill.is-good{background:rgba(62,207,142,.18);color:#3ecf8e}

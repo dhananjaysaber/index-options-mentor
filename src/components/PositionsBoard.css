@@ -18,3 +18,15 @@ html[data-theme] #root .pb-line{margin:6px 0 0;font-size:13px;opacity:.85}
 html[data-theme] #root .pb-alert{margin:6px 0 0;color:#ff7a7a;font-weight:700}
 html[data-theme] #root .pb-note{margin:6px 0 0;font-size:13px}
 html[data-theme] #root .pb-card details{margin-top:6px;font-size:13px}
+
+html[data-theme] #root .pb-tablewrap{overflow-x:auto;border:1px solid rgba(255,255,255,.12);border-radius:14px}
+html[data-theme] #root .pb-table{width:100%;border-collapse:collapse;font-size:14px}
+html[data-theme] #root .pb-table th{text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;opacity:.65;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.12);white-space:nowrap}
+html[data-theme] #root .pb-table td{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
+html[data-theme] #root .pb-table tr:last-child td{border-bottom:0}
+html[data-theme] #root .pb-table th:last-child,html[data-theme] #root .pb-table td:last-child{text-align:right}
+html[data-theme] #root .pb-real-row{background:rgba(226,85,85,.10)}
+html[data-theme] #root .pb-real-row td:first-child{box-shadow:inset 3px 0 0 #e25555}
+html[data-theme] #root .pb-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.08)}
+html[data-theme] #root .pb-chip-real{background:#d23f3f;color:#fff}
+html[data-theme] #root .pb-cellnote{display:block;margin-top:3px;opacity:.8}

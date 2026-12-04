@@ -1,0 +1,28 @@
+html[data-theme] #root .premium-design-shell .iom-drawer{position:absolute;top:0;right:0;height:100%;width:min(92vw,380px);overflow-y:auto;box-sizing:border-box;padding:16px 14px calc(22px + env(safe-area-inset-bottom,0px));background:#0f1621;color:#e8ecf3;box-shadow:-24px 0 60px rgba(0,0,0,.5)}
+#root .pm-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px}
+#root .pm-head span{display:block;font-size:10px;letter-spacing:.16em;color:#8f9db3;font-weight:800}
+#root .pm-head strong{display:block;font-size:22px;margin-top:2px}
+#root .pm-head button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;display:grid;place-items:center}
+#root .pm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}
+#root .pm-tile{padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+#root .pm-tile span{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#8f9db3;font-weight:800}
+#root .pm-tile strong{display:block;margin-top:2px;font-size:15px}
+#root .pm-tile.is-good strong{color:#3ecf8e}
+#root .pm-tile.is-warn strong{color:#f2c66d}
+#root .pm-tile.is-real{border-color:#e25555;background:rgba(226,85,85,.14)}
+#root .pm-tile.is-real strong{color:#ff7a7a}
+#root .pm-nav h2{margin:16px 4px 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8f9db3;font-weight:800}
+#root .pm-item{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 12px;margin:2px 0;border:0;border-radius:12px;background:transparent;color:inherit;font-size:15px;font-weight:650;text-align:left;cursor:pointer}
+#root .pm-item span{flex:1}
+#root .pm-item svg{opacity:.8;flex:none}
+#root .pm-item.is-active{background:rgba(91,140,255,.16);color:#9db9ff}
+#root .pm-item.is-active::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#5b8cff}
+#root .pm-badge{min-width:22px;padding:2px 7px;border-radius:999px;background:#5b8cff;color:#fff;font-size:12px;text-align:center}
+#root .pm-foot{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}
+#root .pm-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.06)}
+#root .pm-seg button{min-height:38px;border:0;border-radius:9px;background:transparent;color:inherit;font-weight:700}
+#root .pm-seg button.is-active{background:#5b8cff;color:#fff}
+#root .pm-actions{display:grid;gap:6px;margin-top:10px}
+#root .pm-actions button{min-height:44px;padding:0 12px;display:flex;align-items:center;gap:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font-weight:650}
+#root .pm-actions button.is-required{border-color:#f2c66d;color:#f2c66d}
+#root .pm-dot{width:9px;height:9px;border-radius:50%;background:#20c982}

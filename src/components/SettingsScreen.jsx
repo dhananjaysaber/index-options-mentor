@@ -7,6 +7,8 @@ import SettingsPanel from './SettingsPanel.jsx';
 import './DesktopViews.css';
 import './SettingsCompact.css';
 import './TerminalSettings.css';
+import './SettingsPhone.css';
+import { takeSettingsSection } from '../services/settingsSection.js';
 
 const SECTIONS = [
   ['start', 'Daily checklist', 'Do this before the market', 'Do these every morning before 9:10 am India time, in order.'],
@@ -18,7 +20,7 @@ const SECTIONS = [
 ];
 
 export default function SettingsScreen({ desktop, settings, onSave }) {
-  const [section, setSection] = useState('start');
+  const [section, setSection] = useState(() => { const id = takeSettingsSection('start'); return SECTIONS.some(([key]) => key === id) ? id : 'start'; });
   const [read, setRead] = useState(null);
   const body = useRef(null);
 
@@ -28,21 +30,22 @@ export default function SettingsScreen({ desktop, settings, onSave }) {
     return () => window.removeEventListener('iom-open-section', open);
   }, []);
   useEffect(() => {
-    const chosen = desktop && body.current?.querySelector(`#${section}`);
+    const chosen = body.current?.querySelector(`#${section}`);
     if (chosen) chosen.open = true;
   }, [desktop, section]);
+  useEffect(() => { if (!desktop) window.scrollTo?.(0, 0); }, [desktop, section]);
 
   const contents = desktop ? undefined : { display: 'contents' };
   const current = SECTIONS.find(([id]) => id === section);
   return <div className={`fyers-ref-page fyers-ref-settings${desktop ? ' dv-page dv-settings tm' : ''}`}>
-    <h1>Settings</h1>{!desktop && <p>Start here each trading day</p>}
+    <h1>{desktop ? 'Settings' : current[1]}</h1>{!desktop && <p>{current[2]}</p>}
     {desktop && <div className="tm-status-wrap"><StatusRow read={read} settings={settings} /></div>}
     <div className={desktop ? 'dv-settings-layout' : undefined} style={contents}>
       {desktop && <nav className="dv-menu" aria-label="Settings sections">{SECTIONS.map(([id, name, note]) =>
         <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}><strong>{name}</strong><span>{note}</span></button>)}</nav>}
-      <div className={desktop ? 'dv-section tm-content' : undefined} style={contents} data-section={desktop ? section : undefined} ref={body}>
+      <div className={desktop ? 'dv-section tm-content' : 'ph-section'} style={contents} data-section={section} ref={body}>
         {desktop && <header className="tm-title"><h2>{current[1]}</h2><p>{current[3]}</p></header>}
-        <div className={desktop ? 'dv-start' : undefined} style={contents}><DailyChecklist onRead={setRead} /></div>
+        <div className="dv-start" style={contents}><DailyChecklist onRead={setRead} /></div>
         <div id="fyers-ref-advanced-settings" className="fyers-ref-full-settings open"><SettingsPanel settings={settings} onSave={onSave} terminal={desktop} /></div>
       </div>
     </div>

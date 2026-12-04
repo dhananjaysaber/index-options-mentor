@@ -303,19 +303,11 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
-    <JournalTabs current="history" onNavigate={onNavigate} archive={archive}/>
     {desktop ? <DesktopJournal rows={rows} archive={archive}/> : <>
     <div className="fyers-ref-journal-filters">{pills('Strategy',STRATEGY_FILTERS,strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div>
     <div className="fyers-ref-journal-layout"><History history={filtered} allRecords={rows} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
     </>}
   </div>;
-}
-// The same two tabs stay on both pages, with the open page highlighted.
-export function JournalTabs({ current, onNavigate, archive = false }) {
-  const pages=archive?[['archive','Archive'],['archive-analysis','Analysis']]:[['history','Journal'],['analysis','Analysis']];
-  const open=archive?(current==='history'||current==='archive'?'archive':'archive-analysis'):current;
-  return <div className="fyers-ref-segment" role="group" aria-label={archive?'Archive pages':'Journal pages'}>{pages.map(([page,label])=>
-    <button type="button" key={page} className={open===page?'active':''} aria-current={open===page?'page':undefined} onClick={()=>{ if(open!==page) onNavigate(page); }}>{label}</button>)}</div>;
 }
 export function FyersSettings({ settings, onSave }) {
   const desktop=useDesktop();

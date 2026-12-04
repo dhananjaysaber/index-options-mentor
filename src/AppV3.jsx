@@ -1,6 +1,6 @@
 import { journalPeriod } from './services/journalFilters.js';
 import { tradeAlerts } from './services/serverTradeAlerts.js';
-import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, JournalTabs, FyersSettings } from './components/FyersReferenceViews.jsx';
+import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, FyersSettings } from './components/FyersReferenceViews.jsx';
 import { updateLivePosition } from './engine/managedPosition.js';
 import { readTradingJson, writeTradingJson, commitPaperClose } from './services/tradingStorage.js';
 import TradeStorageNotice, { TradeRecoveryPanel } from './components/TradeStorageNotice.jsx';
@@ -15,6 +15,8 @@ import History from './components/History.jsx';
 import PositionAlertBanner from './components/PositionAlertBanner.jsx';
 import MentorFooter from './components/MentorFooter.jsx';
 import SettingsPanel from './components/SettingsPanel.jsx';
+import PhoneMenu from './components/PhoneMenu.jsx';
+import { openSettingsSection, takeSettingsSection } from './services/settingsSection.js';
 import ScalpMentorDashboard from './components/ScalpMentorDashboard.jsx';
 import ScalpFooter from './components/ScalpFooter.jsx';
 import useLiveQuote from './hooks/useLiveQuote.js';
@@ -527,7 +529,7 @@ export default function AppV3() {
 
       <DesktopNav server={server} view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} settings={settings} setup={setupClassification} positionCount={positionCount + server.trades.length} corePosition={corePosition} scalpPosition={scalpPosition} />
 
-      {mobileMenuOpen && <MobileDrawer view={view} navigate={navigate} positionCount={positionCount + server.trades.length} activePosition={activePosition || corePosition || scalpPosition} onClose={() => setMobileMenuOpen(false)} brokerStatus={brokerStatus} mode={mode} setMode={setMode} settings={settings} theme={theme} setTheme={setTheme} alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} refreshing={refreshing} refreshSnapshot={refreshSnapshot} liveError={liveError} authRequired={authRequired} onReconnect={reconnectFyers} />}
+      {mobileMenuOpen && <MobileDrawer view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} realOn={server.status?.money?.mode === 'REAL'} positionCount={positionCount + server.trades.length} onClose={() => setMobileMenuOpen(false)} brokerStatus={brokerStatus} mode={mode} setMode={setMode} settings={settings} theme={theme} setTheme={setTheme} alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} refreshing={refreshing} refreshSnapshot={refreshSnapshot} liveError={liveError} authRequired={authRequired} onReconnect={reconnectFyers} />}
 
       <TradeStorageNotice />
         {operationError && <div className="alert-bar" role="alert">{operationError}</div>}
@@ -573,7 +575,6 @@ export default function AppV3() {
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {(view === 'analysis' || view === 'archive-analysis') && <div className="fyers-ref-page fyers-ref-analysis">
-          <JournalTabs current={view} onNavigate={navigate} archive={view === 'archive-analysis'}/>
           <Suspense fallback={<AnalysisPageLoading />}><ResearchAnalysis key={view} history={journalPeriod(history, view === 'archive-analysis')} brokerStatus={brokerStatus}/></Suspense>
         </div>}
         {view === 'settings' && <FyersSettings settings={settings} onSave={setSettings} brokerStatus={brokerStatus} mode={mode}/>}
@@ -653,18 +654,20 @@ function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, set
   );
 }
 
-function MobileDrawer({ view, navigate, positionCount, activePosition, onClose, brokerStatus, mode, setMode, settings, theme, setTheme, alertsEnabled, toggleAlerts, refreshing, refreshSnapshot, liveError, authRequired, onReconnect }) {
+function MobileDrawer({ view, navigate, positionCount, onClose, brokerStatus, mode, setMode, theme, setTheme, alertsEnabled, toggleAlerts, refreshing, refreshSnapshot, authRequired, onReconnect, strategyMode, setStrategyMode, realOn }) {
+  const [section, setSection] = useState(() => takeSettingsSection('start'));
+  function go(target) {
+    if (target.strategy) setStrategyMode(target.strategy);
+    if (target.section) openSettingsSection(target.section);
+    setSection(target.section || section);
+    navigate(target.view);
+  }
   return (
     <div className="mentor-drawer-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-      <aside className="mentor-mobile-drawer">
-        <div className="drawer-head"><div><span>OPTIONS MENTOR</span><strong>Control centre</strong></div><button onClick={onClose} aria-label="Close menu"><CloseIcon /></button></div>
-        <div className={`drawer-connection ${authRequired ? 'reconnect-required' : brokerStatus.authenticated ? 'connected' : ''}`}><span /><strong>FYERS {authRequired ? 'Reconnect required' : brokerStatus.authenticated ? 'Connected' : brokerStatus.configured ? 'Ready' : 'Offline'}</strong></div>
-        <div className="drawer-nav"><NavButton active={view === 'dashboard'} onClick={() => navigate('dashboard')} icon="⌁" label="Mentor" /><button type="button" className={`sidebar-nav-button drawer-position-link ${view === 'position' ? 'active' : ''} ${positionCount ? 'has-position' : ''}`} onClick={() => navigate('position')}><span>↗</span><span className="drawer-position-copy"><strong>Positions {positionCount ? `(${positionCount})` : ''}</strong><small>{activePosition ? `${activePosition.side || ''} ${activePosition.strike || ''} · OPEN` : 'No simulated position'}</small></span></button><NavButton active={view === 'history'} onClick={() => navigate('history')} icon="↺" label="Trade journal" /><NavButton active={view === 'analysis'} onClick={() => navigate('analysis')} icon="◫" label="Analysis" /><NavButton active={view === 'archive' || view === 'archive-analysis'} onClick={() => navigate('archive')} icon="↺" label="Trade Archive" /><NavButton active={view === 'settings'} onClick={() => navigate('settings')} icon="⚙" label="Settings" /></div>
-        <div className="drawer-section"><span className="drawer-label">DISPLAY MODE</span><div className="segmented drawer-segmented" role="group" aria-label="Select Basic or Advanced view"><button type="button" className={mode === 'simple' ? 'active' : ''} aria-pressed={mode === 'simple'} onClick={() => { setMode('simple'); onClose(); }}>Basic</button><button type="button" className={mode === 'advanced' ? 'active' : ''} aria-pressed={mode === 'advanced'} onClick={() => { setMode('advanced'); onClose(); }}>Advanced</button></div></div>
-        <div className="drawer-stats"><div><span>Capital</span><strong>₹{Number(settings.capital).toLocaleString('en-IN')}</strong></div><div><span>Risk</span><strong>{settings.riskPct}%</strong></div><div><span>Per trade</span><strong>₹{Number(settings.tradeAmount).toLocaleString('en-IN')}</strong></div></div>
-        <div className="drawer-actions"><button onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <SunIcon /> : <MoonIcon />}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><button onClick={toggleAlerts}><span className="drawer-action-dot" /><span>{alertsEnabled ? 'Alerts on' : 'Enable alerts'}</span></button><button disabled={refreshing} onClick={() => refreshSnapshot({ manual: true })}><RefreshIcon /><span>{refreshing ? 'Checking…' : 'Refresh market'}</span></button>{brokerStatus.configured && <button className={`drawer-reconnect-btn ${authRequired ? 'required' : ''}`} onClick={onReconnect}><ReconnectIcon /><span>{authRequired ? 'Reconnect FYERS now' : 'Reconnect FYERS'}</span></button>}</div>
-        <button className="drawer-settings-cta" onClick={() => navigate('settings')}>Account & automation settings</button>
-      </aside>
+      <PhoneMenu view={view} section={section} strategyMode={strategyMode} onGo={go} onClose={onClose} positionCount={positionCount}
+        fyers={authRequired ? 'bad' : brokerStatus.authenticated ? 'ok' : 'off'} realOn={realOn} mode={mode} setMode={setMode} theme={theme} setTheme={setTheme}
+        alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} refreshing={refreshing} refreshSnapshot={() => refreshSnapshot({ manual: true })}
+        showReconnect={brokerStatus.configured} authRequired={authRequired} onReconnect={onReconnect} />
     </div>
   );
 }
