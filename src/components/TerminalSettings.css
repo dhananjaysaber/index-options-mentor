@@ -275,3 +275,17 @@ html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settin
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check > summary strong { font-size: 15px; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check > summary small { display: block; font-size: 12px; font-style: italic; opacity: .68; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-practice .tm-check > p { margin: 6px 0 8px; font-size: 12px; font-style: italic; opacity: .68; }
+
+/* More settings: premium grouped cards */
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-grid { display: grid; gap: 14px; padding: 14px; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-card { border: 1px solid rgba(255,255,255,.12) !important; border-radius: 16px !important; background: rgba(255,255,255,.03) !important; overflow: hidden; padding: 0 !important; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-card-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: rgba(255,255,255,.04); border-bottom: 1px solid rgba(255,255,255,.1); }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .sc-icon { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(91,140,255,.16); border: 1px solid rgba(91,140,255,.4); color: #9db9ff; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-card-head h2 { font-size: 15px; font-weight: 700; margin: 0; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-card-head p { margin: 2px 0 0; font-size: 12px; font-style: italic; opacity: .68; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-toggle-row { min-height: 0; padding: 13px 18px; border-top: 1px solid rgba(255,255,255,.07); }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-toggle-row:first-child { border-top: 0; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-toggle-row strong { font-size: 14px; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-toggle-row small { display: block; margin-top: 2px; font-size: 12px; font-style: italic; opacity: .68; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-note { margin: 0; padding: 11px 18px; border-top: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.02); font-size: 12px; font-style: italic; border-radius: 0; opacity: .8; }
+html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-actions { border: 0; padding: 4px 14px 10px; }

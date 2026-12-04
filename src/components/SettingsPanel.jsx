@@ -105,13 +105,13 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
       </Fold>
       <Fold id="settings-more" title="More settings" copy="App paper switches, rules and sign out">
         <div className="settings-grid">
-        <SettingsCard title="Test recording and research" copy="Automatic buying and selling are done by your server." info="The Trade and Scalp screens now use Server practice. This app does not buy or sell by itself. Server and real-money automatic buying have their own switches in their own sections.">
+        <SettingsCard icon="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3" title="Test recording and research" copy="Automatic buying and selling are done by your server." info="The Trade and Scalp screens now use Server practice. This app does not buy or sell by itself. Server and real-money automatic buying have their own switches in their own sections.">
           <Toggle checked={draft.mentorAutoOpen} onChange={value => update('mentorAutoOpen', value)} title="Score 60+ Test recording" copy="Records test trades only. Not your trades." info="The Score 60+ Test saves its own pretend records for comparison. It never places a practice or real order." />
           <Toggle checked={draft.controlledResearch} onChange={value => update('controlledResearch', value)} title="4/5 controlled research" copy="Tracks 4/5 setups." info="Track 4/5 mandatory + at least 7/8 confirmation setups when hard safety gates still pass." />
           <Toggle checked={draft.experimentalResearch} onChange={value => update('experimentalResearch', value)} title="3/5 experimental research" copy="Tracks 3/5 setups. Research only." info="Track 3/5 mandatory + at least 6/8 confirmation setups when hard safety gates still pass. Research only." />
         </SettingsCard>
 
-        <SettingsCard title="Copy trade details (manual trading)" copy="Text only. No order is sent." info="Optional: copy Mentor’s plan as text. This does not fill in a FYERS order form.">
+        <SettingsCard icon="M9 9h10v10H9zM5 15V5h10" title="Copy trade details" copy="Manual trading. Text only. No order is sent." info="Optional: copy Mentor’s plan as text. This does not fill in a FYERS order form.">
           <Toggle checked={draft.liveHandoffEnabled !== false} onChange={value => update('liveHandoffEnabled', value)} title="Show live handoff" copy="Shows trade details to copy." info="Show the current symbol, quantity, reference price, NIFTY stop and target. Copy saves these details to your clipboard; Open FYERS opens its website." />
           <div className="settings-note">You place and manage copied trades in FYERS. Buttons under Real money send a real order with one tap.</div>
         </SettingsCard>
@@ -141,10 +141,10 @@ function TStep({ n, title, help, children }) {
   return <section className="tm-step"><span className="tm-badge" aria-hidden="true">{n}</span><div className="tm-step-text"><h3>{title}</h3><p className="tm-help">{help}</p></div><div className="tm-step-control">{children}</div></section>;
 }
 
-function SettingsCard({ title, copy, info, children }) {
+function SettingsCard({ title, copy, info, icon, children }) {
   return (
     <article className="settings-card">
-      <div className="settings-card-head"><h2>{title}{info && <InfoTip label={`About ${title}`}>{info}</InfoTip>}</h2><p>{copy}</p></div>
+      <div className="settings-card-head">{icon && <span className="sc-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg></span>}<div><h2>{title}{info && <InfoTip label={`About ${title}`}>{info}</InfoTip>}</h2><p>{copy}</p></div></div>
       <div className="settings-card-body">{children}</div>
     </article>
   );

@@ -16,7 +16,7 @@ const SECTIONS = [
   ['settings-practice', 'Practice', 'Pretend money', 'Pretend money. No order goes to FYERS.'],
   ['settings-real', 'Real money', 'Real orders and checks', 'Real orders, trades and connection checks.'],
   ['settings-filters', 'Auto-buy and filters', 'Automatic buying and extra checks', 'Switch automatic buying on or off for Practice and Real money, and add optional checks that can stop an automatic buy. Filters are all off to begin with.'],
-  ['settings-more', 'More settings', 'Tests, rules, sign out', 'Test recording, copy details, rules and sign out.']
+  ['settings-more', 'More settings', 'Tests, copy details, sign out', 'Test recording, copy details and sign out.']
 ];
 
 export default function SettingsScreen({ desktop, settings, onSave }) {
