@@ -1,4 +1,4 @@
-const CACHE_NAME = 'index-options-mentor-pwa-v61-splash';
+const CACHE_NAME = 'index-options-mentor-pwa-v62-rail-logo';
 const APP_SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {

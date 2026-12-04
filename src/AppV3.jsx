@@ -504,7 +504,7 @@ export default function AppV3() {
     <div className="app-shell mentor-v2-shell research-v41-shell premium-fintech-shell premium-design-shell">
       <header className="topbar mentor-v2-topbar">
         <button className="brand-group brand-button" onClick={() => navigate('dashboard')} type="button">
-          <div className="brand-mark">IO</div>
+          <div className="brand-mark brand-mark-ring"><svg viewBox="0 0 140 140" width="100%" height="100%" aria-hidden="true"><path d="M98 92A42 42 0 1 1 104 50" fill="none" stroke="#d9b779" strokeWidth="5" strokeLinecap="round" /><path d="M50 84L72 62L84 72L116 34" fill="none" stroke="#f3ead6" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="116" cy="34" r="6" fill="#d9b779" /></svg></div>
           <div><div className="brand-kicker">INDEX-ONLY · FYERS PRIME</div><div className="brand-title">Index Options Mentor</div></div>
         </button>
         <PremiumMarketTicker snapshot={snapshot} liveQuote={liveQuote} marketDataReady={marketDataReady} />
@@ -633,7 +633,7 @@ function ResearchStatus({ classification, position, settings, manualReady }) {
 function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, settings, setup, positionCount, corePosition, scalpPosition }) {
   return (
     <aside className="mentor-sidebar-v2" aria-label="Desktop navigation">
-      <div className="premium-rail-brand" aria-label="Index Options Mentor">IO</div>
+      <div className="premium-rail-brand" role="img" aria-label="Index Options Mentor"><svg viewBox="0 0 140 140" width="100%" height="100%" aria-hidden="true"><path d="M98 92A42 42 0 1 1 104 50" fill="none" stroke="#d9b779" strokeWidth="5" strokeLinecap="round" /><path d="M50 84L72 62L84 72L116 34" fill="none" stroke="#f3ead6" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="116" cy="34" r="6" fill="#d9b779" /></svg></div>
       <div className="sidebar-section-label">WORKSPACE</div>
       <NavButton active={view === 'dashboard' && strategyMode === 'core'} onClick={() => { setStrategyMode('core'); navigate('dashboard'); }} icon="⌁" label="13-Point" />
       <NavButton active={view === 'dashboard' && strategyMode === 'scalp'} onClick={() => { setStrategyMode('scalp'); navigate('dashboard'); }} icon="ϟ" label="Scalp" />

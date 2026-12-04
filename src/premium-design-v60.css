@@ -444,3 +444,6 @@ html[data-theme] #root .premium-design-shell .core-gate-audit>summary{min-height
  html[data-theme] #root .premium-design-shell .core-evidence-strip span{font-size:8px!important;}
  html[data-theme] #root .premium-design-shell .core-evidence-strip strong{font-size:10px!important;}
 }
+
+.premium-rail-brand{background:#0a1020;border:1px solid #2a3350;padding:5px;box-sizing:border-box;}
+.premium-fintech-shell .brand-mark.brand-mark-ring{background:#0a1020;border:1px solid #2a3350;padding:4px;box-sizing:border-box;font-size:0;}
