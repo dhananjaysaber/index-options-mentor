@@ -81,9 +81,9 @@ class FyersRest:
                 except Exception:self.last_detail=type(error).__name__
             raise ValueError('BROKER_REQUEST_UNAVAILABLE_RECONCILE') from None
         if not isinstance(value,dict) or value.get('s')!='ok':raise ValueError('BROKER_REQUEST_REJECTED_RECONCILE')
-        # Some official sync responses use id_fyers. Never accept conflicting IDs.
+        # FYERS sends two different numbers: `id` is the order id used by the order book, modify and cancel,
+        # and `id_fyers` is a separate FYERS reference. Use `id`; fall back to `id_fyers` only when `id` is absent.
         if method!='GET':
-            if value.get('id') and value.get('id_fyers') and value['id']!=value['id_fyers']:raise ValueError('AMBIGUOUS_BROKER_ID')
             if not value.get('id') and isinstance(value.get('id_fyers'),str):value={**value,'id':value['id_fyers']}
         return value
     def _read(self,path,ttl=0):
