@@ -3,6 +3,7 @@ import './TradingSetup.css';
 import './RealMoney.css';
 import { createOneTapBuy, plainReason } from '../services/oneTapBuy.js';
 import { startTradingLogin } from '../services/tradingLogin.js';
+import InfoTip from './InfoTip.jsx';
 import SettingsMoneySwitch from './SettingsMoneySwitch.jsx';
 import { lotCount, maxLotsText, savedMaxLots } from '../services/maxLots.js';
 
@@ -170,8 +171,8 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved, terminal 
     </section>
 
     <section className="rm-step" aria-label="Buy">
-      <div className="rm-step-head"><div><h3>Buy with one tap</h3><p className="rm-sub">Real order. It may pay up to 1% above the price shown, never above your Trade amount or Maximum lots.</p></div></div>
-      <p className="rm-amount"><strong>{money(tradeAmount)}</strong> per trade{limit.known ? <> · <strong>{maxLotsText(limit.value)}</strong></> : null}<small>{unsaved ? ' Your new amount is not saved yet. Tap Save settings under Trade amount.' : ' · charges extra'}</small></p>
+      <div className="rm-step-head"><h3>Buy with one tap<InfoTip label="About one-tap buying">Sends a real order. It may pay up to 1% above the price shown, never above your Trade amount or Maximum lots. Brokerage and other charges are extra.</InfoTip></h3><span className="rm-chip">{money(tradeAmount)}{limit.known ? ` · ${maxLotsText(limit.value).replace('at most ', 'max ')}` : ''}</span></div>
+      {unsaved && <p className="rm-small">Your new amount is not saved yet. Tap Save settings under Trade amount.</p>}
       {amountDiffers && <div className="rm-alerts" role="alert"><p>Automatic real-money buying on your server still uses {money(serverAmount)}, not {money(amount)}.</p><button className="rm-btn" type="button" disabled={busy} onClick={sendAmount}>Use {money(amount)} on server</button></div>}
       <div className="rm-buy-row">
         {STRATEGIES.map(([strategy, name]) => {
@@ -179,7 +180,7 @@ export default function LiveOrderPanel({ tradeAmount, chosen, unsaved, terminal 
           const shown = current?.available ? current : null;
           const outcome = outcomes[strategy];
           return <div className="rm-buy" role="region" aria-label={`${name} real-money buy`} key={strategy}>
-            <div className="rm-buy-head"><span className="rm-tag">{name}</span>{shown && <h4>{shown.symbol}</h4>}</div>
+            <div className="rm-buy-head"><span className="rm-tag">{name}</span>{shown && <h4>{shown.symbol}</h4>}<span className="rm-state">{!enabled || switchOff ? 'Locked' : shown ? 'Ready' : 'Waiting'}</span></div>
             {shown ? <>
               <dl>
                 <div><dt>Quantity</dt><dd>{shown.quantity} ({shown.lots} {shown.lots === 1 ? 'lot' : 'lots'})</dd></div>

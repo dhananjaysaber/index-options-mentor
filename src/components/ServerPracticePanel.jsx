@@ -119,7 +119,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved, term
           const shown = current?.available ? current : null;
           const outcome = outcomes[strategy];
           return <div className="live-setup-plan practice-plan" role="region" aria-label={`${name} practice buy`} key={strategy}>
-            <span className="practice-tag">PRACTICE · {name}</span>
+            <div className="practice-top"><span className="practice-tag">PRACTICE · {name}</span><span className="practice-state">{shown ? 'Ready' : 'Waiting'}</span></div>
             {shown ? <>
               <h3>{shown.symbol}</h3>
               <div className="live-setup-plan-grid">
@@ -136,7 +136,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved, term
       </div>
 
       <div className="live-setup-step"><h3>Open practice trades</h3>
-        {!status.positions.length && <p>None.</p>}
+        {!status.positions.length && <p className="practice-empty">No open practice trades.</p>}
         {status.positions.map(position => {
           const gain = position.entry != null && position.lastPrice != null ? (position.lastPrice - position.entry) * position.quantity : null;
           return <div className="live-setup-position practice-position" key={position.id}>
