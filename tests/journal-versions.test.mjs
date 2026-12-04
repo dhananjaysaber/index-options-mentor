@@ -17,5 +17,13 @@ test('filter readings are shown in plain words and ignore anything missing', () 
   assert.deepEqual(filterReadings({ entryFilterReadings: { bodyRatio: 0.7123, minBodyRatio: 0.6 } }), [['Candle body', '0.71']]);
 });
 test('the journal boxes use friendly names', () => {
-  assert.deepEqual(VIEWS.map(view => view.name), ['Real money', 'Practice trades', 'Background tests', 'Older app trades']);
+  assert.deepEqual(VIEWS.map(view => view.name), ['Real money', 'Practice trades', 'Paper variants', 'Background tests', 'Older app trades']);
+});
+
+test('a paper variant trade is listed in its own box, not with your practice trades', async () => {
+  const { rowsFor } = await import('../src/services/desktopViews.js');
+  const mine = { id: 'practice:a', serverPractice: true, executionMode: 'SERVER_PRACTICE', mode: 'PAPER', strategyFamily: 'SCALP' };
+  const variant = { ...mine, id: 'practice:b', paperVariant: 'Scalp · bigger stop' };
+  assert.deepEqual(rowsFor([mine, variant], 'mine').map(t => t.id), ['practice:a']);
+  assert.deepEqual(rowsFor([mine, variant], 'variants').map(t => t.id), ['practice:b']);
 });

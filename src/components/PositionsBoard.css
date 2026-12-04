@@ -1,0 +1,20 @@
+html[data-theme] #root .pb-board{display:grid;gap:8px;margin:8px 0 14px}
+html[data-theme] #root .pb-title{margin:6px 0 0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+html[data-theme] #root .pb-title-real{color:#ff7a7a;opacity:1}
+html[data-theme] #root .pb-list{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+html[data-theme] #root .pb-card{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}
+html[data-theme] #root .pb-card.pb-real{border:2px solid #e25555;background:rgba(226,85,85,.08)}
+html[data-theme] #root .pb-card header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+html[data-theme] #root .pb-who{display:grid;min-width:0}
+html[data-theme] #root .pb-who strong{font-size:14px}
+html[data-theme] #root .pb-who span{font-size:12px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme] #root .pb-act{display:flex;align-items:center;gap:10px;flex:none}
+html[data-theme] #root .pb-pnl{font-weight:800;font-size:15px}
+html[data-theme] #root .pb-up{color:#3ecf8e}
+html[data-theme] #root .pb-down{color:#ff6b6b}
+html[data-theme] #root .pb-sell{min-height:40px;min-width:78px;padding:0 14px;border:0;border-radius:10px;background:#d23f3f;color:#fff;font-weight:900;cursor:pointer}
+html[data-theme] #root .pb-sell:disabled{opacity:.5;cursor:default}
+html[data-theme] #root .pb-line{margin:6px 0 0;font-size:13px;opacity:.85}
+html[data-theme] #root .pb-alert{margin:6px 0 0;color:#ff7a7a;font-weight:700}
+html[data-theme] #root .pb-note{margin:6px 0 0;font-size:13px}
+html[data-theme] #root .pb-card details{margin-top:6px;font-size:13px}

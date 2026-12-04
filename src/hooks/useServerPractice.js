@@ -123,6 +123,6 @@ export function useServerPractice(settings, appTradeOpen) {
     status: read.status, problem: read.problem, messages, pending,
     trades: openTrades(read.status),
     check: (strategy, screen) => buyBlock({ ...read, now: Date.now(), appTradeOpen, strategy, screen, chosen, saved }),
-    buy, sell
+    buy, sell, refresh: () => lookNow.current()
   };
 }

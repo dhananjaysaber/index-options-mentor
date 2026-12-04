@@ -5,6 +5,7 @@ import { calculateTradeAmountSizing } from '../engine/tradeAmount.js';
 import TraderMarketPanel from './TraderMarketPanel.jsx';
 import NiftyStrategyChart from './NiftyStrategyChart.jsx';
 import ServerTradeCard from './ServerTradeCard.jsx';
+import PositionsBoard from './PositionsBoard.jsx';
 import MoneySwitch from './MoneySwitch.jsx';
 import { tradeFor } from '../services/mainScreenPractice.js';
 import { coreScreenRule } from './CoreQuickActions.jsx';
@@ -266,9 +267,9 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
   const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
+    <PositionsBoard server={server}/>
     <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {openCore}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {openScalp}</button></div>
     <div className="fyers-ref-position-active">
-      {(slot==='core'?heldCore:heldScalp) && <ServerTradeCard trade={slot==='core'?heldCore:heldScalp} server={server}/>}
       {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}
       {!server.status && <p className="main-practice-note" role="status">Your server trades cannot be shown right now. {server.problem}</p>}
       {slot==='core'

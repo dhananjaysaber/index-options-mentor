@@ -5,7 +5,8 @@ import { isRealTrade } from './researchAnalysis.js';
 // Each box keeps its own totals. Totals are never added across boxes.
 export const VIEWS = [
   { id: 'real', name: 'Real money', note: 'Real orders. Kept apart from all practice.', has: t => isRealTrade(t) },
-  { id: 'mine', name: 'Practice trades', note: 'Pretend money, same rules as real.', has: t => tradeSource(t) === 'serverPractice' },
+  { id: 'mine', name: 'Practice trades', note: 'Pretend money, same rules as real.', has: t => tradeSource(t) === 'serverPractice' && !t.paperVariant },
+  { id: 'variants', name: 'Paper variants', note: 'The same setups tried under each filter version.', has: t => tradeSource(t) === 'serverPractice' && Boolean(t.paperVariant) },
   { id: 'tests', name: 'Background tests', note: 'The app tests ideas by itself. Not your trades.', has: t => tradeSource(t).startsWith('research') },
   { id: 'old', name: 'Older app trades', note: 'Saved before the server took over.', has: t => tradeSource(t) !== 'serverPractice' && !tradeSource(t).startsWith('research') }
 ];

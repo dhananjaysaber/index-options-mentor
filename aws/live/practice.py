@@ -33,7 +33,7 @@ NOTE = 'Server practice: pretend money. No order was sent to FYERS. Result is be
 CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not closed on the day it was opened. '
               'No sale price or profit and loss is recorded.')
 SETTINGS = {'tradeAmount', 'maxLots', 'mentorAutoOpen', 'scalpAutoOpen',
-            'filterScalpStop', 'filterScalpCandle', 'filterCoreRoom', 'filterCoreTime'}
+            'filterScalpStop', 'filterScalpCandle', 'filterCoreRoom', 'filterCoreTime', 'paperVariants'}
 
 
 def day(stamp):
@@ -76,8 +76,8 @@ class PretendBroker:
     is_pretend = True
     send_enabled = True
 
-    def __init__(self, file, feed, funds, clock=time.time):
-        self.file, self.feed, self.funds, self.clock = file, feed, funds, clock
+    def __init__(self, file, feed, funds, clock=time.time, account=ACCOUNT):
+        self.file, self.feed, self.funds, self.clock, self.account = file, feed, funds, clock, account
         with self._db() as db:
             db.execute('CREATE TABLE IF NOT EXISTS pretend_orders (id TEXT PRIMARY KEY, payload TEXT NOT NULL)')
 
@@ -91,7 +91,7 @@ class PretendBroker:
             db.close()
 
     def account_id(self):
-        return ACCOUNT
+        return self.account
 
     def available_funds(self):
         return self.funds
@@ -139,7 +139,7 @@ class PretendBroker:
 
     def place_order(self, payload):
         key = 'PRACTICE-' + str(uuid.uuid4())
-        self._save({**payload, 'id': key, 'clientId': ACCOUNT, 'orderTag': '1:' + payload['orderTag'],
+        self._save({**payload, 'id': key, 'clientId': self.account, 'orderTag': '1:' + payload['orderTag'],
                     'status': 6, 'filledQty': 0, 'remainingQuantity': payload['qty'], 'tradedPrice': 0,
                     'placedDay': day(self.clock())})
         return {'s': 'ok', 'id': key}
@@ -175,14 +175,16 @@ class PretendBroker:
 
 class PracticeJournal:
     """Every practice record is relabelled here, so none can look like real money."""
-    def __init__(self, journal):
-        self.journal = journal
+    def __init__(self, journal, variant=None):
+        self.journal, self.variant = journal, variant
 
     def event(self, event):
         trade = {key: value for key, value in event['trade'].items() if key not in ('entryOrderId', 'exitOrderIds')}
         check = trade.get('needsChecking') is True
         trade.update({'id': 'practice:' + trade['id'], 'mode': 'PAPER', 'executionMode': 'SERVER_PRACTICE',
                       'serverPractice': True, 'brokerOrderPlaced': False, 'notes': CHECK_NOTE if check else NOTE})
+        if self.variant:
+            trade['paperVariant'] = self.variant
         if trade.get('closedBy'):
             trade['closedBy'] = 'SERVER_PRACTICE'
         if trade.get('exitReason') == 'BROKER_CONFIRMED_EXIT':
@@ -197,16 +199,17 @@ class PracticeJournal:
 class Practice:
     """The real trading rules, run on practice records with the pretend broker."""
     def __init__(self, file, feed, market, journal, *, max_amount, fee_reserve, max_quantity,
-                 clock=time.time, day_clock=None, lot_limit=None):
+                 clock=time.time, day_clock=None, lot_limit=None, account=ACCOUNT, variant=None):
+        self.variants = None
         self.day_clock = day_clock or clock
         # Pretend funds: always enough for the largest allowed trade.
-        self.broker = PretendBroker(file, feed, float(decimal(max_amount) + decimal(fee_reserve)), self.day_clock)
-        orders = Orders(file, self.broker, ACCOUNT, max_quantity=max_quantity, enabled=True)
+        self.broker = PretendBroker(file, feed, float(decimal(max_amount) + decimal(fee_reserve)), self.day_clock, account)
+        orders = Orders(file, self.broker, account, max_quantity=max_quantity, enabled=True)
         orders.clock = clock
         planner = EntryPlanner(market.contract, feed.quote, market.session_open,
                                max_amount=max_amount, fee_reserve=fee_reserve, clock=clock)
         execution = Execution(orders, planner)
-        self.runtime = Runtime(execution, Manager(execution, PracticeJournal(journal)), feed, market,
+        self.runtime = Runtime(execution, Manager(execution, PracticeJournal(journal, variant)), feed, market,
                                max_amount=max_amount, clock=clock, day_clock=self.day_clock, lot_limit=lot_limit)
 
     def status(self):
@@ -217,16 +220,25 @@ class Practice:
             for row in full['positions']:
                 if row['state'] != 'PREPARED':
                     positions.append(row)
-            return {'practice': True, 'settings': {k: full['settings'][k] for k in SETTINGS}, 'positions': positions,
+            settings = {k: full['settings'][k] for k in SETTINGS if k != 'paperVariants'}
+            result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled())}, 'positions': positions,
                     'closedToday': full['closedToday'],
                     'attentionRequired': full['attentionRequired'], 'strategyReadingStale': full['strategyReadingStale'],
                     'needsChecking': full['needsChecking']}
+            if self.variants:
+                result['variants'] = self.variants.status()
+            return result
 
     def set_settings(self, payload):
         if not isinstance(payload, dict) or set(payload) - SETTINGS:
             raise ValueError('INVALID_SETTINGS')
-        value = self.runtime.set_settings(payload)
-        return {k: value[k] for k in SETTINGS}
+        payload = dict(payload)
+        if 'paperVariants' in payload:
+            if not self.variants or type(payload['paperVariants']) is not bool:
+                raise ValueError('INVALID_SETTINGS')
+            self.variants.set_enabled(payload.pop('paperVariants'))
+        value = self.runtime.set_settings(payload) if payload else self.runtime.shown_settings()
+        return {**{k: value[k] for k in SETTINGS if k != 'paperVariants'}, 'paperVariants': bool(self.variants and self.variants.enabled())}
 
     def preview(self, amount):
         return self.runtime.preview(amount)
@@ -235,6 +247,10 @@ class Practice:
         return self.runtime.buy(*args)
 
     def request_exit(self, entry_id):
+        if self.variants:
+            member = self.variants.owner(entry_id)
+            if member:
+                return member.runtime.request_exit(entry_id)
         return self.runtime.request_exit(entry_id)
 
     def end_old_days(self):
@@ -269,3 +285,5 @@ class Practice:
     def cycle(self):
         self.end_old_days()
         self.runtime.cycle()
+        if self.variants:
+            self.variants.cycle(self)

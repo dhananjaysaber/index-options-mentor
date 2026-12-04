@@ -204,15 +204,20 @@ def build(config,account,secret):
     runtime.money=MoneySwitch(MoneyMode(DATA/'money-mode.sqlite3'),runtime,arm,config_enabled)
     startup('JOURNAL_CONNECTION',journal.health) # No fake event is written.
     # Used to build practice. It is given prices, contracts and the journal only: never the FYERS broker.
-    runtime.practice_parts={'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum,'lot_limit':lot_limit}
+    runtime.practice_parts={'shared':shared,'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum,'lot_limit':lot_limit}
     return runtime
 
 
 def build_practice(runtime):
     """If practice cannot start, real trade watching still starts."""
     try:
-        practice=Practice(DATA/'practice.sqlite3',market=runtime.market,**runtime.practice_parts)
+        parts=dict(runtime.practice_parts);shared=parts.pop('shared')
+        practice=Practice(DATA/'practice.sqlite3',market=runtime.market,**parts)
         runtime.money.attach(practice.runtime)
+        try:
+            from variants import Variants
+            practice.variants=Variants(DATA/'paper-variants',shared,parts,runtime.market)
+        except Exception:practice.variants=None # Paper variants are optional; practice and real go on without them.
         return practice
     except Exception:
         import sys
