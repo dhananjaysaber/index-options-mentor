@@ -14,8 +14,8 @@ const SECTIONS = [
   ['start', 'Daily checklist', 'Do this before the market', 'Do these every morning before 9:10 am India time, in order.'],
   ['settings-amount', 'Trade amount', 'How much each trade may use', 'How much each trade may use, and the most lots it can buy.'],
   ['settings-practice', 'Practice', 'Pretend money', 'Pretend money. No order goes to FYERS.'],
-  ['settings-filters', 'Auto-buy and filters', 'Automatic buying and extra checks', 'Switch automatic buying on or off for Practice and Real money, and add optional checks that can stop an automatic buy. Filters are all off to begin with.'],
   ['settings-real', 'Real money', 'Real orders and checks', 'Real orders, trades and connection checks.'],
+  ['settings-filters', 'Auto-buy and filters', 'Automatic buying and extra checks', 'Switch automatic buying on or off for Practice and Real money, and add optional checks that can stop an automatic buy. Filters are all off to begin with.'],
   ['settings-more', 'More settings', 'Tests, rules, sign out', 'Test recording, copy details, rules and sign out.']
 ];
 
