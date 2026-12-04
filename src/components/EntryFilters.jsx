@@ -29,7 +29,7 @@ export default function EntryFilters() {
 
   async function change(action, key, value) {
     setBusy(true); setError('');
-    try { await serverCall(fetcher, action, { settings: { [key]: value } }); await load(); }
+    try { await serverCall(fetcher, action, { settings: { [key]: value } }); await load(); window.dispatchEvent(new Event('iom-settings-changed')); }
     catch (failure) { setError(failure.message); }
     setBusy(false);
   }

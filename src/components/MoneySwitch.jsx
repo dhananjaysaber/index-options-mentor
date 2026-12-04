@@ -29,12 +29,12 @@ export default function MoneySwitch({ server, hero = false }) {
     if (!money.allowedToday) failure = await server.allow(true);
     if (!failure) failure = await server.choose('REAL');
     setProblem(failure);
-    setBusy(false);
+    setBusy(false); window.dispatchEvent(new Event('iom-settings-changed'));
   }
   async function turnOff() {
     setBusy(true); setProblem('');
     setProblem(await server.allow(false));
-    setBusy(false);
+    setBusy(false); window.dispatchEvent(new Event('iom-settings-changed'));
   }
   const press = () => { if (busy) return; if (on) void turnOff(); else { setProblem(''); setAsking(true); } };
 

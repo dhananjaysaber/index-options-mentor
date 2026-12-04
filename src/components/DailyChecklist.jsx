@@ -63,9 +63,12 @@ export default function DailyChecklist({ onRead }) {
     function shown(event) { if (event.persisted) { setBusy(''); void look(); } }
     lookNow.current = look;
     void look();
+    // A switch changed anywhere in Settings: read again now, so the top cards follow it.
+    const changed = () => { void look(); };
     document.addEventListener('visibilitychange', look);
     window.addEventListener('pageshow', shown);
-    return () => { live = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', look); window.removeEventListener('pageshow', shown); };
+    window.addEventListener('iom-settings-changed', changed);
+    return () => { live = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', look); window.removeEventListener('pageshow', shown); window.removeEventListener('iom-settings-changed', changed); };
   }, []);
 
   async function run(kind, work) {
