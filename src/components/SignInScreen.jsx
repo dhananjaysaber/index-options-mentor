@@ -44,7 +44,7 @@ export default function SignInScreen({ state }) {
         if (!live || !button.current) return;
         window.google.accounts.id.initialize({ client_id: settings.clientId, nonce: settings.nonce, auto_select: false, callback: result => signIn(result.credential) });
         button.current.replaceChildren();
-        window.google.accounts.id.renderButton(button.current, { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', width: 260 });
+        window.google.accounts.id.renderButton(button.current, { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 290 });
       } catch { if (live) setMessage('Google sign-in could not load. Check your connection and try again.'); }
     })();
     return () => { live = false; window.clearTimeout(timer); };
@@ -52,11 +52,19 @@ export default function SignInScreen({ state }) {
 
   return <main className="app-sign-in">
     <section className="app-sign-in-card">
+      <div className="app-sign-in-mark" aria-hidden="true">
+        <svg viewBox="0 0 140 140" width="64" height="64"><path d="M98 92A42 42 0 1 1 104 50" fill="none" stroke="#d9b779" strokeWidth="4" strokeLinecap="round" /><path d="M50 84L72 62L84 72L116 34" fill="none" stroke="#f3ead6" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /><circle cx="116" cy="34" r="5" fill="#d9b779" /></svg>
+      </div>
       <span className="app-sign-in-eyebrow">PRIVATE APP</span>
       <h1>Index Options Mentor</h1>
+      <p className="app-sign-in-tag">Rules first. Then the trade.</p>
       {state === 'signed-out' && <>
-        <p>Sign in with your personal Google account. You sign in once each day.</p>
         <div className="app-sign-in-google" ref={button} />
+        <ul className="app-sign-in-points">
+          <li>Personal Google account only</li>
+          <li>You sign in once each day</li>
+          <li>Your trades stay on your server</li>
+        </ul>
       </>}
       {state === 'wrong-address' && <>
         <p>This copy of the app is closed. Open the app at its main address.</p>
@@ -67,7 +75,8 @@ export default function SignInScreen({ state }) {
         <p>Your sign-in could not be checked. The app stays locked until it can. For an open trade, use the FYERS app.</p>
         <button className="app-sign-in-action" type="button" onClick={() => window.location.reload()}>Try again</button>
       </>}
-      {message && <p role="status">{message}</p>}
+      {message && <p className="app-sign-in-message" role="status">{message}</p>}
+      <p className="app-sign-in-foot">app.optionsmentor.in</p>
     </section>
   </main>;
 }

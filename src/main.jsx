@@ -125,6 +125,13 @@ async function openApp(){
   }
   return startMentor();
 }
-void openApp();
+// The splash stays for about a second, then fades away.
+const splashStart=Date.now();
+function hideSplash(){
+  const el=document.getElementById('splash');
+  if(!el)return;
+  window.setTimeout(()=>{el.classList.add('out');window.setTimeout(()=>el.remove(),500);},Math.max(0,1000-(Date.now()-splashStart)));
+}
+openApp().finally(hideSplash);
 
 
