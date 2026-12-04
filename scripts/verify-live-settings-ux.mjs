@@ -56,7 +56,7 @@ try{
   assert.ok(actions.length>firstReads,'Returning to Settings checks again without a click');
   const beforeFocus=actions.length;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await page.waitForFunction(()=>document.querySelector('.live-setup-badge')?.textContent==='Buying is OFF');
+  await page.waitForFunction(()=>document.querySelector('.rm-badge')?.textContent==='Buying is OFF');
   assert.ok(actions.length>beforeFocus,'Returning to the browser refreshes server status');
   assert.deepEqual(actions.filter(action=>!['status','preview','practice-status','practice-preview'].includes(action)),[],'Navigation/focus never sends orders or settings');
   rejectStatus=true;
@@ -78,14 +78,13 @@ try{
   assert.equal(buys.length,0);
   const signOutCard=page.getByRole('region',{name:'App sign-in'});
   await signOutCard.getByRole('button',{name:'Sign out all devices',exact:true}).waitFor();
-  await card.getByText('Automatic real-money entries',{exact:true}).click();
   assert.equal(await card.getByRole('checkbox').first().isDisabled(),true);
   assert.equal(await card.getByRole('checkbox').nth(1).isDisabled(),true);
   const paper=page.locator('.live-paper-check');
   assert.equal(await paper.getAttribute('open'),null,'Practice diagnostics start collapsed');
   for(const width of [1440,390]){
     await page.setViewportSize({width,height:1000});
-    const buttons=await card.locator('.live-setup-buy-list button').evaluateAll(nodes=>nodes.map(node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};}));
+    const buttons=await card.locator('.rm-buy-row button').evaluateAll(nodes=>nodes.map(node=>{const b=node.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height};}));
     assert.ok(buttons.every(b=>b.height>=44&&b.x>=0&&b.x+b.width<=width+1),'Buttons have readable sizes and stay inside the viewport');
     assert.ok(buttons[0].x+buttons[0].width<=buttons[1].x+1||buttons[0].y+buttons[0].height<=buttons[1].y+1,'Buttons do not overlap');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Settings must not overflow horizontally');
@@ -94,7 +93,7 @@ try{
   buyingOn=true;
   await card.getByRole('button',{name:'Refresh connection',exact:true}).click();
   await card.getByText('Buying is ON',{exact:true}).waitFor();
-  await page.waitForFunction(()=>[...document.querySelectorAll('.live-setup-buy')].some(b=>!b.disabled));
+  await page.waitForFunction(()=>[...document.querySelectorAll('.rm-btn.is-buy')].some(b=>!b.disabled));
   await buyButton.evaluate(node=>{node.click();node.click();node.click();});
   await scalp.getByText('Order waiting. Sending to your server…').waitFor();
   if(process.env.SCREENSHOTS)await scalp.screenshot({path:process.env.SCREENSHOTS+'/buy-waiting.png'});

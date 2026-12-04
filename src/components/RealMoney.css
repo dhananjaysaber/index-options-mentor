@@ -1,0 +1,52 @@
+/* Real money page: one plain list of numbered steps, every step the same width. Works on dark and light. */
+html[data-theme] #root .rm{display:flex;flex-direction:column;gap:14px;width:100%;box-sizing:border-box;color:inherit;font-size:14px;line-height:1.5}
+html[data-theme] #root .rm p{margin:0}
+html[data-theme] #root .rm-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+html[data-theme] #root .rm-eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;opacity:.7}
+html[data-theme] #root .rm-lead{margin-top:4px;font-size:16px;font-weight:650;line-height:1.45;max-width:760px}
+html[data-theme] #root .rm-badge{display:inline-flex;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;border:1px solid #c9a24a;background:#f0c25a33;color:inherit}
+html[data-theme] #root .rm-badge.is-on{border-color:#d2475a;background:#d2475a33}
+html[data-theme] #root .rm-step{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--ui-line,#8886);border-radius:14px;background:rgba(127,127,127,.07);box-sizing:border-box}
+html[data-theme] #root .rm-step-head{display:flex;gap:12px;align-items:flex-start}
+html[data-theme] #root .rm-num{flex:0 0 30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;background:#1f6fb2;color:#fff}
+html[data-theme] #root .rm-step-head h3{margin:0;font-size:17px;line-height:1.3}
+html[data-theme] #root .rm-step-head p{margin-top:3px;opacity:.8;font-size:13px}
+html[data-theme] #root .rm-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+html[data-theme] #root .rm-fact{padding:10px 12px;border:1px solid var(--ui-line,#8886);border-radius:10px;min-width:0}
+html[data-theme] #root .rm-fact span{display:block;font-size:12px;opacity:.7}
+html[data-theme] #root .rm-fact strong{display:block;margin-top:2px;font-size:15px;overflow-wrap:anywhere}
+html[data-theme] #root .rm-actions{display:flex;flex-wrap:wrap;gap:10px}
+html[data-theme] #root .rm-btn{min-height:46px;padding:10px 18px;border-radius:11px;border:1px solid #2d82c8;background:#1f6fb2;color:#fff;font:inherit;font-size:14px;font-weight:750;cursor:pointer;touch-action:manipulation}
+html[data-theme] #root .rm-btn:hover:not(:disabled){filter:brightness(1.1)}
+html[data-theme] #root .rm-btn.is-quiet{background:transparent;color:inherit;border-color:var(--ui-line,#8886)}
+html[data-theme] #root .rm-btn.is-buy{background:#0b7a5c;border-color:#25ad85;width:100%}
+html[data-theme] #root .rm-btn.is-exit{background:#a73246;border-color:#cf5b6f}
+html[data-theme] #root .rm-btn:disabled{cursor:not-allowed;background:rgba(127,127,127,.25);border-color:var(--ui-line,#8886);color:inherit;opacity:.6;filter:none}
+html[data-theme] #root .rm-amount{font-size:15px}
+html[data-theme] #root .rm-amount strong{font-size:20px}
+html[data-theme] #root .rm-amount small{display:block;margin-top:2px;opacity:.75;font-size:12px}
+html[data-theme] #root .rm-buy-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html[data-theme] #root .rm-buy{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid #c2303f88;border-radius:12px;background:#c2303f12;min-width:0}
+html[data-theme] #root .rm-tag{align-self:flex-start;padding:4px 10px;border-radius:8px;background:#a82a3c;color:#fff;font-size:12px;font-weight:800}
+html[data-theme] #root .rm-buy h4{margin:0;font-size:15px;overflow-wrap:anywhere}
+html[data-theme] #root .rm-buy dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+html[data-theme] #root .rm-buy dl>div{min-width:0}
+html[data-theme] #root .rm-buy dt{font-size:11px;opacity:.7}
+html[data-theme] #root .rm-buy dd{margin:1px 0 0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+html[data-theme] #root .rm-small{font-size:12px;opacity:.8}
+html[data-theme] #root .rm-outcome{padding:9px 11px;border-radius:9px;background:rgba(127,127,127,.15);font-size:13px}
+html[data-theme] #root .rm-outcome.is-done{color:#0f8a68;font-weight:700}
+html[data-theme] #root .rm-toggle{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:52px;padding:0 4px;border-top:1px solid var(--ui-line,#8886);font-size:15px;font-weight:650;cursor:pointer}
+html[data-theme] #root .rm-toggle input{width:24px;height:24px;flex:0 0 24px;accent-color:#16a37a}
+html[data-theme] #root .rm-alerts{padding:12px 14px;border:1px solid #cf5b6f;border-radius:12px;background:#cf5b6f22;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+html[data-theme] #root .rm-note{padding:10px 13px;border-left:3px solid #d7a950;border-radius:8px;background:#d7a95022}
+html[data-theme] #root .rm-trade{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--ui-line,#8886);border-radius:11px;overflow-wrap:anywhere}
+html[data-theme] #root .rm-trade p{margin-top:3px;font-size:13px;opacity:.85}
+@media (max-width:760px){
+  html[data-theme] #root .rm-buy-row{grid-template-columns:minmax(0,1fr)}
+  html[data-theme] #root .rm-facts{gap:6px}
+  html[data-theme] #root .rm-fact{padding:8px}
+  html[data-theme] #root .rm-fact span{font-size:11px}
+  html[data-theme] #root .rm-fact strong{font-size:13px}
+  html[data-theme] #root .rm-actions>button,html[data-theme] #root .rm-trade>button{width:100%}
+}
