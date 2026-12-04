@@ -12,3 +12,29 @@ html[data-theme] #root .entry-filters .ef-text .tm-help,html[data-theme] #root .
 html[data-theme] #root .entry-filters .ef-text h3{font-size:15px;font-weight:700;letter-spacing:.01em}
 html[data-theme] #root .entry-filters .ef-group{margin:22px 14px 4px;font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.55}
 html[data-theme] #root .entry-filters .ef-row{padding:14px 16px}
+
+/* Premium cards */
+html[data-theme] #root .entry-filters .ef-intro{margin:0 0 14px;padding:0 4px;font-size:12px;font-style:italic;line-height:1.5;opacity:.68}
+html[data-theme] #root .entry-filters .ef-card{border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.03);margin:0 0 14px;overflow:hidden}
+html[data-theme] #root .entry-filters .ef-head{display:flex;align-items:center;gap:12px;padding:14px 18px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.1)}
+html[data-theme] #root .entry-filters .ef-icon{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(91,140,255,.16);border:1px solid rgba(91,140,255,.4);color:#9db9ff}
+html[data-theme] #root .entry-filters .ef-head h3{margin:0;font-size:15px;font-weight:700}
+html[data-theme] #root .entry-filters .ef-head p{margin:2px 0 0;font-size:12px;font-style:italic;opacity:.68}
+html[data-theme] #root .entry-filters .ef-cols,html[data-theme] #root .entry-filters .ef-card .ef-row{display:grid;grid-template-columns:minmax(0,1fr) 96px 96px;gap:10px;align-items:center}
+html[data-theme] #root .entry-filters .ef-card .ef-row.ef-one{grid-template-columns:minmax(0,1fr) 96px}
+html[data-theme] #root .entry-filters .ef-cols{padding:10px 18px 2px;font-size:11px;letter-spacing:.12em;font-weight:700;text-transform:uppercase;opacity:.75}
+html[data-theme] #root .entry-filters .ef-cols span:nth-child(n+2){text-align:center}
+html[data-theme] #root .entry-filters .ef-cols .is-red{color:#ff9a9a}
+html[data-theme] #root .entry-filters .ef-card .ef-row{padding:13px 18px;border-bottom:0;border-top:1px solid rgba(255,255,255,.07)}
+html[data-theme] #root .entry-filters .ef-cols + .ef-row{border-top:0}
+html[data-theme] #root .entry-filters .ef-cell{display:flex;justify-content:center}
+html[data-theme] #root .entry-filters .ef-sw{position:relative;display:inline-block;width:44px;height:26px;cursor:pointer}
+html[data-theme] #root .entry-filters .ef-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+html[data-theme] #root .entry-filters .ef-sw i{position:absolute;inset:0;border-radius:999px;background:#3a4254;transition:background .2s;pointer-events:none}
+html[data-theme] #root .entry-filters .ef-sw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+html[data-theme] #root .entry-filters .ef-sw input:checked + i{background:#3ecf8e}
+html[data-theme] #root .entry-filters .ef-sw.is-red input:checked + i{background:#d23f3f}
+html[data-theme] #root .entry-filters .ef-sw input:checked + i::after{transform:translateX(18px)}
+html[data-theme] #root .entry-filters .ef-sw input:disabled + i{opacity:.5}
+html[data-theme] #root .entry-filters .ef-sw input:focus-visible + i{outline:2px solid #5b8cff;outline-offset:2px}
+@media(max-width:700px){html[data-theme] #root .entry-filters .ef-cols,html[data-theme] #root .entry-filters .ef-card .ef-row{grid-template-columns:minmax(0,1fr) 64px 64px}html[data-theme] #root .entry-filters .ef-card .ef-row.ef-one{grid-template-columns:minmax(0,1fr) 64px}}

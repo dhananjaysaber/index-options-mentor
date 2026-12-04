@@ -33,28 +33,27 @@ export default function EntryFilters() {
     catch (failure) { setError(failure.message); }
     setBusy(false);
   }
-  const cell = (settings, action, key, label) => <label className="rm-toggle">
-    <span>{label}</span>
-    <span className="tm-state" aria-hidden="true">{settings ? (settings[key] === true ? 'ON' : 'OFF') : '—'}</span>
-    <input type="checkbox" checked={settings?.[key] === true} disabled={busy || !settings} onChange={event => change(action, key, event.target.checked)} />
+  const sw = (settings, action, key, label, tone) => <label className={`ef-sw ${tone || ''}`}>
+    <input type="checkbox" aria-label={label} checked={settings?.[key] === true} disabled={busy || !settings} onChange={event => change(action, key, event.target.checked)} /><i aria-hidden="true" />
   </label>;
 
   const row = ([key, strategy, name, copy]) => <section className="ef-row" key={key}>
-      <div className="ef-text"><h3>{strategy} · {name}</h3><p className="tm-help">{copy}</p></div>
-      <div className="ef-switches">{cell(practice, 'practice-settings', key, 'Practice')}{cell(real, 'settings', key, 'Real money')}</div>
+      <div className="ef-text"><h3>{name === 'Automatic buying' ? strategy : `${strategy} · ${name}`}</h3><p className="tm-help">{copy}</p></div>
+      <div className="ef-cell">{sw(practice, 'practice-settings', key, `${strategy} ${name} for Practice`)}</div>
+      <div className="ef-cell">{sw(real, 'settings', key, `${strategy} ${name} for Real money`, 'is-red')}</div>
     </section>;
+  const cols = <div className="ef-cols" aria-hidden="true"><span /><span>Practice</span><span className="is-red">Real money</span></div>;
+  const card = (icon, title, sub, children) => <article className="ef-card"><header className="ef-head"><span className="ef-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg></span><div><h3>{title}</h3><p>{sub}</p></div></header>{children}</article>;
 
   return <div className="entry-filters">
-    <p className="tm-help">Filters are OFF unless you turn them on. A filter only stops an automatic buy that would otherwise happen. Buying by hand is never stopped. Each trade is labelled with the filters it followed.</p>
-    <h3 className="ef-group">Practice versions</h3>
-    <section className="ef-row">
-      <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, room check, time blocks). They run at the same time, even while real money is on, and never send an order to FYERS. See them in Positions and in the Journal under Practice versions.</p></div>
-      <div className="ef-switches">{cell(practice, 'practice-settings', 'paperVariants', 'Run the 6 practice versions')}</div>
-    </section>
-    <h3 className="ef-group">Automatic buying</h3>
-    {AUTO.map(row)}
-    <h3 className="ef-group">Extra checks before an automatic buy</h3>
-    {FILTERS.map(row)}
+    <p className="ef-intro">Filters are off unless you turn them on. A filter only stops an automatic buy that would otherwise happen. Buying by hand is never stopped. Each trade is labelled with the filters it followed.</p>
+    {card('M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3', 'Practice versions', 'Pretend trades only. Never sent to FYERS.',
+      <section className="ef-row ef-one">
+        <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, room check, time blocks). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
+        <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the 6 practice versions')}</div>
+      </section>)}
+    {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', 'Real money buys only while real money is allowed today.', <>{cols}{AUTO.map(row)}</>)}
+    {card('M3 5h18l-7 8v6l-4-2v-4z', 'Extra checks before an automatic buy', 'Each check can stop an automatic buy.', <>{cols}{FILTERS.map(row)}</>)}
     {(real === null || practice === null) && <p className="tm-help">Some switches could not be read from your server yet. If it has not had the update for this, that is expected.</p>}
     {error && <p role="alert">{error}</p>}
   </div>;
