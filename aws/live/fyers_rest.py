@@ -39,8 +39,8 @@ class FyersRest:
                 value=json.loads(raw)
         except (OSError,ValueError,urllib.error.URLError) as error:
             self.last_detail=''
-            if method=='GET' and path in ('/history/fno/expired/expiry-dates','/history/fno/expired/historical-data'):
-                # Research only: keep FYERS's own short reason (no sign-in details) so a failed history request can be understood.
+            if path=='/orders/sync' or (method=='GET' and path in ('/history/fno/expired/expiry-dates','/history/fno/expired/historical-data')):
+                # Keep FYERS's own short reason (no sign-in details) so a failed request can be understood. Read-only note; it never changes what is sent.
                 try:
                     code=getattr(error,'code',None);body=error.read(400).decode('utf-8','replace') if hasattr(error,'read') else ''
                     message=str(json.loads(body).get('message',''))[:120] if body[:1]=='{' else ''

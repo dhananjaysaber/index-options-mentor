@@ -196,6 +196,14 @@ class Orders:
                 self._update(intent_id, 'UNKNOWN', detail='BROKER_REFUSED' if refused else 'RECONCILE_WITH_BROKER')
         except Exception as error:
             self._update(intent_id, 'UNKNOWN', detail='BROKER_REFUSED' if str(error) in REFUSALS else 'RECONCILE_WITH_BROKER')
+            # Leave a short, safe note in the server log so the reason can be read later. It changes nothing else.
+            try:
+                import sys
+                reason = str(error) if re.fullmatch(r'[A-Z_]{3,60}', str(error)) else type(error).__name__
+                extra = re.sub(r'[^A-Za-z0-9 ,.:_/-]', '', str(getattr(getattr(self.broker,'client',None),'last_detail','') or ''))[:160]
+                print('ORDER_SEND_PROBLEM reason=%s detail=%s' % (reason, extra), file=sys.stderr, flush=True)
+            except Exception:
+                pass
         return self.get(intent_id)
 
     def buy_in_use(self):
