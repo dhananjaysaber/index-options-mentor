@@ -2,8 +2,10 @@
 
 The caller must separately authorise broker writes; construction is read-only.
 """
+import http.client
 import json
 import re
+import socket
 import threading
 import time
 import urllib.error
@@ -15,11 +17,42 @@ API='https://api-t1.fyers.in/api/v3'
 DATA='https://api-t1.fyers.in/data'
 
 
+def _connect_ipv4(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+    """Open the connection over IPv4 only.
+
+    FYERS accepts orders only from the whitelisted IPv4 address. Without this the
+    server may choose its IPv6 address, and FYERS refuses the order (HTTP 400).
+    """
+    host, port = address
+    failure = None
+    for family, kind, proto, _name, target in socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM):
+        sock = socket.socket(family, kind, proto)
+        try:
+            if timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:sock.settimeout(timeout)
+            if source_address:sock.bind(source_address)
+            sock.connect(target)
+            return sock
+        except OSError as error:
+            failure = error;sock.close()
+    raise failure or OSError('NO_IPV4_ADDRESS')
+
+
+class _IPv4Connection(http.client.HTTPSConnection):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._create_connection = _connect_ipv4
+
+
+class _IPv4Https(urllib.request.HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(_IPv4Connection, request, context=self._context)
+
+
 class FyersRest:
     def __init__(self, app, token, *, send_enabled=False, opener=None):
         if not APP.fullmatch(app) or not re.fullmatch(r'[A-Za-z0-9_.-]{20,16384}',token):raise ValueError('INVALID_TRADING_CREDENTIALS')
         self._auth=app+':'+token;self.send_enabled=send_enabled is True
-        self._opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
+        self._opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),_IPv4Https())
         self._lock=threading.RLock();self._cache={};self._last_write=0;self.last_detail=''
     def _request(self, method, path, data=None, params=None):
         reads={'/profile','/funds','/orders','/positions'}
