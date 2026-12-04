@@ -1,3 +1,4 @@
+import EntryFilters from './EntryFilters.jsx';
 import LiveOrderPanel from './LiveOrderPanel.jsx';
 import ServerPracticePanel from './ServerPracticePanel.jsx';
 import SettingsMoneySwitch from './SettingsMoneySwitch.jsx';
@@ -96,6 +97,9 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
       </Fold>
       <Fold id="settings-practice" title="Practice" copy="Pretend money. No order goes to FYERS">
         <ServerPracticePanel terminal={terminal} extra={terminal ? <ExecutionConnectionPanel terminal /> : null} tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
+      </Fold>
+      <Fold id="settings-filters" title="Tested entry filters" copy="Optional extra checks before an automatic buy">
+        <EntryFilters />
       </Fold>
       <Fold id="settings-real" title="Real money" copy="Real orders, trades and connection checks">
         <LiveOrderPanel terminal={terminal} tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />

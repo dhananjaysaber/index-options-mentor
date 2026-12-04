@@ -1,0 +1,46 @@
+import { useEffect, useState } from 'react';
+import { serverCall } from '../services/serverPractice.js';
+
+// Tested entry filters. Each can only stop an automatic buy. Manual buys are never touched.
+export const FILTERS = [
+  ['filterScalpStop', 'Scalp', 'Bigger stop', 'Skips a Scalp trade when the stop is too tight (under half the recent average candle size).'],
+  ['filterScalpCandle', 'Scalp', 'Strong candle', 'Skips a Scalp trade when the signal candle is weak (body under 60% of its full size).'],
+  ['filterCoreRoom', '13-point', 'Room check', 'Skips a 13-point trade when there are fewer than 75 points of room before the next barrier.'],
+  ['filterCoreTime', '13-point', 'Time blocks', 'No new 13-point trades from 12:30 to 1:00 pm, or from 3:00 pm onward (India time).']
+];
+const fetcher = (url, init) => fetch(url, init);
+
+export default function EntryFilters() {
+  const [real, setReal] = useState(null);
+  const [practice, setPractice] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function load() {
+    try { const data = await serverCall(fetcher, 'status'); setReal(data.settings || {}); } catch { setReal(null); }
+    try { const data = await serverCall(fetcher, 'practice-status', {}); setPractice(data.practiceStatus?.settings || {}); } catch { setPractice(null); }
+  }
+  useEffect(() => { load(); }, []);
+
+  async function change(action, key, value) {
+    setBusy(true); setError('');
+    try { await serverCall(fetcher, action, { settings: { [key]: value } }); await load(); }
+    catch (failure) { setError(failure.message); }
+    setBusy(false);
+  }
+  const cell = (settings, action, key, label) => <label className="live-setup-toggle">
+    <span>{label}</span>
+    <span className="tm-state" aria-hidden="true">{settings ? (settings[key] === true ? 'ON' : 'OFF') : '—'}</span>
+    <input type="checkbox" checked={settings?.[key] === true} disabled={busy || !settings} onChange={event => change(action, key, event.target.checked)} />
+  </label>;
+
+  return <div className="entry-filters">
+    <p className="tm-help">All switches are OFF unless you turn them on. A filter only stops an automatic buy that would otherwise happen. Buying by hand is never stopped. Each trade is labelled with the filters it followed.</p>
+    {FILTERS.map(([key, strategy, name, copy]) => <section className="tm-step" key={key}>
+      <div className="tm-step-text"><h3>{strategy} · {name}</h3><p className="tm-help">{copy}</p></div>
+      <div className="tm-step-control">{cell(practice, 'practice-settings', key, 'Practice')}{cell(real, 'settings', key, 'Real money')}</div>
+    </section>)}
+    {(real === null || practice === null) && <p className="tm-help">Some switches could not be read from your server yet. If it has not had the update for this, that is expected.</p>}
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}

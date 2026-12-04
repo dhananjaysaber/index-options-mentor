@@ -12,6 +12,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import filters
 from orders import TERMINAL,encoded
 from planner import LotLimit,decimal
 from protection import RESEND_AFTER
@@ -57,7 +58,7 @@ class Runtime:
                 CREATE TABLE IF NOT EXISTS live_entry_cancel_times (id TEXT PRIMARY KEY,sent_at REAL NOT NULL);''')
             db.execute('INSERT OR IGNORE INTO live_runtime_settings VALUES (1,?)',(encoded({'tradeAmount':float(self.max_amount),'mentorAutoOpen':False,'scalpAutoOpen':False,'controlledResearch':True,'experimentalResearch':False}),))
     def settings(self):
-        with self.orders.transaction() as db:return json.loads(db.execute('SELECT payload FROM live_runtime_settings WHERE id=1').fetchone()[0])
+        with self.orders.transaction() as db:return {**filters.DEFAULTS,**json.loads(db.execute('SELECT payload FROM live_runtime_settings WHERE id=1').fetchone()[0])}
     def shown_settings(self):
         # An unreadable limit shows as 0 (nothing is bought) and can be saved again.
         # Showing it never interrupts the watching of an open trade.
@@ -65,7 +66,7 @@ class Runtime:
         except (ValueError,sqlite3.Error):max_lots=0
         return {**self.settings(),'maxLots':max_lots}
     def set_settings(self,payload):
-        if set(payload)-{'tradeAmount','maxLots','mentorAutoOpen','scalpAutoOpen','controlledResearch','experimentalResearch'}:raise ValueError('INVALID_SETTINGS')
+        if set(payload)-{'tradeAmount','maxLots','mentorAutoOpen','scalpAutoOpen','controlledResearch','experimentalResearch',*filters.KEYS}:raise ValueError('INVALID_SETTINGS')
         payload=dict(payload);changes_lots='maxLots' in payload;max_lots=payload.pop('maxLots',None)
         # A lot is at least one unit, so the exchange's largest order quantity bounds it.
         if LotLimit.check(max_lots) is not None and max_lots>self.orders.max_quantity:raise ValueError('INVALID_MAX_LOTS')
@@ -172,6 +173,10 @@ class Runtime:
             direction=1 if ticket.get('side')=='CE' else -1
             if ticket.get('side') not in ('CE','PE') or direction*(decimal(pair['nifty'])-decimal(ticket.get('underlyingStop')))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
             ticket={**ticket,'underlyingEntry':pair['nifty']}
+            if automatic:
+                verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock())
+                if not verdict['ok']:raise ValueError('ENTRY_FILTER_BLOCKED')
+                ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
             plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get())
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
             with self.orders.transaction() as db:
