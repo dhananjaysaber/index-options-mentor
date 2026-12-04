@@ -344,6 +344,10 @@ def main():
             stopped.wait(.5)
     threading.Thread(target=market_worker,daemon=True).start();threading.Thread(target=execution_worker,daemon=True).start()
     if practice:threading.Thread(target=practice_worker,daemon=True).start()
+    try:
+        import notify # Telegram alerts: read-only, silent unless telegram.json exists.
+        threading.Thread(target=notify.Notifier(DATA/'orders.sqlite3',DATA).run,args=(stopped,),daemon=True).start()
+    except Exception:pass
     def shutdown(*args):stopped.set();threading.Thread(target=http.shutdown,daemon=True).start()
     signal.signal(signal.SIGTERM,shutdown);signal.signal(signal.SIGINT,shutdown)
     http.serve_forever();http.server_close()
