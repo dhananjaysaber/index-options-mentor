@@ -66,7 +66,10 @@ function Table({ trades, onSell, selling, notes }) {
 export default function PositionsBoard({ server }) {
   const [selling, setSelling] = useState({});
   const [notes, setNotes] = useState({});
-  const { real, paper } = boardGroups(server.status);
+  const groups = boardGroups(server.status);
+  // In Real mode only real trades are shown. In Practice mode an open real trade still shows, so it is never hidden.
+  const real = groups.real;
+  const paper = server.status?.money?.mode === 'REAL' ? [] : groups.paper;
   const desktop = useDesktop();
 
   async function sell(trade) {

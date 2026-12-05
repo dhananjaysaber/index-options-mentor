@@ -5,7 +5,7 @@ import { allowReal, chooseMoney, MONEY_CHANGED, readTrading } from '../services/
 const fetcher = (url, init) => fetch(url, init);
 
 /** The same switch in Settings. It reads your server itself and changes only the switch. */
-export default function SettingsMoneySwitch({ hero = false }) {
+export default function SettingsMoneySwitch({ hero = false, seg = false }) {
   const [read, setRead] = useState({ status: null, problem: '' });
   const [round, setRound] = useState(0);
   useEffect(() => {
@@ -38,5 +38,5 @@ export default function SettingsMoneySwitch({ hero = false }) {
     setRound(value => value + 1);
     return problem;
   }
-  return <MoneySwitch server={{ ...read, choose, allow }} hero={hero} />;
+  return <MoneySwitch server={{ ...read, choose, allow }} hero={hero} seg={seg} />;
 }

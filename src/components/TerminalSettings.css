@@ -289,3 +289,11 @@ html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settin
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-toggle-row small { display: block; margin-top: 2px; font-size: 12px; font-style: italic; opacity: .68; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-note { margin: 0; padding: 11px 18px; border-top: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.02); font-size: 12px; font-style: italic; border-radius: 0; opacity: .8; }
 html[data-theme] #root .premium-design-shell .dv-settings.tm.tm.tm.tm.tm #settings-more .settings-actions { border: 0; padding: 4px 14px 10px; }
+
+/* One mode's settings, opened by the gear (wide screens). */
+html[data-theme] #root .premium-design-shell .dv-section[data-section^="mode-"] .settings-fold:not(#settings-filters):not(#settings-real):not(#settings-practice){display:none!important}
+html[data-theme] #root .premium-design-shell .dv-section[data-section="mode-practice"] #settings-real,html[data-theme] #root .premium-design-shell .dv-section[data-section="mode-real"] #settings-practice{display:none!important}
+html[data-theme] #root .premium-design-shell .dv-section[data-section="mode-practice"] #settings-practice :is(.pr-hero,.pr-head,.live-setup-buy-list,.live-setup-step,.pr-sub,details.live-setup-details){display:none!important}
+html[data-theme] #root .premium-design-shell .dv-section[data-section="mode-real"] :is(.ms-hero,.rm-step[aria-label="Buy"],.live-paper-check){display:none!important}
+html[data-theme] #root .premium-design-shell .dv-section[data-section="mode-real"] .settings-page{display:flex;flex-direction:column}
+html[data-theme] #root .premium-design-shell .dv-section[data-section="mode-real"] #settings-real{order:-1}

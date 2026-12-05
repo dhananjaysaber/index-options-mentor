@@ -8,3 +8,14 @@
 #root .ph-section[data-section="settings-more"] .settings-fold:not(#settings-more){display:none!important}
 #root .ph-section .settings-fold>summary{display:none}
 #root .ph-section .settings-fold-body{padding-top:0}
+
+/* One mode's settings: opened by the gear. */
+#root .ph-section[data-section^="mode-"] .settings-fold:not(#settings-filters):not(#settings-real){display:none!important}
+#root .ph-section[data-section="mode-practice"] #settings-real{display:none!important}
+#root .ph-section[data-section="mode-real"] .ms-hero,#root .ph-section[data-section="mode-real"] .rm-step[aria-label="Buy"],#root .ph-section[data-section="mode-real"] .live-paper-check{display:none!important}
+#root [data-section="mode-real"] article.ef-card:first-of-type{display:none!important}
+#root [data-section^="mode-"] .ef-row,#root [data-section^="mode-"] .ef-cols{grid-template-columns:minmax(0,1fr) auto!important}
+#root [data-section="mode-practice"] .ef-cell:last-child,#root [data-section="mode-practice"] .ef-cols span:last-child{display:none!important}
+#root [data-section="mode-real"] .ef-cell:nth-child(2),#root [data-section="mode-real"] .ef-cols span:nth-child(2){display:none!important}
+#root .ph-section[data-section="mode-real"] .settings-page{display:flex;flex-direction:column}
+#root .ph-section[data-section="mode-real"] #settings-real{order:-1}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import './MoneyToggle.css';
 
 /** One Real money toggle. It shows only what your server reports. */
-export default function MoneySwitch({ server, hero = false }) {
+export default function MoneySwitch({ server, hero = false, seg = false }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -38,6 +38,18 @@ export default function MoneySwitch({ server, hero = false }) {
   }
   const press = () => { if (busy) return; if (on) void turnOff(); else { setProblem(''); setAsking(true); } };
 
+  if (seg) return <div className={`ms-seg ${on ? 'is-real' : 'is-off'}`} role="group" aria-label="Money">
+    <div className="ms-seg-track">
+      <button type="button" className={!on ? 'is-on' : ''} aria-pressed={!on} disabled={busy} onClick={() => { if (on) void turnOff(); }}>Practice</button>
+      <button type="button" className={on ? 'is-on' : ''} aria-pressed={on} disabled={busy || cannot} onClick={() => { if (!on) { setProblem(''); setAsking(true); } }}>Real</button>
+    </div>
+    {asking && !on && <div className="ms-ask ms-seg-ask" role="alertdialog" aria-label="Turn real money on">
+      <p>Turn real money ON for today?</p>
+      <small>Buy taps will send real orders to FYERS until midnight tonight.</small>
+      <div><button type="button" disabled={busy} onClick={() => setAsking(false)}>Cancel</button><button type="button" className="ms-yes" disabled={busy} onClick={turnOn}>Turn ON</button></div>
+    </div>}
+    {problem && <p className="ms-warn" role="alert">{problem}</p>}
+  </div>;
   return <section className={`${cls} ${on ? 'is-real' : 'is-off'}`} aria-label="Real money">
     <div className="ms-row">
       <div className="ms-text">

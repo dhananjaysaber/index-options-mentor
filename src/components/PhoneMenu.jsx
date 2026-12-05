@@ -41,9 +41,6 @@ export default function PhoneMenu({ view, section, strategyMode, onGo, onClose, 
       <h2>Settings</h2>
       {setting('start', 'list', 'Daily checklist')}
       {setting('settings-amount', 'wallet', 'Trade amount')}
-      {setting('settings-practice', 'practice', 'Practice')}
-      {setting('settings-real', 'money', 'Real money')}
-      {setting('settings-filters', 'filter', 'Auto-buy and filters')}
       {setting('settings-more', 'more', 'More settings')}
     </nav>
     <div className="pm-foot">

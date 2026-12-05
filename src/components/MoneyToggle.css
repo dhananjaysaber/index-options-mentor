@@ -22,3 +22,25 @@ html[data-theme] #root .ms-ask div{display:flex;gap:8px;justify-content:flex-end
 html[data-theme] #root .ms-ask button{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font-weight:700;cursor:pointer}
 html[data-theme] #root .ms-ask .ms-yes{background:#d23f3f;border-color:#d23f3f;color:#fff}
 html[data-theme] #root .ms-text p:empty{display:none}
+
+.ms-seg{position:relative;display:inline-block}
+.ms-seg-track{display:flex;background:#070c18;border:1px solid #243049;border-radius:999px;padding:3px;gap:2px}
+.ms-seg-track button{border:0;background:transparent;color:#8f9db3;font:inherit;font-weight:600;font-size:13px;padding:7px 18px;border-radius:999px;cursor:pointer;min-height:34px}
+.ms-seg-track button.is-on{background:#1b5f8f;color:#fff}
+.ms-seg.is-real .ms-seg-track{border-color:#7a2a2e}
+.ms-seg.is-real .ms-seg-track button.is-on{background:#b3262b}
+.ms-seg-ask{position:absolute;top:calc(100% + 8px);left:0;z-index:60;width:260px}
+.mode-strip{display:none}
+.mode-gear{width:40px;height:40px;border-radius:50%;border:1px solid #243049;background:transparent;color:#d9b779;display:grid;place-items:center;cursor:pointer;flex:none}
+.mode-chip{border:1px dashed #b3262b;color:#f09595;border-radius:999px;padding:4px 10px;font-size:12px;background:transparent}
+@media (max-width:820px){
+  .mode-strip{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #1d283d;background:#0b1220}
+  .mode-strip .ms-seg{flex:1}.mode-strip .ms-seg-track{display:flex}.mode-strip .ms-seg-track button{flex:1}
+  .mode-desktop{display:none!important}
+}
+.mode-strip.in-desktop{display:none}
+.mode-strip.is-real{border-bottom-color:#7a2a2e;background:#140d14}
+.ms-seg-ask{background:#0d1426;border:1px solid #7a2a2e;border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+@media (max-width:820px){.mode-strip{position:relative}.mode-strip .ms-seg-ask{width:calc(100vw - 28px);left:0;top:calc(100% + 10px);z-index:80}}
+.mode-desktop{display:flex;align-items:center;gap:10px}
+@media (max-width:820px){.mode-strip .mode-chip{flex:none;font-size:11px;padding:3px 8px;white-space:nowrap}}

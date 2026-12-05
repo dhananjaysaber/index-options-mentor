@@ -16,6 +16,8 @@ const SECTIONS = [
   ['settings-practice', 'Practice', 'Pretend money', 'Pretend money. No order goes to FYERS.'],
   ['settings-real', 'Real money', 'Real orders and checks', 'Real orders, trades and connection checks.'],
   ['settings-filters', 'Auto-buy and filters', 'Automatic buying and extra checks', 'Switch automatic buying on or off for Practice and Real money, and add optional checks that can stop an automatic buy. Filters are all off to begin with.'],
+  ['mode-practice', 'Practice settings', 'Pretend money', 'Auto-buy and extra checks for Practice only.'],
+  ['mode-real', 'Real settings', 'Real orders', 'Auto-buy, extra checks, trading account and the stop and exit test for Real money only.'],
   ['settings-more', 'More settings', 'Tests, copy details, sign out', 'Test recording, copy details and sign out.']
 ];
 
@@ -32,6 +34,7 @@ export default function SettingsScreen({ desktop, settings, onSave }) {
   useEffect(() => {
     const chosen = body.current?.querySelector(`#${section}`);
     if (chosen) chosen.open = true;
+    if (section.startsWith('mode-')) body.current?.querySelectorAll('#settings-filters,#settings-real').forEach(fold => { fold.open = true; });
   }, [desktop, section]);
   useEffect(() => { if (!desktop) window.scrollTo?.(0, 0); }, [desktop, section]);
 
@@ -41,7 +44,7 @@ export default function SettingsScreen({ desktop, settings, onSave }) {
     <h1>{desktop ? 'Settings' : current[1]}</h1>{!desktop && <p>{current[2]}</p>}
     {desktop && <div className="tm-status-wrap"><StatusRow read={read} settings={settings} /></div>}
     <div className={desktop ? 'dv-settings-layout' : undefined} style={contents}>
-      {desktop && <nav className="dv-menu" aria-label="Settings sections">{SECTIONS.map(([id, name, note]) =>
+      {desktop && <nav className="dv-menu" aria-label="Settings sections">{SECTIONS.filter(([id]) => !id.startsWith('mode-') && !['settings-practice', 'settings-real', 'settings-filters'].includes(id)).map(([id, name, note]) =>
         <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}><strong>{name}</strong><span>{note}</span></button>)}</nav>}
       <div className={desktop ? 'dv-section tm-content' : 'ph-section'} style={contents} data-section={section} ref={body}>
         {desktop && <header className="tm-title"><h2>{current[1]}</h2><p>{current[3]}</p></header>}

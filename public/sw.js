@@ -1,4 +1,4 @@
-const CACHE_NAME = 'index-options-mentor-pwa-v64-live-cards';
+const CACHE_NAME = 'index-options-mentor-pwa-v65-mode-switch';
 const APP_SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
