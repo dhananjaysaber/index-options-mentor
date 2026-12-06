@@ -14,6 +14,15 @@ const LEVEL_STYLE = {
   target: { color: '#2ECC8F', lineStyle: LineStyle.Dashed }
 };
 
+// Chart looks. "classic" is the one in use. The others are drawing options only; no price or level changes.
+const LOOKS = {
+  classic: { up: '#2ECC8F', down: '#F0616D', grid: 'rgba(138,148,166,.12)', vert: true, border: false, width: 1, tag: 26, label: '' },
+  royal: { up: '#2ECC8F', down: '#F0616D', grid: 'rgba(217,183,121,.07)', vert: false, border: true, width: 2, tag: 38, label: 'light' }
+};
+function chartLook() {
+  try { const name = new URLSearchParams(window.location.search).get('chart') || window.localStorage.getItem('iom-chart-look'); return LOOKS[name] ? name : 'royal'; } catch { return 'royal'; }
+}
+
 // Two fingers zoom sideways (time), up and down (NIFTY levels), or both when
 // held diagonally. The library's own pinch can only zoom sideways. One finger
 // moves the chart in every direction.
@@ -89,11 +98,12 @@ function touchControls(element, chart) {
 // short connector joins each one to its line.
 const TAG_HEIGHT = 26;
 const TAG_STEP = TAG_HEIGHT + 3;
-export function spaceTags(lines, height) {
-  const tags = [...lines].sort((a, b) => a.y - b.y).map(line => ({ ...line, top: line.y - TAG_HEIGHT / 2 }));
-  tags.forEach((tag, i) => { tag.top = Math.max(tag.top, i ? tags[i - 1].top + TAG_STEP : 0); });
+export function spaceTags(lines, height, size = TAG_HEIGHT) {
+  const step = size + 3;
+  const tags = [...lines].sort((a, b) => a.y - b.y).map(line => ({ ...line, top: line.y - size / 2 }));
+  tags.forEach((tag, i) => { tag.top = Math.max(tag.top, i ? tags[i - 1].top + step : 0); });
   for (let i = tags.length - 1; i >= 0; i -= 1) {
-    tags[i].top = Math.min(tags[i].top, i === tags.length - 1 ? height - TAG_HEIGHT : tags[i + 1].top - TAG_STEP);
+    tags[i].top = Math.min(tags[i].top, i === tags.length - 1 ? height - size : tags[i + 1].top - step);
   }
   return tags;
 }
@@ -102,7 +112,8 @@ function drawTags(column, chart, series, levels, paneHeight) {
   // A line that has been moved out of view has no name until it is back.
   const visible = levels.map(level => ({ ...level, y: series.priceToCoordinate(level.value) }))
     .filter(level => level.y != null && level.y >= 0 && level.y <= paneHeight);
-  const tags = spaceTags(visible, paneHeight);
+  const size = LOOKS[chartLook()].tag;
+  const tags = spaceTags(visible, paneHeight, size);
   const signature = tags.map(tag => `${tag.name}:${tag.value}:${Math.round(tag.y)}:${Math.round(tag.top)}`).join('|');
   if (column.dataset.signature === signature) return;
   column.dataset.signature = signature;
@@ -111,13 +122,15 @@ function drawTags(column, chart, series, levels, paneHeight) {
   const boxes = tags.map(tag => {
     const color = LEVEL_STYLE[tag.key].color;
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', `M${edge - 8} ${tag.top + TAG_HEIGHT / 2} L${edge} ${tag.y}`);
+    path.setAttribute('d', `M${edge - 8} ${tag.top + size / 2} L${edge} ${tag.y}`);
     path.setAttribute('stroke', color);
     path.setAttribute('fill', 'none');
     svg.append(path);
     const box = document.createElement('div');
     box.className = 'nifty-chart-tag';
     box.style.top = `${tag.top}px`;
+    if (size !== TAG_HEIGHT) box.style.height = `${size}px`;
+    box.style.setProperty('--tag', color);
     box.style.borderLeftColor = color;
     const name = document.createElement('span');
     // The slim phone column shows the short form of the one long name.
@@ -152,10 +165,11 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
 
   useEffect(() => {
     const element = holder.current;
+    const look = LOOKS[chartLook()];
     const chart = createChart(element, {
       autoSize: true,
       layout: { background: { color: 'transparent' }, textColor: getComputedStyle(element).color, fontSize: 11, attributionLogo: true },
-      grid: { vertLines: { color: 'rgba(138,148,166,.12)' }, horzLines: { color: 'rgba(138,148,166,.12)' } },
+      grid: { vertLines: { color: look.grid, visible: look.vert }, horzLines: { color: look.grid } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 5, minBarSpacing: 1 },
       localization: { locale: 'en-IN' },
@@ -171,7 +185,8 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
         const prices = keep.current;
         return { ...info, priceRange: { minValue: Math.min(info.priceRange.minValue, ...prices), maxValue: Math.max(info.priceRange.maxValue, ...prices) } };
       },
-      upColor: '#2ECC8F', downColor: '#F0616D', wickUpColor: '#2ECC8F', wickDownColor: '#F0616D', borderVisible: false
+      upColor: look.hollowUp ? 'rgba(46,204,143,.08)' : look.up, downColor: look.down, wickUpColor: look.up, wickDownColor: look.down,
+      borderVisible: look.border, borderUpColor: look.up, borderDownColor: look.down
     });
     let frame = 0;
     series.attachPrimitive(followRedraws(() => {
@@ -215,7 +230,7 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
     if (!current) return;
     current.lines.forEach(line => current.series.removePriceLine(line));
     current.lines = levels.map(level => current.series.createPriceLine({
-      price: level.value, title: '', lineWidth: 1, axisLabelVisible: false, ...LEVEL_STYLE[level.key]
+      price: level.value, title: '', lineWidth: level.key === 'vwap' ? LOOKS[chartLook()].width : 1, axisLabelVisible: false, ...LEVEL_STYLE[level.key]
     }));
   }, [levelKey]);
 
@@ -235,7 +250,7 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
   }
 
   return (
-    <div className="nifty-chart-canvas-wrap">
+    <div className="nifty-chart-canvas-wrap" data-chart-look={chartLook()} data-chart-label={LOOKS[chartLook()].label || undefined}>
       <div className={`nifty-chart-plot${levels.length ? ' has-lines' : ''}`}>
         <div className="nifty-chart-tags" ref={column} aria-hidden="true" />
         <div className="nifty-chart-canvas" ref={holder} role="img" aria-label={label}

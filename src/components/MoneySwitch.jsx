@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import './MoneyToggle.css';
+import './ModeModal.css';
 
 /** One Real money toggle. It shows only what your server reports. */
 export default function MoneySwitch({ server, hero = false, seg = false }) {
@@ -43,11 +45,12 @@ export default function MoneySwitch({ server, hero = false, seg = false }) {
       <button type="button" className={!on ? 'is-on' : ''} aria-pressed={!on} disabled={busy} onClick={() => { if (on) void turnOff(); }}>Practice</button>
       <button type="button" className={on ? 'is-on' : ''} aria-pressed={on} disabled={busy || cannot} onClick={() => { if (!on) { setProblem(''); setAsking(true); } }}>Real</button>
     </div>
-    {asking && !on && <div className="ms-ask ms-seg-ask" role="alertdialog" aria-label="Turn real money on">
-      <p>Turn real money ON for today?</p>
-      <small>Buy taps will send real orders to FYERS until midnight tonight.</small>
-      <div><button type="button" disabled={busy} onClick={() => setAsking(false)}>Cancel</button><button type="button" className="ms-yes" disabled={busy} onClick={turnOn}>Turn ON</button></div>
-    </div>}
+    {asking && !on && createPortal(<div className="ms-modal-back" onMouseDown={event => { if (event.target === event.currentTarget) setAsking(false); }}>
+      <div className="ms-modal-card" role="alertdialog" aria-modal="true" aria-label="Turn real money on">
+        <p>Turn real money ON for today?</p>
+        <small>Buy taps will send real orders to FYERS until midnight tonight.</small>
+        <div><button type="button" disabled={busy} onClick={() => setAsking(false)}>Cancel</button><button type="button" className="ms-yes" disabled={busy} onClick={turnOn}>Turn ON</button></div>
+      </div></div>, document.getElementById('root') || document.body)}
     {problem && <p className="ms-warn" role="alert">{problem}</p>}
   </div>;
   return <section className={`${cls} ${on ? 'is-real' : 'is-off'}`} aria-label="Real money">

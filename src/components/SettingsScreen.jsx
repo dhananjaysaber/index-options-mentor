@@ -21,8 +21,8 @@ const SECTIONS = [
   ['settings-more', 'More settings', 'Tests, copy details, sign out', 'Test recording, copy details and sign out.']
 ];
 
-export default function SettingsScreen({ desktop, settings, onSave }) {
-  const [section, setSection] = useState(() => { const id = takeSettingsSection('start'); return SECTIONS.some(([key]) => key === id) ? id : 'start'; });
+export default function SettingsScreen({ desktop, settings, onSave, initial }) {
+  const [section, setSection] = useState(() => { const id = initial || takeSettingsSection('start'); return SECTIONS.some(([key]) => key === id) ? id : 'start'; });
   const [read, setRead] = useState(null);
   const body = useRef(null);
 

@@ -31,7 +31,9 @@ test('Positions has a desktop table with Sell last, and the phone menu links the
   const board = read('src/components/PositionsBoard.jsx');
   assert.match(board, /<th>Money<\/th><th>Rules followed<\/th><th>Option<\/th><th>Qty<\/th><th>Bought<\/th><th>Now<\/th><th>Stop<\/th><th>Result<\/th><th>Sell<\/th>/);
   const menu = read('src/components/PhoneMenu.jsx');
-  for (const id of ['start', 'settings-amount', 'settings-more']) assert.match(menu, new RegExp(`setting\\('${id}'`));
+  for (const id of ['settings-amount', 'settings-more']) assert.match(menu, new RegExp(`setting\\('${id}'`));
+  // Nothing the bottom bar already has is repeated in the menu.
+  for (const dup of ["'core'", "'scalp'", "'position'", "'history'", "setting('start'"]) assert.ok(!menu.includes(dup.startsWith('setting') ? dup : `item(${dup}`) && !menu.includes(`page(${dup}`), dup);
   for (const id of ['settings-practice', 'settings-filters', 'settings-real']) assert.doesNotMatch(menu, new RegExp(`setting\\('${id}'`));
   assert.match(read('src/components/TerminalSettings.css'), /grid-template-columns: 320px/);
 });

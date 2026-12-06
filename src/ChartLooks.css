@@ -1,0 +1,13 @@
+/* Optional chart looks: clear big labels plus a richer panel. Drawing only. */
+html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-canvas-wrap[data-chart-label] .nifty-chart-plot.has-lines .nifty-chart-tags{flex-basis:88px!important;overflow:visible}
+html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-canvas-wrap[data-chart-label] .nifty-chart-plot .nifty-chart-tag{width:80px!important;padding:0 0 0 8px!important;border-radius:10px!important;justify-content:center;gap:1px;line-height:1.1!important;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-canvas-wrap[data-chart-label] .nifty-chart-plot .nifty-chart-tag>span{font-size:11px!important;font-weight:800!important;letter-spacing:.04em}
+html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-canvas-wrap[data-chart-label] .nifty-chart-plot .nifty-chart-tag>span[data-short]{font-size:0!important}
+html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-canvas-wrap[data-chart-label] .nifty-chart-plot .nifty-chart-tag>span[data-short]::after{font-size:11px!important}
+html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-canvas-wrap[data-chart-label] .nifty-chart-plot .nifty-chart-tag>strong{font-size:13px!important;font-weight:800!important;letter-spacing:0!important}
+/* Light chips with a colour bar: the clearest on a dark chart. */
+html[data-theme] #root .premium-design-shell .nifty-chart-canvas-wrap[data-chart-label="light"] .nifty-chart-tag{background:linear-gradient(180deg,#ffffff,#e6ecf8)!important;border:0!important;border-left:6px solid var(--tag)!important;padding-left:7px!important}
+html[data-theme] #root .premium-design-shell .nifty-chart-canvas-wrap[data-chart-label="light"] .nifty-chart-tag>span{color:#0a1020!important}
+html[data-theme] #root .premium-design-shell .nifty-chart-canvas-wrap[data-chart-label="light"] .nifty-chart-tag>strong{color:#0a1020!important}
+/* Panels. */
+html[data-theme] #root .premium-design-shell .nifty-chart-canvas-wrap[data-chart-look="royal"]{background:radial-gradient(120% 70% at 50% 0%,rgba(217,183,121,.10),rgba(8,12,22,0) 62%),#0b101c;border-radius:18px;box-shadow:inset 0 1px 0 rgba(217,183,121,.4),inset 0 0 0 1px rgba(217,183,121,.14)}

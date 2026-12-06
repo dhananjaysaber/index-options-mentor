@@ -18,6 +18,7 @@ import SettingsPanel from './components/SettingsPanel.jsx';
 import PhoneMenu from './components/PhoneMenu.jsx';
 import SettingsMoneySwitch from './components/SettingsMoneySwitch.jsx';
 import { openSettingsSection, takeSettingsSection } from './services/settingsSection.js';
+import ModeSettingsModal from './components/ModeSettingsModal.jsx';
 import ScalpMentorDashboard from './components/ScalpMentorDashboard.jsx';
 import ScalpFooter from './components/ScalpFooter.jsx';
 import useLiveQuote from './hooks/useLiveQuote.js';
@@ -70,6 +71,7 @@ export default function AppV3() {
   const [marketClock, setMarketClock] = useState(Date.now);
   const liveQuote = useLiveQuote();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [modeModal, setModeModal] = useState(null);
   const [brokerStatus, setBrokerStatus] = useState({ configured: false, authenticated: false });
   const [snapshot, setSnapshot] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -521,10 +523,10 @@ export default function AppV3() {
           {brokerStatus.authenticated && <button className={`secondary-btn refresh-btn ${refreshing ? 'refreshing' : ''}`} onClick={() => refreshSnapshot({ manual: true })} disabled={refreshing}>{refreshing ? 'Checking…' : 'Refresh now'}</button>}
         </div>
         <div className="mentor-v2-mobile-status"><span className={reconnectRequired ? 'reconnect' : liveError ? 'mentor-data-warning' : brokerStatus.authenticated ? 'online' : ''} /></div>
-        <button type="button" className="mode-gear mode-desktop" aria-label="Settings for this mode" onClick={() => { openSettingsSection(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice'); navigate('settings'); }}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button>
+        <button type="button" className="mode-gear mode-desktop" aria-label="Settings for this mode" onClick={() => setModeModal(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button>
         <button className="mentor-v2-menu-button" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu"><MenuIcon /></button>
       </header>
-      <div className={`mode-strip${server.status?.money?.mode === "REAL" ? " is-real" : ""}`}><SettingsMoneySwitch seg />{realChip}<button type="button" className="mode-gear" aria-label="Settings for this mode" onClick={() => { openSettingsSection(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice'); navigate('settings'); }}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button></div>
+      <div className={`mode-strip${server.status?.money?.mode === "REAL" ? " is-real" : ""}`}><SettingsMoneySwitch seg />{realChip}<button type="button" className="mode-gear" aria-label="Settings for this mode" onClick={() => setModeModal(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button></div>
 
       <div className="fyers-ref-mobile-header" role="banner" aria-label="Mobile trading header">
         <PremiumMarketTicker snapshot={snapshot} liveQuote={liveQuote} marketDataReady={marketDataReady} />
@@ -586,6 +588,7 @@ export default function AppV3() {
         </div>}
         {view === 'settings' && <FyersSettings settings={settings} onSave={setSettings} brokerStatus={brokerStatus} mode={mode}/>}
       </main>
+      {modeModal && <ModeSettingsModal section={modeModal} settings={settings} onSave={setSettings} onClose={() => setModeModal(null)}/>}
 
       <nav className="premium-mobile-bottom-nav" aria-label="Primary trading navigation">
         <button type="button" className={view === 'dashboard' && strategyMode === 'core' ? 'active' : ''}

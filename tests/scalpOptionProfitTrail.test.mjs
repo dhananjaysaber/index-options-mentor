@@ -106,5 +106,5 @@ test('What matters now remains readable and appears ahead of position-metric gri
   const main = read('src/main.jsx');
   assert.ok(main.indexOf('scalp-profit-protection-v56.css') >
     main.indexOf('view-mode-menu-v55.css'));
-  assert.match(read('public/sw.js'), /index-options-mentor-pwa-v66-practice-always/);
+  assert.match(read('public/sw.js'), /index-options-mentor-pwa-v67-royal-chart/);
 });

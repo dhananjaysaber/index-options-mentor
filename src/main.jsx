@@ -15,6 +15,7 @@ import { installFyersRequestGuard } from './services/fyersRequestGuard.js';
 import { installLiveQuoteFeed } from './services/liveQuoteFeed.js';
 import { installPaperSyncQueue } from './services/paperSync.js';
 import './styles.css';
+import './ChartLooks.css';
 import './pwa.css';
 import './mobile-fixes.css';
 import './dark-theme-fixes.css';

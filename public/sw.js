@@ -1,4 +1,4 @@
-const CACHE_NAME = 'index-options-mentor-pwa-v66-practice-always';
+const CACHE_NAME = 'index-options-mentor-pwa-v67-royal-chart';
 const APP_SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {

@@ -30,16 +30,10 @@ export default function PhoneMenu({ view, section, strategyMode, onGo, onClose, 
       <div className={`pm-tile ${realOn ? 'is-real' : ''}`}><span>Real money</span><strong>{realOn ? 'ON' : 'Off'}</strong></div>
     </div>
     <nav className="pm-nav">
-      <h2>Trade</h2>
-      {item('core', 'core', '13-Point', view === 'dashboard' && strategyMode === 'core', () => onGo({ view: 'dashboard', strategy: 'core' }))}
-      {item('scalp', 'scalp', 'Scalp', view === 'dashboard' && strategyMode === 'scalp', () => onGo({ view: 'dashboard', strategy: 'scalp' }))}
-      {page('position', 'positions', 'Positions', positionCount ? String(positionCount) : '')}
       <h2>Review</h2>
-      {page('history', 'journal', 'Trade journal')}
       {item('analysis', 'analysis', 'Analysis', view === 'analysis' || view === 'archive-analysis', () => onGo({ view: 'analysis' }))}
       {item('archive', 'archive', 'Trade Archive', view === 'archive', () => onGo({ view: 'archive' }))}
       <h2>Settings</h2>
-      {setting('start', 'list', 'Daily checklist')}
       {setting('settings-amount', 'wallet', 'Trade amount')}
       {setting('settings-more', 'more', 'More settings')}
     </nav>
