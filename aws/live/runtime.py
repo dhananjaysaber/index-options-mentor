@@ -438,15 +438,11 @@ class MoneySwitch:
         practice_runtime.money_gate=self._gate('PAPER')
     def _gate(self,money):
         def check(automatic_switch=False):
+            # Practice money never touches FYERS, so it runs whether Real money is on or off.
+            if money=='PAPER':return
             try:current=self.mode.get()
             except (ValueError,sqlite3.Error):raise ValueError('MONEY_MODE_UNAVAILABLE') from None
-            if money=='REAL' and current!='REAL':raise ValueError('MONEY_MODE_IS_PAPER')
-            # Practice automatic switches may be changed at any time; they buy only on Paper.
-            if money=='PAPER' and automatic_switch:return
-            if money=='PAPER' and current!='PAPER':raise ValueError('MONEY_MODE_IS_REAL')
-            # One trade at a time, counting both kinds of money.
-            other=self.practice if money=='REAL' else self.real
-            if not automatic_switch and other and other.orders.buy_in_use():raise ValueError('OTHER_MONEY_TRADE_OPEN')
+            if current!='REAL':raise ValueError('MONEY_MODE_IS_PAPER')
         return check
     def status(self):
         try:current=self.mode.get()
@@ -477,7 +473,6 @@ class MoneySwitch:
         with self.real.lock,(self.practice.lock if self.practice else threading.RLock()):
             if value=='REAL':
                 if not self.real._enabled():raise ValueError('REAL_MONEY_LOCKED')
-                if self.practice and self.practice.orders.buy_in_use():raise ValueError('OTHER_MONEY_TRADE_OPEN')
                 if self.mode.get()!='REAL':
                     # Nothing real buys by itself just because the switch moved.
                     self.real.set_settings(off);self.mode.set('REAL')

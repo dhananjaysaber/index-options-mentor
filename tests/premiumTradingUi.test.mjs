@@ -36,7 +36,7 @@ test('premium trading navigation uses only the 13-point and scalp strategies', (
   assert.ok(main.indexOf("import './premium-trading-v51.css';") >
             main.indexOf("import './footer-clearance-v42.css';"),
             'Premium design stylesheet must load last');
-  assert.match(sw, /index-options-mentor-pwa-v65-mode-switch/);
+  assert.match(sw, /index-options-mentor-pwa-v66-practice-always/);
 });
 
 test('premium design keeps real FYERS data and existing paper buy/sell actions', () => {

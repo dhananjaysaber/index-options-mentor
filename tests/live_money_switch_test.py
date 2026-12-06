@@ -85,21 +85,20 @@ class Both(lots_test.LotLimitCase):
     def test_choosing_real_again_keeps_an_automatic_switch_the_owner_turned_on(self):
         self.switch.choose('REAL');self.runtime.set_settings({'scalpAutoOpen':True});self.switch.choose('REAL')
         self.assertTrue(self.runtime.settings()['scalpAutoOpen'])
-    def test_on_real_the_buy_is_real_and_practice_cannot_buy(self):
+    def test_on_real_the_buy_is_real_and_practice_still_buys_with_pretend_money(self):
         self.switch.choose('REAL');self.real_tap()
         self.assertEqual((self.held(),len(self.buys()),self.practice_rows()),(130,1,[]))
-        self.assertEqual(self.practice.preview(30000)['trades']['SCALP'],{'available':False,'reason':'MONEY_MODE_IS_REAL'})
-        with self.assertRaisesRegex(ValueError,'MONEY_MODE_IS_REAL'):
-            self.practice.buy(str(uuid.uuid4()),'SCALP',practice_test.SYMBOL,130,230,30000)
-        self.assertEqual(self.practice_rows(),[])
-    def test_practice_automatic_buying_pauses_on_real_and_returns_on_paper(self):
+        self.assertTrue(self.practice.preview(30000)['trades']['SCALP']['available'])
+        self.side.buy()
+        self.assertTrue(self.practice_rows())
+        # The pretend buy sent nothing to FYERS: the one real order is still the only one.
+        self.assertEqual((self.held(),len(self.buys())),(130,1))
+    def test_practice_automatic_buying_keeps_running_on_real_and_on_paper(self):
         self.practice.set_settings({'scalpAutoOpen':True});self.switch.choose('REAL')
         for _ in range(4):self.side.tick(230)
-        self.assertEqual(self.practice_rows(),[])
-        self.assertTrue(self.practice.set_settings({'scalpAutoOpen':True})['scalpAutoOpen'])
-        self.switch.choose('PAPER')
-        for _ in range(4):self.side.tick(230)
         self.assertEqual(len([r for r in self.practice_rows() if r['side']==1]),1)
+        self.assertEqual(self.broker.calls(),0)
+        self.assertTrue(self.practice.set_settings({'scalpAutoOpen':True})['scalpAutoOpen'])
     def test_automatic_real_buying_works_only_after_the_owner_turns_it_on(self):
         self.switch.choose('REAL');self.runtime.set_settings({'scalpAutoOpen':True})
         for _ in range(4):self.cycle(230,1)
@@ -110,8 +109,8 @@ class Both(lots_test.LotLimitCase):
         self.assertEqual((state['mode'],state['realOpen'],self.runtime.settings()['scalpAutoOpen']),('PAPER',True,False))
         for _ in range(3):self.cycle(230,1)
         self.assertEqual((len(self.buys()),self.held(),[r['qty'] for r in self.stops()]),(1,130,[130]))
-        # One trade at a time counts both kinds of money.
-        self.assertEqual(self.practice.preview(30000)['trades']['SCALP'],{'available':False,'reason':'OTHER_MONEY_TRADE_OPEN'})
+        # An open real trade never stops practice.
+        self.assertTrue(self.practice.preview(30000)['trades']['SCALP']['available'])
         trade=self.runtime.status()['positions'][0]
         self.assertEqual((trade['quantity'],trade['entry'],trade['selling']),(130,230,False))
         self.tick(231,6);self.runtime.request_exit(trade['id'])
@@ -122,10 +121,15 @@ class Both(lots_test.LotLimitCase):
         closed=self.runtime.status()['closedToday']
         self.assertEqual((len(closed),closed[0]['quantity']),(1,130))
         self.assertTrue(self.practice.preview(30000)['trades']['SCALP']['available'])
-    def test_an_open_practice_trade_blocks_the_change_to_real(self):
+    def test_an_open_practice_trade_never_blocks_real(self):
         self.side.buy()
-        with self.assertRaisesRegex(ValueError,'OTHER_MONEY_TRADE_OPEN'):self.switch.choose('REAL')
-        self.assertEqual(self.mode.get(),'PAPER')
+        self.assertEqual(self.switch.choose('REAL')['mode'],'REAL')
+        self.real_tap()
+        self.assertEqual((self.held(),len(self.buys())),(130,1))
+    def test_real_stays_one_trade_at_a_time_whatever_practice_does(self):
+        self.switch.choose('REAL');self.side.buy();self.real_tap()
+        with self.assertRaises(ValueError):self.real_tap()
+        self.assertEqual((self.held(),len(self.buys())),(130,1))
     def test_the_server_lock_decides_whether_real_can_be_chosen(self):
         self.runtime.orders.enabled=False
         with self.assertRaisesRegex(ValueError,'REAL_MONEY_LOCKED'):self.switch.choose('REAL')
@@ -142,10 +146,10 @@ class Both(lots_test.LotLimitCase):
         self.switch.choose('REAL');id=self.prepared();self.switch.choose('PAPER')
         with self.assertRaisesRegex(ValueError,'MONEY_MODE_IS_PAPER'):self.runtime.submit(id)
         self.assertEqual(self.broker.calls(),0)
-    def test_an_unreadable_switch_buys_nothing_with_either_money(self):
+    def test_an_unreadable_switch_buys_nothing_real(self):
         with self.mode.store() as db:db.execute("INSERT OR REPLACE INTO live_money_mode VALUES (1,'??','x')")
         with self.assertRaisesRegex(ValueError,'MONEY_MODE_UNAVAILABLE'):self.real_tap()
-        self.assertEqual(self.practice.preview(30000)['trades']['SCALP'],{'available':False,'reason':'MONEY_MODE_UNAVAILABLE'})
+        self.assertTrue(self.practice.preview(30000)['trades']['SCALP']['available'])
         self.assertIsNone(self.switch.status()['mode']);self.assertEqual(self.broker.calls(),0)
         self.assertEqual(self.switch.choose('PAPER')['mode'],'PAPER')
 
