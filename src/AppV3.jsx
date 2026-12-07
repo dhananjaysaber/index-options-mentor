@@ -17,6 +17,7 @@ import PositionAlertBanner from './components/PositionAlertBanner.jsx';
 import MentorFooter from './components/MentorFooter.jsx';
 import SettingsPanel from './components/SettingsPanel.jsx';
 import PhoneMenu from './components/PhoneMenu.jsx';
+import StrategiesScreen from './components/StrategiesScreen.jsx';
 import SettingsMoneySwitch from './components/SettingsMoneySwitch.jsx';
 import { openSettingsSection, takeSettingsSection } from './services/settingsSection.js';
 import ModeSettingsModal from './components/ModeSettingsModal.jsx';
@@ -585,6 +586,7 @@ export default function AppV3() {
         {view === 'position' && <FyersPositions defaultSlot={strategyMode} corePosition={corePosition} scalpPosition={scalpPosition}
           history={history} snapshot={snapshot} coreMentor={coreMentor} scalpMentor={scalpMentor}
           alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} onExit={exitStrategy} server={server}/>}
+        {view === 'strategies' && <StrategiesScreen/>}
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {(view === 'analysis' || view === 'archive-analysis') && <div className="fyers-ref-page fyers-ref-analysis">
@@ -605,13 +607,13 @@ export default function AppV3() {
           onClick={() => { setStrategyMode('scalp'); navigate('dashboard'); }}>
           <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="scalp" /></span><span>Scalp</span>
         </button>
+        <button type="button" className={view === 'strategies' ? 'active' : ''}
+          aria-current={view === 'strategies' ? 'page' : undefined} onClick={() => navigate('strategies')}>
+          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="strategies" /></span><span>Strategies</span>
+        </button>
         <button type="button" className={view === 'position' ? 'active' : ''}
           aria-current={view === 'position' ? 'page' : undefined} onClick={() => navigate('position')}>
           <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{openCards ? ` · ${openCards}` : ''}</span>
-        </button>
-        <button type="button" className={view === 'history' || view === 'analysis' ? 'active' : ''}
-          aria-current={view === 'history' || view === 'analysis' ? 'page' : undefined} onClick={() => navigate('history')}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="journal" /></span><span>Journal</span>
         </button>
         <button type="button" className={view === 'settings' ? 'active' : ''}
           aria-current={view === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
@@ -651,6 +653,7 @@ function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, set
       <div className="sidebar-section-label">WORKSPACE</div>
       <NavButton active={view === 'dashboard' && strategyMode === 'core'} onClick={() => { setStrategyMode('core'); navigate('dashboard'); }} icon="⌁" label="13-Point" />
       <NavButton active={view === 'dashboard' && strategyMode === 'scalp'} onClick={() => { setStrategyMode('scalp'); navigate('dashboard'); }} icon="ϟ" label="Scalp" />
+      <NavButton active={view === 'strategies'} onClick={() => navigate('strategies')} icon="▦" label="Strategies" />
       <button type="button" className={`sidebar-nav-button ${view === 'position' ? 'active' : ''}`} onClick={() => navigate('position')}><span><UiIcon name="positions" /></span><strong>Positions {positionCount ? `(${positionCount})` : ''}</strong></button>
       <NavButton active={view === 'history'} onClick={() => navigate('history')} icon="↺" label="Trade journal" />
       <NavButton active={view === 'analysis'} onClick={() => navigate('analysis')} icon="◫" label="Analysis" />
@@ -687,7 +690,7 @@ function MobileDrawer({ view, navigate, positionCount, onClose, brokerStatus, mo
 }
 
 function NavButton({ active, onClick, icon, label }) {
-  return <button type="button" className={`sidebar-nav-button ${active ? 'active' : ''}`} onClick={onClick}><span><UiIcon name={label === 'Scalp' ? 'scalp' : label === 'Trade journal' || label === 'Trade Archive' ? 'journal' : label === 'Analysis' ? 'analysis' : label === 'Settings' ? 'settings' : 'trade'} /></span><strong>{label}</strong></button>;
+  return <button type="button" className={`sidebar-nav-button ${active ? 'active' : ''}`} onClick={onClick}><span><UiIcon name={label === 'Scalp' ? 'scalp' : label === 'Strategies' ? 'strategies' : label === 'Trade journal' || label === 'Trade Archive' ? 'journal' : label === 'Analysis' ? 'analysis' : label === 'Settings' ? 'settings' : 'trade'} /></span><strong>{label}</strong></button>;
 }
 
 // Keep browser-completed exits when an older Google Sheets sync returns later.

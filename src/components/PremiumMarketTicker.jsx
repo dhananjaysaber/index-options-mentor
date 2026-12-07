@@ -20,6 +20,7 @@ export function UiIcon({ name }) {
     positions: 'M4 8h16v11H4zM9 8V5h6v3',
     journal: 'M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM8 4v16',
     analysis: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    strategies: 'M4 6h7v5H4zM13 13h7v5h-7zM11 8.5h2.5a2 2 0 012 2V13',
     settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4'
   };
   return <svg className="premium-ui-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name] || paths.trade} /></svg>;

@@ -31,6 +31,7 @@ export default function PhoneMenu({ view, section, strategyMode, onGo, onClose, 
     </div>
     <nav className="pm-nav">
       <h2>Review</h2>
+      {item('history', 'journal', 'Trade Journal', view === 'history', () => onGo({ view: 'history' }))}
       {item('analysis', 'analysis', 'Analysis', view === 'analysis' || view === 'archive-analysis', () => onGo({ view: 'analysis' }))}
       {item('archive', 'archive', 'Trade Archive', view === 'archive', () => onGo({ view: 'archive' }))}
       <h2>Settings</h2>
