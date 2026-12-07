@@ -260,9 +260,18 @@ class Orders:
             raise ValueError('ACCOUNT_MISMATCH')
         # When a stop fires, FYERS shows the finished order as a plain Limit order at the
         # stop's own limit price. That is still our stop, but only once it is fully filled.
+        # A stop this app moved up (profit protection) fires at the moved limit, so every
+        # limit the app itself asked FYERS for is accepted, and no other.
+        own_limits = [float(expected.get('limitPrice',-1))]
+        if expected['type']==4:
+            with self.transaction() as db:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='live_stop_actions'").fetchone():
+                    for row in db.execute("SELECT request FROM live_stop_actions WHERE target=? AND kind='MODIFY' AND state IN ('CONFIRMED','ACKNOWLEDGED','UNKNOWN')",(intent_id,)):
+                        try: own_limits.append(float(json.loads(row['request'])['limitPrice']))
+                        except (ValueError,KeyError,TypeError): pass
         fired = (order.get('type')==1 and order.get('status')==2 and order.get('filledQty')==expected['qty'] and
                  isinstance(order.get('limitPrice'),(int,float)) and not isinstance(order.get('limitPrice'),bool) and
-                 abs(float(order['limitPrice'])-float(expected.get('limitPrice',-1)))<1e-9)
+                 any(abs(float(order['limitPrice'])-limit)<1e-9 for limit in own_limits))
         if expected['type']==4 and ((order.get('type')!=4 and not fired) or order.get('productType')!='INTRADAY'):
             raise ValueError('BROKER_PROTECTION_MISMATCH')
         filled, remaining, price = order.get('filledQty'), order.get('remainingQuantity'), order.get('tradedPrice')

@@ -57,6 +57,17 @@ class FiredStopTests(unittest.TestCase):
         self.broker.matches = [self.book(type=1)]
         with self.assertRaises(ValueError): self.orders.reconcile(self.stop)
 
+    def test_a_stop_the_app_moved_up_is_recognised_when_it_fires(self):
+        with self.orders.transaction() as db:
+            db.execute('CREATE TABLE IF NOT EXISTS live_stop_actions (id TEXT PRIMARY KEY, target TEXT NOT NULL, kind TEXT NOT NULL, request TEXT NOT NULL, state TEXT NOT NULL)')
+            db.execute('INSERT INTO live_stop_actions VALUES (?,?,?,?,?)', ('a1', self.stop, 'MODIFY',
+                       '{"id":"order--14","limitPrice":176.5,"qty":65,"stopPrice":176.55}', 'CONFIRMED'))
+        self.broker.matches = [self.book(type=1, status=2, filledQty=65, remainingQuantity=0, tradedPrice=176.5, limitPrice=176.5)]
+        row = self.orders.reconcile(self.stop)
+        self.assertEqual((row['state'], row['filled_qty']), ('FILLED', 65))
+        self.broker.matches = [self.book(type=1, status=2, filledQty=65, remainingQuantity=0, tradedPrice=170, limitPrice=170)]
+        with self.assertRaises(ValueError): self.orders.reconcile(self.stop)
+
 
 if __name__ == '__main__':
     unittest.main()
