@@ -45,3 +45,4 @@
 .ef-sub-practice,.ef-sub-real{display:block}
 #root [data-section="mode-practice"] .ef-sub-real,#root [data-section="mode-real"] .ef-sub-practice{display:none}
 .mm-body .entry-filters .ef-cols{position:sticky;top:0;z-index:3;background:#1a2029}
+.fyers-ref-positions [hidden]{display:none!important}
