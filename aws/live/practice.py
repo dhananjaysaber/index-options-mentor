@@ -32,7 +32,7 @@ ACCOUNT = 'SERVER-PRACTICE'
 NOTE = 'Server practice: pretend money. No order was sent to FYERS. Result is before charges.'
 CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not closed on the day it was opened. '
               'No sale price or profit and loss is recorded.')
-SETTINGS = {'tradeAmount', 'maxLots', 'minLots', 'mentorAutoOpen', 'scalpAutoOpen',
+SETTINGS = {'tradeAmount', 'maxLots', 'minLots', 'mentorAutoOpen', 'scalpAutoOpen', 'spreadAutoOpen',
             'filterScalpStop', 'filterScalpCandle', 'filterCoreRoom', 'filterCoreTime', 'paperVariants'}
 
 
@@ -201,6 +201,7 @@ class Practice:
     def __init__(self, file, feed, market, journal, *, max_amount, fee_reserve, max_quantity,
                  clock=time.time, day_clock=None, lot_limit=None, account=ACCOUNT, variant=None):
         self.variants = None
+        self.spread = None   # Spread practice: set by the host; optional
         self.day_clock = day_clock or clock
         # Pretend funds: always enough for the largest allowed trade.
         self.broker = PretendBroker(file, feed, float(decimal(max_amount) + decimal(fee_reserve)), self.day_clock, account)
@@ -220,13 +221,15 @@ class Practice:
             for row in full['positions']:
                 if row['state'] != 'PREPARED':
                     positions.append(row)
-            settings = {k: full['settings'][k] for k in SETTINGS if k != 'paperVariants'}
-            result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled())}, 'positions': positions,
+            settings = {k: full['settings'][k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen')}
+            result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled()), 'spreadAutoOpen': bool(self.spread and self.spread.auto())}, 'positions': positions,
                     'closedToday': full['closedToday'],
                     'attentionRequired': full['attentionRequired'], 'strategyReadingStale': full['strategyReadingStale'],
                     'needsChecking': full['needsChecking']}
             if self.variants:
                 result['variants'] = self.variants.status()
+            if self.spread:
+                result['spread'] = self.spread.status()
             return result
 
     def set_settings(self, payload):
@@ -237,8 +240,13 @@ class Practice:
             if not self.variants or type(payload['paperVariants']) is not bool:
                 raise ValueError('INVALID_SETTINGS')
             self.variants.set_enabled(payload.pop('paperVariants'))
+        if 'spreadAutoOpen' in payload:
+            if not self.spread:
+                raise ValueError('INVALID_SETTINGS')
+            self.spread.set_settings({'spreadAutoOpen': payload.pop('spreadAutoOpen')})
         value = self.runtime.set_settings(payload) if payload else self.runtime.shown_settings()
-        return {**{k: value[k] for k in SETTINGS if k != 'paperVariants'}, 'paperVariants': bool(self.variants and self.variants.enabled())}
+        return {**{k: value[k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen')}, 'paperVariants': bool(self.variants and self.variants.enabled()),
+                'spreadAutoOpen': bool(self.spread and self.spread.auto())}
 
     def preview(self, amount):
         return self.runtime.preview(amount)
@@ -247,6 +255,8 @@ class Practice:
         return self.runtime.buy(*args)
 
     def request_exit(self, entry_id):
+        if self.spread and any(t['id'] == entry_id for t in self.spread.open_trades()):
+            return self.spread.request_exit(entry_id)
         if self.variants:
             member = self.variants.owner(entry_id)
             if member:
@@ -287,3 +297,8 @@ class Practice:
         self.runtime.cycle()
         if self.variants:
             self.variants.cycle(self)
+        if self.spread:
+            try:
+                self.spread.cycle()
+            except Exception:
+                self.spread.last_problem = 'SPREAD_REQUIRES_ATTENTION'

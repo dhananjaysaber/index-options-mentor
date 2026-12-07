@@ -220,6 +220,18 @@ def build_practice(runtime):
             from variants import Variants
             practice.variants=Variants(DATA/'paper-variants',shared,parts,runtime.market)
         except Exception:practice.variants=None # Paper variants are optional; practice and real go on without them.
+        try:
+            from spread import SpreadPractice
+            lots=parts['lot_limit']
+            def sizer():
+                try:minimum=lots.get_min()
+                except Exception:minimum=None
+                try:maximum=lots.get()
+                except Exception:maximum=None
+                return practice.runtime.settings()['tradeAmount'],minimum,maximum
+            # Its own price subscription name, so it never replaces the other practice prices.
+            practice.spread=SpreadPractice(DATA/'spread.sqlite3',runtime.market,shared.view('spread'),parts['journal'],sizer)
+        except Exception:practice.spread=None # Spread is optional; practice and real go on without it.
         return practice
     except Exception:
         import sys

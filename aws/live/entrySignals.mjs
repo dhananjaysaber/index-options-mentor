@@ -3,6 +3,7 @@ import { setTrustedSymbolMaster } from '../../server/mentorBase.js';
 import { buildMentorSnapshot } from '../../server/mentor.js';
 import { classifyResearchSetup, buildSimulatedTicket, buildManualResearchTicket, tierEnabled } from '../../src/engine/researchStrategy.js';
 import { evaluateScalpSetup, buildScalpTicket } from '../../src/engine/scalpStrategy.js';
+import { evaluateSpreadSetup } from '../../src/engine/spreadStrategy.js';
 
 // Estimate of the option price when NIFTY reaches Scalp's own stop, using the
 // same delta/gamma approximation the app uses for Core. It is only an estimate.
@@ -46,7 +47,13 @@ export async function signals(input) {
     // Quantity/entry price in this signal are indicative; the server planner
     // always recomputes whole lots using the fresh shared-socket ask.
   }
-  return {snapshot,tickets,generatedAt:new Date(nowMs).toISOString()};
+  // Spread is practice only and is read apart from the tickets, so the real order code never sees it.
+  let spread=null;
+  try{
+    spread=evaluateSpreadSetup({snapshot,candles5:input.market?.historyResponse?.candles||[],
+      chainRows:input.market?.chainResponse?.data?.optionsChain||input.market?.chainResponse?.optionsChain||[]});
+  }catch{spread=null;}
+  return {snapshot,tickets,spread,generatedAt:new Date(nowMs).toISOString()};
 }
 if(process.argv[1]&&import.meta.url===new URL(process.argv[1],'file:').href){
   let input='';for await(const chunk of process.stdin){input+=chunk;if(input.length>2000000)throw Error('INPUT_TOO_LARGE');}
