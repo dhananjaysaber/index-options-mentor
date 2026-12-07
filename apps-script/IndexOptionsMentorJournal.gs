@@ -12,7 +12,9 @@ const TRADE_HEADERS = [
   'vix_entry','pcr_entry','atr5_entry','entry_snapshot_json','last_snapshot_json','exit_snapshot_json','trade_json','source','notes','updated_at',
   'strategy_family','strategy_tier','strategy_label','initiated_by','entry_method','closed_by','exit_method','auto_managed','manual_research',
   'scalp_auto_eligible_entry','scalp_manual_override','scalp_score_entry','scalp_score_exit','scalp_checks_pass_entry','scalp_checks_pass_exit',
-  'scalp_trigger','scalp_body_ratio_entry','scalp_extension_entry','scalp_vwap_entry','scalp_atr_entry','scalp_max_hold_minutes','scalp_auto_reject_reason'
+  'scalp_trigger','scalp_body_ratio_entry','scalp_extension_entry','scalp_vwap_entry','scalp_atr_entry','scalp_max_hold_minutes','scalp_auto_reject_reason',
+  'spread_kind','spread_buy_symbol','spread_sell_symbol','spread_buy_entry','spread_sell_entry','spread_buy_exit','spread_sell_exit',
+  'spread_net_cost','spread_max_loss','spread_max_profit','spread_break_even','spread_lots'
 ];
 
 const JOURNEY_HEADERS = [
@@ -281,6 +283,18 @@ function upsertTrade_(sheet, event) {
     scalp_atr_entry: trade.strategyFamily === 'SCALP' ? number_(trade.scalpAtrAtEntry) : undefined,
     scalp_max_hold_minutes: trade.strategyFamily === 'SCALP' ? number_(trade.scalpMaxHoldMinutes) : undefined,
     scalp_auto_reject_reason: trade.strategyFamily === 'SCALP' ? (trade.scalpAutoRejectReason || '') : undefined,
+    spread_kind: trade.strategyFamily === 'SPREAD' ? (trade.spreadKind || '') : undefined,
+    spread_buy_symbol: trade.strategyFamily === 'SPREAD' ? spreadLeg_(trade, 'buy', 'symbol') : undefined,
+    spread_sell_symbol: trade.strategyFamily === 'SPREAD' ? spreadLeg_(trade, 'sell', 'symbol') : undefined,
+    spread_buy_entry: trade.strategyFamily === 'SPREAD' ? number_(spreadLeg_(trade, 'buy', 'entry')) : undefined,
+    spread_sell_entry: trade.strategyFamily === 'SPREAD' ? number_(spreadLeg_(trade, 'sell', 'entry')) : undefined,
+    spread_buy_exit: trade.strategyFamily === 'SPREAD' ? number_(spreadLeg_(trade, 'buy', 'exit')) : undefined,
+    spread_sell_exit: trade.strategyFamily === 'SPREAD' ? number_(spreadLeg_(trade, 'sell', 'exit')) : undefined,
+    spread_net_cost: trade.strategyFamily === 'SPREAD' ? number_(trade.netDebit) : undefined,
+    spread_max_loss: trade.strategyFamily === 'SPREAD' ? number_(trade.maxLoss) : undefined,
+    spread_max_profit: trade.strategyFamily === 'SPREAD' ? number_(trade.maxProfit) : undefined,
+    spread_break_even: trade.strategyFamily === 'SPREAD' ? number_(trade.breakEven) : undefined,
+    spread_lots: trade.strategyFamily === 'SPREAD' ? number_(trade.lots) : undefined,
     entry_snapshot_json: event.type === 'TRADE_OPENED' ? safeJson_(entrySnapshot) : undefined,
     last_snapshot_json: safeJson_({ parameters: currentParams, market: snapshot && snapshot.market, decision: snapshot && snapshot.decision }),
     exit_snapshot_json: event.type === 'TRADE_CLOSED' ? safeJson_(snapshot || {}) : undefined,
@@ -442,6 +456,12 @@ function findSetupRow_(sheet, setupId) {
   if (sheet.getLastRow() < 2) return -1;
   const match = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).createTextFinder(String(setupId)).matchEntireCell(true).findNext();
   return match ? match.getRow() : -1;
+}
+
+function spreadLeg_(trade, which, field) {
+  const legs = trade.spreadLegs || {};
+  const leg = legs[which] || (Array.isArray(legs) ? legs.find(l => String(l.action || l.side || '').toLowerCase() === which) : null) || {};
+  return leg[field];
 }
 
 function objectFromRow_(headers, values) {
