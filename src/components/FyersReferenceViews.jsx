@@ -253,6 +253,7 @@ export function FyersTicket({ snapshot, settings, liveQuote, onBack }) {
 }
 export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, toggleAlerts, onExit, server }) {
   const [moneyFilter,setMoneyFilter] = useState('all');
+  const [numbers,setNumbers] = useState(() => { try { return window.localStorage.getItem('iom-pos-numbers') || 'both'; } catch { return 'both'; } });
   const [withVersions,setWithVersions] = useState(() => { try { return window.localStorage.getItem('iom-pos-versions') !== '0'; } catch { return true; } });
   const groups = boardGroups(server.status);
   const heldCore = tradeFor(server.trades, 'CORE'), heldScalp = tradeFor(server.trades, 'SCALP');
@@ -263,10 +264,16 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const everyRecord = dedupeHistory(history);
   const closedToday = todaysPositions(everyRecord, Date.now());
   // The chips above narrow everything on this page: the open cards, today's totals and the closed list.
-  const openNow = (moneyFilter==='all'||moneyFilter==='real'?groups.real.length:0)+groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false).length;
   const showLocal = moneyFilter === 'all' || moneyFilter === 'practice';
   const moneyOk = trade => moneyFilter === 'all' || (moneyType(trade) === 'Real money') === (moneyFilter === 'real');
-  const closedNow = moneyFilter==='versions' ? 0 : closedToday.filter(moneyOk).length;
+  const openBy = { all: groups.real.length+groups.paper.length, practice: groups.paper.filter(t=>!t.variant).length, real: groups.real.length, versions: groups.paper.filter(t=>t.variant).length };
+  const closedBy = { all: closedToday.length, practice: closedToday.filter(t=>moneyType(t)!=='Real money').length, real: closedToday.filter(t=>moneyType(t)==='Real money').length, versions: '–' };
+  // The two strategy tabs count only what the chip above lets through, so every number agrees.
+  const chipTrades = [...(moneyFilter==='all'||moneyFilter==='real'?groups.real:[]), ...groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false)];
+  const closedFor = strategy => closedToday.filter(t=>moneyOk(t) && moneyFilter!=='versions' && isScalpRecord(t)===(strategy==='SCALP')).length;
+  const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = moneyFilter==='versions' ? '–' : closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : `${open}/${closed}`; };
+  const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : `${openBy[key]}/${closedBy[key]}`;
+  const chipOptions = [['all','All'],['practice','Practice'],['real','Real'],['versions','Versions']].map(([key,label])=>[key,label,shownNumber(key)]);
   const inSlot = closedToday.filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade) && (moneyFilter !== 'versions'));
   const slotName = slot === 'core' ? '13-point' : 'Scalp';
   // Practice trades only: research (which can be saved twice) and real money are left out.
@@ -274,14 +281,15 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
   const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
-    <div className="pg-tools"><MoneyChips value={moneyFilter} onChange={setMoneyFilter} options={[['all','All',groups.real.length+groups.paper.length],['practice','Practice',groups.paper.filter(t=>!t.variant).length],['real','Real',groups.real.length],['versions','Versions',groups.paper.filter(t=>t.variant).length]]}/>
+    <div className="pg-tools"><MoneyChips value={moneyFilter} onChange={setMoneyFilter} options={chipOptions}/>
       <PageGear title="Positions settings">
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
+        <GearRow title="Numbers on the chips" note="Open now, trades closed today, or both (open · closed)."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['open','Open'],['closed','Closed'],['both','Both']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
         <GearRow title="Practice versions in All" note="Show the 6 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
       </PageGear></div>
-    <p className="pg-counts" role="status">Open now <b>{openNow}</b> · Closed today <b>{closedNow}</b></p>
+    {numbers==='both' && <p className="pg-legend">Numbers show open / closed today.</p>}
     <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/>
-    <div className="fyers-ref-segment" hidden={!showLocal}><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {openCore}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {openScalp}</button></div>
+    <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {shownBy('CORE')}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {shownBy('SCALP')}</button></div>
     <div className="fyers-ref-position-active" hidden={!showLocal}>
       {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}
       {!server.status && <p className="main-practice-note" role="status">Your server trades cannot be shown right now. {server.problem}</p>}

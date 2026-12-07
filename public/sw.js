@@ -1,4 +1,4 @@
-const CACHE_NAME = 'index-options-mentor-pwa-v72-trade-labels';
+const CACHE_NAME = 'index-options-mentor-pwa-v73-chip-numbers';
 const APP_SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
