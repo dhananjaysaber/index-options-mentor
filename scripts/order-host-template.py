@@ -50,7 +50,7 @@ def status_request(base,path,secret,owner):
     with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open(req,timeout=30) as response:return json.load(response)
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--verify-only',action='store_true');parser.add_argument('--journal-store',type=Path)
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--verify-only',action='store_true');parser.add_argument('--journal-store',type=Path);parser.add_argument('--resolve-entry',help='first 8 or more characters of ONE stuck trade that FYERS already shows flat with nothing pending')
     parser.add_argument('--site-is-private',action='store_true',help='The website has a Netlify private lock: check the public server address, then check the website in the app.')
     parser.add_argument('--app-address',choices=(NETLIFY,OWN_ADDRESS),help='Move the app to this address. Leave out to keep the saved one.')
     args=parser.parse_args()
@@ -94,11 +94,20 @@ def main():
             with sqlite3.connect('file:'+str(database)+'?mode=ro',uri=True) as db:
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='live_intents'").fetchone():
                     db.row_factory=sqlite3.Row;rows=list(db.execute('SELECT * FROM live_intents'))
-                    unresolved=any(r['state'] not in ('FILLED','BLOCKED','CANCELLED','REJECTED','EXPIRED') for r in rows)
+                    # Owner-named stuck trade (already flat at FYERS, nothing pending): the new version
+                    # is what closes it, so that one entry and its own stop do not hold the install back.
+                    named=args.resolve_entry or ''
+                    mine=set()
+                    if named:
+                        if len(named)<8:raise RuntimeError('--resolve-entry needs at least 8 characters.')
+                        starts=[r for r in rows if not r['parent_id'] and r['id'].startswith(named)]
+                        if len(starts)!=1:raise RuntimeError('--resolve-entry must match exactly one trade; no service changes made.')
+                        mine={starts[0]['id']}|{r['id'] for r in rows if r['parent_id']==starts[0]['id']}
+                    unresolved=any(r['id'] not in mine and r['state'] not in ('FILLED','BLOCKED','CANCELLED','REJECTED','EXPIRED') for r in rows)
                     outside={}
                     if db.execute("SELECT 1 FROM sqlite_master WHERE name='live_external_closes'").fetchone():
                         outside={r['entry_id']:r['quantity'] for r in db.execute('SELECT * FROM live_external_closes')}
-                    exposed=any(not r['parent_id'] and r['filled_qty']>outside.get(r['id'],0)+sum(c['filled_qty'] for c in rows if c['parent_id']==r['id']) for r in rows)
+                    exposed=any(not r['parent_id'] and r['id'] not in mine and r['filled_qty']>outside.get(r['id'],0)+sum(c['filled_qty'] for c in rows if c['parent_id']==r['id']) for r in rows)
                     if unresolved or exposed:raise RuntimeError('Existing broker intents require review; no service changes made.')
         step('reading the saved account settings')
         account=secure_json('/etc/index-options-live-account.json');secret=secure_json('/etc/index-options-journal.json')['secret']
