@@ -21,6 +21,14 @@ class RealTests(lots_test.LotLimitCase):
     def tap(self,quantity,price=230,amount=100000):
         return self.runtime.buy(str(uuid.uuid4()),'SCALP',self.symbol,quantity,price,amount)
 
+    def test_minimum_lots_lifts_a_small_amount_and_never_passes_maximum(self):
+        self.assertIsNone(self.runtime.status()['settings']['minLots'])
+        self.runtime.set_settings({'minLots':5})
+        self.assertEqual(self.shown(30000)['lots'],5)
+        self.assertEqual(self.shown(100000)['lots'],6)
+        with self.assertRaises(ValueError): self.runtime.set_settings({'maxLots':3})
+        self.runtime.set_settings({'minLots':None,'maxLots':3})
+        with self.assertRaises(ValueError): self.runtime.set_settings({'minLots':4})
     def test_blank_by_default_and_the_amount_alone_decides(self):
         self.assertIsNone(self.runtime.status()['settings']['maxLots'])
         self.assertEqual((self.shown()['lots'],self.runtime.preview(100000)['maxLots']),(6,None))

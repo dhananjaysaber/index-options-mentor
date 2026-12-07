@@ -275,7 +275,11 @@ class HostWiringTests(unittest.TestCase):
         self.assertIs(practice.runtime.orders.broker, practice.broker)
         self.assertNotEqual(practice.runtime.orders.file, real.orders.file)
         # One Maximum lots for both, blank until the owner saves a number.
-        self.assertIs(practice.runtime.lot_limit, real.lot_limit); self.assertIsNone(real.lot_limit.get())
+        # Practice and real now keep their own minimum and maximum lots.
+        self.assertIsNot(practice.runtime.lot_limit, real.lot_limit); self.assertIsNone(real.lot_limit.get()); self.assertIsNone(practice.runtime.lot_limit.get())
+        practice.runtime.set_settings({'maxLots': 7, 'minLots': 5})
+        self.assertEqual((real.lot_limit.get(), real.lot_limit.get_min()), (None, None))
+        self.assertEqual((practice.runtime.lot_limit.get(), practice.runtime.lot_limit.get_min()), (7, 5))
         self.assertEqual((practice.runtime.max_amount, practice.runtime.orders.max_quantity), (real.max_amount, real.orders.max_quantity))
         self.assertEqual((practice.runtime.execution.planner.max_amount, practice.runtime.execution.planner.fee_reserve),
                          (real.execution.planner.max_amount, real.execution.planner.fee_reserve))

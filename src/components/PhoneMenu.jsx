@@ -35,7 +35,7 @@ export default function PhoneMenu({ view, section, strategyMode, onGo, onClose, 
       {item('analysis', 'analysis', 'Analysis', view === 'analysis' || view === 'archive-analysis', () => onGo({ view: 'analysis' }))}
       {item('archive', 'archive', 'Trade Archive', view === 'archive', () => onGo({ view: 'archive' }))}
       <h2>Settings</h2>
-      {setting('settings-amount', 'wallet', 'Trade amount')}
+      {setting('settings-amount', 'wallet', 'Lots and amount')}
       {setting('settings-more', 'more', 'More settings')}
     </nav>
     <div className="pm-foot">

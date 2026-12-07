@@ -64,10 +64,18 @@ class Runtime:
         # Showing it never interrupts the watching of an open trade.
         try:max_lots=self.lot_limit.get()
         except (ValueError,sqlite3.Error):max_lots=0
-        return {**self.settings(),'maxLots':max_lots}
+        try:min_lots=self.lot_limit.get_min()
+        except (ValueError,sqlite3.Error):min_lots=None
+        return {**self.settings(),'maxLots':max_lots,'minLots':min_lots}
     def set_settings(self,payload):
-        if set(payload)-{'tradeAmount','maxLots','mentorAutoOpen','scalpAutoOpen','controlledResearch','experimentalResearch',*filters.KEYS}:raise ValueError('INVALID_SETTINGS')
+        if set(payload)-{'tradeAmount','maxLots','minLots','mentorAutoOpen','scalpAutoOpen','controlledResearch','experimentalResearch',*filters.KEYS}:raise ValueError('INVALID_SETTINGS')
         payload=dict(payload);changes_lots='maxLots' in payload;max_lots=payload.pop('maxLots',None)
+        changes_min='minLots' in payload;min_lots=payload.pop('minLots',None)
+        if LotLimit.check(min_lots) is not None and min_lots>self.orders.max_quantity:raise ValueError('INVALID_MIN_LOTS')
+        # The floor can never be above the ceiling that will be saved.
+        ceiling=max_lots if changes_lots else self.lot_limit.get()
+        floor=min_lots if changes_min else self.lot_limit.get_min()
+        if floor is not None and ceiling is not None and floor>ceiling:raise ValueError('MIN_LOTS_ABOVE_MAX_LOTS')
         # A lot is at least one unit, so the exchange's largest order quantity bounds it.
         if LotLimit.check(max_lots) is not None and max_lots>self.orders.max_quantity:raise ValueError('INVALID_MAX_LOTS')
         with self.lock:
@@ -79,7 +87,9 @@ class Runtime:
             value['tradeAmount']=float(amount)
             with self.orders.transaction() as db:db.execute('UPDATE live_runtime_settings SET payload=? WHERE id=1',(encoded(value),))
             if changes_lots:self.lot_limit.set(max_lots)
-            return {**value,'maxLots':self.shown_settings()['maxLots']}
+            if changes_min:self.lot_limit.set_min(min_lots)
+            shown=self.shown_settings()
+            return {**value,'maxLots':shown['maxLots'],'minLots':shown['minLots']}
     def _active(self):
         with self.orders.transaction() as db:
             return [dict(r) for r in db.execute("SELECT * FROM live_requests WHERE state NOT IN ('CLOSED','NO_FILL','EXPIRED')")]
@@ -177,7 +187,7 @@ class Runtime:
                 verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock())
                 if not verdict['ok']:raise ValueError('ENTRY_FILTER_BLOCKED')
                 ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
-            plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get())
+            plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get(),self.lot_limit.get_min())
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
             with self.orders.transaction() as db:
                 db.execute('INSERT INTO live_requests VALUES (?,?,?,?,?,?,?)',(intent_id,strategy,int(automatic),encoded(ticket),float(stop),'PREPARED',self.clock()))
@@ -192,7 +202,7 @@ class Runtime:
         with self.lock:
             amount=decimal(trade_amount)
             if not 0<amount<=self.max_amount:raise ValueError('AMOUNT_LIMIT_EXCEEDED')
-            max_lots=self.lot_limit.get()
+            max_lots=self.lot_limit.get();min_lots=self.lot_limit.get_min()
             trades={}
             for strategy in ('CORE','SCALP'):
                 try:
@@ -202,14 +212,14 @@ class Runtime:
                     if self.last_error:raise ValueError('RECONCILIATION_ATTENTION_REQUIRED')
                     ticket=self.market.current()['tickets'].get(strategy+'_MANUAL')
                     if not isinstance(ticket,dict):raise ValueError('MENTOR_ENTRY_NOT_READY')
-                    plan=self.execution.planner.size(ticket['symbol'],amount,max_lots=max_lots)
+                    plan=self.execution.planner.size(ticket['symbol'],amount,max_lots=max_lots,min_lots=min_lots)
                     stop=self._initial_stop(ticket)[1]
                     trades[strategy]={'available':True,'symbol':ticket['symbol'],'quantity':plan['payload']['qty'],
                         'lots':plan['lots'],'buyPrice':plan['buyPrice'],'premiumCost':plan['premiumCost'],
                         'feeReserve':plan['feeReserve'],'initialStop':float(stop)}
                 except Exception as error:
                     trades[strategy]={'available':False,'reason':self._reason(error,'PRICE_NOT_AVAILABLE')}
-            return {'tradeAmount':float(amount),'maxLots':max_lots,'trades':trades}
+            return {'tradeAmount':float(amount),'maxLots':max_lots,'minLots':min_lots,'trades':trades}
     @staticmethod
     def _reason(error,fallback):
         text=str(error)
@@ -244,6 +254,7 @@ class Runtime:
                 units=plan['lotSize'];bought=plan['payload']['qty']
                 lots=int(decimal(amount)//(seen*units))
                 if plan['maxLots'] is not None:lots=min(lots,plan['maxLots'])
+                if plan.get('minLots') is not None:lots=max(lots,plan['minLots'])
                 if quantity!=lots*units or (bought!=quantity and price<=seen):
                     raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
                 self.submit(intent_id)

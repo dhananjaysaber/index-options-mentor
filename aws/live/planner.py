@@ -83,6 +83,7 @@ class LotLimit:
         self.transaction = transactions(store)
         with self.transaction() as db:
             db.execute('CREATE TABLE IF NOT EXISTS live_lot_limit (id INTEGER PRIMARY KEY CHECK(id=1), max_lots INTEGER)')
+            db.execute('CREATE TABLE IF NOT EXISTS live_min_lots (id INTEGER PRIMARY KEY CHECK(id=1), min_lots INTEGER)')
 
     @staticmethod
     def check(value):
@@ -98,6 +99,17 @@ class LotLimit:
         self.check(value)
         with self.transaction() as db:
             db.execute('INSERT INTO live_lot_limit VALUES (1,?) ON CONFLICT(id) DO UPDATE SET max_lots=excluded.max_lots', (value,))
+
+    # Minimum lots: a floor for new buys. None (blank) means no floor, which is how it always was.
+    def get_min(self):
+        with self.transaction() as db:
+            row = db.execute('SELECT min_lots FROM live_min_lots WHERE id=1').fetchone()
+        return self.check(row[0]) if row else None
+
+    def set_min(self, value):
+        self.check(value)
+        with self.transaction() as db:
+            db.execute('INSERT INTO live_min_lots VALUES (1,?) ON CONFLICT(id) DO UPDATE SET min_lots=excluded.min_lots', (value,))
 
 
 class EntryPlanner:
@@ -115,13 +127,13 @@ class EntryPlanner:
             raise ValueError('STALE_OR_INVALID_OPTION_QUOTE')
         return ask
 
-    def plan(self, symbol, amount, available_funds, quantity_cap=None, max_lots=None):
+    def plan(self, symbol, amount, available_funds, quantity_cap=None, max_lots=None, min_lots=None):
         if self.market_open() is not True: raise ValueError('ENTRY_SESSION_CLOSED')
-        plan = self.size(symbol, amount, quantity_cap, max_lots)
+        plan = self.size(symbol, amount, quantity_cap, max_lots, min_lots)
         self.check_funds(available_funds,plan['premiumCost'])
         return plan
 
-    def size(self, symbol, amount, quantity_cap=None, max_lots=None):
+    def size(self, symbol, amount, quantity_cap=None, max_lots=None, min_lots=None):
         """Price and lots for an amount and Maximum lots. Reads contract and quote only."""
         if not isinstance(symbol,str) or not re.fullmatch(r'NSE:NIFTY[A-Z0-9]+(?:CE|PE)',symbol):
             raise ValueError('INVALID_NIFTY_CONTRACT')
@@ -135,13 +147,15 @@ class EntryPlanner:
         lots = int(amount//(limit*units))
         # The lower of the two: what the amount buys, and Maximum lots if one is saved.
         if LotLimit.check(max_lots) is not None: lots = min(lots,max_lots)
+        # Minimum lots lifts a small amount up to the floor. A one-tap quantity cap below still wins.
+        if LotLimit.check(min_lots) is not None: lots = max(lots,min_lots)
         # A one-tap buy never takes more than the quantity that was on screen.
         if quantity_cap is not None: lots = min(lots,quantity_cap//units)
         qty = lots*units
         if qty < units: raise ValueError('AMOUNT_CANNOT_BUY_ONE_LOT')
         if qty > freeze: raise ValueError('EXCHANGE_QUANTITY_LIMIT')
         premium = limit*qty
-        return {'amount':float(amount),'maxLots':max_lots,'lots':lots,'lotSize':units,'buyPrice':float(limit),
+        return {'amount':float(amount),'maxLots':max_lots,'minLots':min_lots,'lots':lots,'lotSize':units,'buyPrice':float(limit),
                 'premiumCost':float(premium),'feeReserve':float(self.fee_reserve),
                 'payload':{'symbol':symbol,'qty':qty,'side':1,'type':1,'limitPrice':float(limit),
                            'productType':'INTRADAY','validity':'DAY','offlineOrder':False,

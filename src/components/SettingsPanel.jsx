@@ -2,7 +2,8 @@ import EntryFilters from './EntryFilters.jsx';
 import LiveOrderPanel from './LiveOrderPanel.jsx';
 import ServerPracticePanel from './ServerPracticePanel.jsx';
 import InfoTip from './InfoTip.jsx';
-import MaxLotsField from './MaxLotsField.jsx';
+import ModeLots from './ModeLots.jsx';
+import { amountFor } from '../services/modeAmounts.js';
 import AppSignOutPanel from './AppSignOutPanel.jsx';
 import ExecutionConnectionPanel from './ExecutionConnectionPanel.jsx';
 import { useEffect, useId, useState } from 'react';
@@ -23,9 +24,11 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
 
   function save(fromAmount) {
     if (saving) return;
-    const amount = Number(draft.tradeAmount);
-    if (!Number.isSafeInteger(Math.floor(amount * 100)) || amount < 1) {
-      setSizingError('Enter an amount of at least ₹1.');
+    const practiceAmount = Number(draft.practiceTradeAmount ?? draft.tradeAmount);
+    const realAmount = Number(draft.realTradeAmount ?? draft.tradeAmount);
+    const amount = practiceAmount;
+    if ([practiceAmount, realAmount].some(value => !Number.isSafeInteger(Math.floor(value * 100)) || value < 1)) {
+      setSizingError('Enter an amount of at least ₹1 for Practice and for Real money.');
       return;
     }
     setSizingError('');
@@ -35,7 +38,9 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
       tradeAmountChosen: Boolean(settings.tradeAmountChosen || fromAmount === true || Number(draft.tradeAmount) !== Number(settings.tradeAmount)),
       capital: Math.max(10000, Number(draft.capital) || 50000),
       riskPct: Math.max(0.1, Math.min(10, Number(draft.riskPct) || 1)),
-      tradeAmount: Math.floor(amount * 100) / 100
+      tradeAmount: Math.floor(amount * 100) / 100,
+      practiceTradeAmount: Math.floor(practiceAmount * 100) / 100,
+      realTradeAmount: Math.floor(realAmount * 100) / 100
     };
 
     setSaving(true);
@@ -51,17 +56,11 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
 
   return (
     <section className="settings-page panel">
-      <Fold id="settings-amount" title="Trade amount" copy="How much to use for each trade, and Maximum lots">
+      <Fold id="settings-amount" title="Lots and amount" copy="Practice and Real money each keep their own amount, minimum and maximum lots">
+        <ModeLots mode="practice" draft={draft} update={update} onSave={() => save(true)} saving={saving} saved={saved} error={sizingError} />
+        <ModeLots mode="real" draft={draft} update={update} onSave={() => save(true)} saving={saving} saved={saved} error={sizingError} />
         {terminal ? <>
-          <TStep n={1} title="Amount per trade" help="Enter the amount you want to use for each trade.">
-            <div className="tm-inputs">
-              <label className="tm-field"><span>Amount per trade (₹)</span><input className="tm-amount" type="number" min="1" step="100" value={draft.tradeAmount} onChange={e => update('tradeAmount', e.target.value)} /></label>
-              <button type="button" className="tm-primary" onClick={() => save(true)} disabled={saving}>{saving ? 'Saving…' : saved ? 'Saved' : 'Save'}</button>
-            </div>
-            <p className="tm-help">{sizingError || `Saved on this device: ₹${Number(settings.tradeAmount).toLocaleString('en-IN')} per trade. Charges are extra. One trade open at a time.`}</p>
-          </TStep>
-          <TStep n={2} title="Maximum lots" help="Set the most lots a single trade can buy."><MaxLotsField /></TStep>
-          <TStep n={3} title="Capital and risk" help="Used for risk calculations and checks.">
+          <TStep n={1} title="Capital and risk" help="Used for risk calculations and checks.">
             <div className="tm-inputs">
               <label className="tm-field"><span>Capital</span><input type="number" min="10000" step="5000" value={draft.capital} onChange={e => update('capital', e.target.value)} /></label>
               <label className="tm-field"><span>Risk %</span><input type="number" min="0.1" max="10" step="0.1" value={draft.riskPct} onChange={e => update('riskPct', e.target.value)} /></label>
@@ -77,10 +76,6 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
           <Field label="Risk %" hint="Used to check risk.">
             <input type="number" min="0.1" max="10" step="0.1" value={draft.riskPct} onChange={e => update('riskPct', e.target.value)} />
           </Field>
-          <Field label="Amount per trade (₹)" hint="Charges are extra. Your server buys whole lots that fit in this amount, up to your Maximum lots. One trade open at a time.">
-            <input type="number" min="1" step="100" value={draft.tradeAmount} onChange={e => update('tradeAmount', e.target.value)} />
-          </Field>
-          <MaxLotsField />
           {sizingError && <p role="alert">{sizingError}</p>}
         </SettingsCard>
         </div>
@@ -94,13 +89,13 @@ export default function SettingsPanel({ settings, onSave, terminal = false }) {
         </>}
       </Fold>
       <Fold id="settings-practice" title="Practice" copy="Pretend money. No order goes to FYERS">
-        <ServerPracticePanel terminal={terminal} extra={terminal ? <ExecutionConnectionPanel terminal /> : null} tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
+        <ServerPracticePanel terminal={terminal} extra={terminal ? <ExecutionConnectionPanel terminal /> : null} tradeAmount={amountFor(settings, false)} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.practiceTradeAmount ?? draft.tradeAmount) !== Number(amountFor(settings, false))} />
       </Fold>
       <Fold id="settings-filters" title="Auto-buy and filters" copy="Automatic buying and extra checks">
         <EntryFilters />
       </Fold>
       <Fold id="settings-real" title="Real money" copy="Real orders, trades and connection checks">
-        <LiveOrderPanel terminal={terminal} tradeAmount={settings.tradeAmount} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.tradeAmount) !== Number(settings.tradeAmount)} />
+        <LiveOrderPanel terminal={terminal} tradeAmount={amountFor(settings, true)} chosen={Boolean(settings.tradeAmountChosen)} unsaved={Number(draft.realTradeAmount ?? draft.tradeAmount) !== Number(amountFor(settings, true))} />
         {!terminal && <ExecutionConnectionPanel />}
       </Fold>
       <Fold id="settings-more" title="More settings" copy="App paper switches, rules and sign out">

@@ -21,7 +21,7 @@ class Execution:
         if self.orders.broker.account_id() != self.orders.account_id:
             raise ValueError('ACCOUNT_MISMATCH')
 
-    def prepare(self, intent_id, symbol, amount, strategy='CORE', quantity_cap=None, max_lots=None):
+    def prepare(self, intent_id, symbol, amount, strategy='CORE', quantity_cap=None, max_lots=None, min_lots=None):
         if str(uuid.UUID(intent_id)) != intent_id: raise ValueError('INVALID_INTENT_ID')
         self.owner()
         if strategy not in ('CORE','SCALP'): raise ValueError('INVALID_STRATEGY')
@@ -31,7 +31,7 @@ class Execution:
         if existing:
             if existing['request'] != request: raise ValueError('INTENT_REUSED_WITH_DIFFERENT_ORDER')
             return json.loads(existing['plan'])
-        plan = self.planner.plan(symbol,amount,self.orders.broker.available_funds(),quantity_cap,max_lots)
+        plan = self.planner.plan(symbol,amount,self.orders.broker.available_funds(),quantity_cap,max_lots,min_lots)
         expires = self.planner.clock()+15
         plan.update({'intentId':intent_id,'expiresAt':expires,'strategyFamily':strategy})
         with self.orders.transaction() as db:

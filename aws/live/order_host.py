@@ -198,13 +198,15 @@ def build(config,account,secret):
     orders.exits_enabled=approved
     planner=EntryPlanner(market.contract,feed.quote,market.session_open,max_amount=config['maxTradeAmount'],fee_reserve=config['feeReserve'])
     execution=Execution(orders,planner);journal=JournalBridge(secret)
-    lot_limit=LotLimit(DATA/'lot-limit.sqlite3') # One Maximum lots for practice and real.
+    lot_limit=LotLimit(DATA/'lot-limit.sqlite3') # Real money's own minimum and maximum lots.
     runtime=Runtime(execution,Manager(execution,journal),feed,market,max_amount=config['maxTradeAmount'],lot_limit=lot_limit)
     # New buys follow the Paper / Real switch. It starts on Paper.
     runtime.money=MoneySwitch(MoneyMode(DATA/'money-mode.sqlite3'),runtime,arm,config_enabled)
     startup('JOURNAL_CONNECTION',journal.health) # No fake event is written.
     # Used to build practice. It is given prices, contracts and the journal only: never the FYERS broker.
-    runtime.practice_parts={'shared':shared,'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum,'lot_limit':lot_limit}
+    # Practice keeps its own minimum and maximum lots, apart from real.
+    practice_lots=LotLimit(DATA/'practice-lot-limit.sqlite3')
+    runtime.practice_parts={'shared':shared,'feed':shared.view('practice'),'journal':journal,'max_amount':config['maxTradeAmount'],'fee_reserve':config['feeReserve'],'max_quantity':maximum,'lot_limit':practice_lots}
     return runtime
 
 

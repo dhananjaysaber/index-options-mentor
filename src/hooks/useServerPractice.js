@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPracticeBuy, inMarketHours } from '../services/serverPractice.js';
 import { createOneTapBuy } from '../services/oneTapBuy.js';
 import { chooseMoney, isReal, MONEY_CHANGED, previewFor, readTrading, sellTrade } from '../services/moneyMode.js';
+import { amountFor } from '../services/modeAmounts.js';
 import { buyBlock, openTrades, tradeFor } from '../services/mainScreenPractice.js';
 
 const fetcher = (url, init) => fetch(url, init);
@@ -20,7 +21,8 @@ export function useServerPractice(settings, appTradeOpen) {
   if (!tapBuy.current) tapBuy.current = createPracticeBuy({ fetcher });
   if (!tapReal.current) tapReal.current = createOneTapBuy({ fetcher });
   const chosen = Boolean(settings.tradeAmountChosen);
-  const saved = Number(settings.tradeAmount);
+  // The amount saved for the money the server is on now: Practice and Real keep their own.
+  const saved = amountFor(settings, isReal(read.status?.money));
 
   // Reading status and prices saves nothing and buys nothing.
   useEffect(() => {

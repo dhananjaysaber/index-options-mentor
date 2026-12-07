@@ -32,7 +32,7 @@ ACCOUNT = 'SERVER-PRACTICE'
 NOTE = 'Server practice: pretend money. No order was sent to FYERS. Result is before charges.'
 CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not closed on the day it was opened. '
               'No sale price or profit and loss is recorded.')
-SETTINGS = {'tradeAmount', 'maxLots', 'mentorAutoOpen', 'scalpAutoOpen',
+SETTINGS = {'tradeAmount', 'maxLots', 'minLots', 'mentorAutoOpen', 'scalpAutoOpen',
             'filterScalpStop', 'filterScalpCandle', 'filterCoreRoom', 'filterCoreTime', 'paperVariants'}
 
 
