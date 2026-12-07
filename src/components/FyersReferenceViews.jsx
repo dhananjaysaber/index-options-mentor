@@ -253,7 +253,7 @@ export function FyersTicket({ snapshot, settings, liveQuote, onBack }) {
 }
 export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, toggleAlerts, onExit, server }) {
   const [moneyFilter,setMoneyFilter] = useState('all');
-  const [numbers,setNumbers] = useState(() => { try { return window.localStorage.getItem('iom-pos-numbers') || 'both'; } catch { return 'both'; } });
+  const [numbers,setNumbers] = useState(() => { try { return (['open','closed'].includes(window.localStorage.getItem('iom-pos-numbers')) ? window.localStorage.getItem('iom-pos-numbers') : 'total'); } catch { return 'total'; } });
   const [withVersions,setWithVersions] = useState(() => { try { return window.localStorage.getItem('iom-pos-versions') !== '0'; } catch { return true; } });
   const groups = boardGroups(server.status);
   const heldCore = tradeFor(server.trades, 'CORE'), heldScalp = tradeFor(server.trades, 'SCALP');
@@ -271,8 +271,9 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   // The two strategy tabs count only what the chip above lets through, so every number agrees.
   const chipTrades = [...(moneyFilter==='all'||moneyFilter==='real'?groups.real:[]), ...groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false)];
   const closedFor = strategy => closedToday.filter(t=>moneyOk(t) && moneyFilter!=='versions' && isScalpRecord(t)===(strategy==='SCALP')).length;
-  const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = moneyFilter==='versions' ? '–' : closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : `${open}/${closed}`; };
-  const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : `${openBy[key]}/${closedBy[key]}`;
+  const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = moneyFilter==='versions' ? '–' : closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : sum(open, closed); };
+  const sum = (a,b) => (typeof b === 'number' ? a + b : a);
+  const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : sum(openBy[key], closedBy[key]);
   const chipOptions = [['all','All'],['practice','Practice'],['real','Real'],['versions','Versions']].map(([key,label])=>[key,label,shownNumber(key)]);
   const inSlot = closedToday.filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade) && (moneyFilter !== 'versions'));
   const slotName = slot === 'core' ? '13-point' : 'Scalp';
@@ -284,10 +285,10 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     <div className="pg-tools"><MoneyChips value={moneyFilter} onChange={setMoneyFilter} options={chipOptions}/>
       <PageGear title="Positions settings">
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
-        <GearRow title="Numbers on the chips" note="Open now, trades closed today, or both (open · closed)."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['open','Open'],['closed','Closed'],['both','Both']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
+        <GearRow title="Numbers on the chips" note="Total trades today (open + closed), only open now, or only closed today."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['total','Total'],['open','Open'],['closed','Closed']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
         <GearRow title="Practice versions in All" note="Show the 6 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
       </PageGear></div>
-    {numbers==='both' && <p className="pg-legend">Numbers show open / closed today.</p>}
+    {numbers==='total' && <p className="pg-legend">Numbers = trades today (open + closed).</p>}
     <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/>
     <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {shownBy('CORE')}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {shownBy('SCALP')}</button></div>
     <div className="fyers-ref-position-active" hidden={!showLocal}>
