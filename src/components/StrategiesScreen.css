@@ -20,3 +20,9 @@
 .strat-box{border:1px solid rgba(217,183,121,.4);border-radius:11px;padding:10px 12px;display:grid;gap:3px;font-size:12.5px}
 .strat-box span{color:#9AA3B2}
 .strat-status{display:grid;gap:2px;font-size:13px}
+.strat-rules li{position:relative}
+.strat-rules li em{margin-left:auto;font-style:normal;font-weight:700;color:#9aa3b2}
+.strat-rules li.strat-pass em{color:#2ecc8f}.strat-rules li.strat-wait em{color:#f0c25a}
+.strat-reasons{margin:8px 0;padding-left:18px;color:#9aa3b2;font-size:13px}
+.strat-auto{display:flex;gap:10px;align-items:flex-start;margin-top:12px;color:#e8ecf4}
+.strat-auto span{display:flex;flex-direction:column;gap:2px}.strat-auto small{color:#9aa3b2}
