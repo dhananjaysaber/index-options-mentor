@@ -45,7 +45,7 @@ class Runtime:
         self.money_gate=None;self.lock_sync=None
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
-        self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None
+        self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None;self.attention_detail=None;self.timings={}
         # Kept apart from the other settings: practice and real share it, the strategy
         # reading never sees it, and an earlier version still starts after a roll-back.
         self.lot_limit=lot_limit or LotLimit(self.orders.transaction)
@@ -114,7 +114,7 @@ class Runtime:
             return {'ok':True,'mode':'OWNED_EXECUTION_HOST','actualLiveExecutionHostReleased':True,
                 'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[self._position(r) for r in rows],
                 'closedToday':self.closed_today(),
-                'attentionRequired':self.last_error,'strategyReadingStale':self.reading_stale,
+                'attentionRequired':self.last_error,'attentionDetail':self.attention_detail,'lastTimingsMs':dict(self.timings),'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
     def _position(self,row):
         item={'id':row['id'],'strategy':row['strategy'],'state':row['state'],'symbol':json.loads(row['ticket'])['symbol']}
@@ -269,6 +269,10 @@ class Runtime:
         if request_state in ('NO_FILL','CLOSED'):return {'id':id,'state':request_state}
         return {'id':id,'state':'WAITING'}
     def submit(self,intent_id):
+        began=time.monotonic()
+        try:return self._submit(intent_id)
+        finally:self.timings['buy']=int((time.monotonic()-began)*1000)
+    def _submit(self,intent_id):
         with self.lock:
             if not self._enabled():raise ValueError('REAL_MONEY_DISABLED')
             with self.orders.transaction() as db:row=db.execute('SELECT * FROM live_requests WHERE id=?',(intent_id,)).fetchone()
@@ -348,6 +352,10 @@ class Runtime:
         self.orders.drain_journal(self.manager.journal)
         return {'id':id,'state':tracked['state'],'filledQuantity':entry['filled_qty'],'protectionConfirmed':tracked['state']=='MANAGING'}
     def request_exit(self,entry_id):
+        began=time.monotonic()
+        try:return self._request_exit_now(entry_id)
+        finally:self.timings['sell']=int((time.monotonic()-began)*1000)
+    def _request_exit_now(self,entry_id):
         with self.lock:
             managed=self.manager.get(entry_id)
             if not managed:raise ValueError('UNKNOWN_OWNED_POSITION')
@@ -391,8 +399,12 @@ class Runtime:
                         if result.get('state')=='CLOSED':self._state(row['id'],'CLOSED')
                         elif self.manager.exit_overdue(row['id']):errors.append('EXIT_OVERDUE')
                         if self.manager.get(row['id'])['state']=='PROTECTING':errors.append('STOP_UNCONFIRMED')
-                except Exception as error:errors.append(type(error).__name__)
+                except Exception as error:
+                    errors.append(type(error).__name__)
+                    # Fixed reason codes only (e.g. STALE_EXIT_QUOTE), so the cause is visible.
+                    self.attention_detail=str(error) if isinstance(error,ValueError) and str(error).isupper() else type(error).__name__
             self.last_error='OWNED_POSITION_REQUIRES_ATTENTION' if errors else None
+            if not errors:self.attention_detail=None
             self.orders.drain_journal(self.manager.journal)
             if self._enabled() and not errors:
                 settings=self.settings()

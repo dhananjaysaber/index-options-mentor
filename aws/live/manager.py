@@ -209,6 +209,9 @@ class Manager:
                 if self._remaining(entry_id)==0: return self._closed(entry_id)
             elif not due: return waiting
         self._exit_limit(symbol,progress)  # Validate a fresh bid before removing existing protection.
+        # Everything that can refuse a sale is checked now, while the stop is still in place,
+        # so nothing but the send itself can fail once the stop has been cancelled.
+        self.execution.check_holding(symbol)
         stop=self.orders.get(managed['stop_intent'])
         if stop:
             stop=self.orders.reconcile(stop['id'])
