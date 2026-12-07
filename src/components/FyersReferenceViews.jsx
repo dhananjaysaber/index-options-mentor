@@ -6,6 +6,8 @@ import TraderMarketPanel from './TraderMarketPanel.jsx';
 import NiftyStrategyChart from './NiftyStrategyChart.jsx';
 import ServerTradeCard from './ServerTradeCard.jsx';
 import PositionsBoard from './PositionsBoard.jsx';
+import { PageGear, MoneyChips, GearRow, GearSwitch } from './PageTools.jsx';
+import { boardGroups } from '../services/positionsBoard.js';
 import { tradeFor } from '../services/mainScreenPractice.js';
 import { coreScreenRule } from './CoreQuickActions.jsx';
 import { limitEstimate } from '../services/maxLots.js';
@@ -249,7 +251,10 @@ export function FyersTicket({ snapshot, settings, liveQuote, onBack }) {
     <button className="fyers-ref-copy" onClick={copy} disabled={!option.symbol}>{copied?'Trade details copied':'Copy trade details'}</button>
   </div>;
 }
-export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, onExit, server }) {
+export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, toggleAlerts, onExit, server }) {
+  const [moneyFilter,setMoneyFilter] = useState('all');
+  const [withVersions,setWithVersions] = useState(() => { try { return window.localStorage.getItem('iom-pos-versions') !== '0'; } catch { return true; } });
+  const groups = boardGroups(server.status);
   const heldCore = tradeFor(server.trades, 'CORE'), heldScalp = tradeFor(server.trades, 'SCALP');
   const openCore = Number(Boolean(corePosition)) + Number(Boolean(heldCore)), openScalp = Number(Boolean(scalpPosition)) + Number(Boolean(heldScalp));
   // Open on the strategy that holds a trade, so an open trade is never hidden behind the other tab.
@@ -264,7 +269,12 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
   const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
-    <PositionsBoard server={server}/>
+    <div className="pg-tools"><MoneyChips value={moneyFilter} onChange={setMoneyFilter} options={[['all','All',groups.real.length+groups.paper.length],['practice','Practice',groups.paper.filter(t=>!t.variant).length],['real','Real',groups.real.length],['versions','Versions',groups.paper.filter(t=>t.variant).length]]}/>
+      <PageGear title="Positions settings">
+        <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
+        <GearRow title="Practice versions in All" note="Show the 6 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
+      </PageGear></div>
+    <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/>
     <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {openCore}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {openScalp}</button></div>
     <div className="fyers-ref-position-active">
       {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}
@@ -293,15 +303,18 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
   // "Not counted" test trades are hidden from the list only; their saved records stay.
   const rows=countedTrades(dedupeHistory(journalPeriod(history,archive)));
-  const filtered=filterJournal(rows,{strategy,source,tag});
+  const [money,setMoney]=useState('all');
+  const moneyRows=money==='all'?rows:rows.filter(r=>(moneyType(r)==='Real money')===(money==='real'));
+  const filtered=filterJournal(moneyRows,{strategy,source,tag});
   const pills=(label,options,value,choose,countKey)=><div role="group" aria-label={label}><b>{label}</b>{options.map(([v,text])=>{
     const count=filterJournal(rows,{strategy,source,tag,[countKey]:v}).length;
     if((v==='other'||v==='researchOther'||v==='serverPractice'||(!archive&&(v==='legacy'||v==='auto'||v==='researchB')))&&!count&&value!==v) return null;
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
-    {desktop ? <DesktopJournal rows={rows} archive={archive}/> : <>
-    <div className="fyers-ref-journal-filters">{pills('Strategy',STRATEGY_FILTERS,strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div>
+    <div className="pg-tools"><MoneyChips value={money} onChange={setMoney} options={[['all','All',rows.length],['practice','Practice',rows.filter(r=>moneyType(r)!=='Real money').length],['real','Real',rows.filter(r=>moneyType(r)==='Real money').length]]}/>
+      {!desktop && <PageGear title="Journal filters"><div className="fyers-ref-journal-filters">{pills('Strategy',STRATEGY_FILTERS,strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div></PageGear>}</div>
+    {desktop ? <DesktopJournal rows={moneyRows} archive={archive}/> : <>
     <div className="fyers-ref-journal-layout"><History history={filtered} allRecords={rows} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
     </>}
   </div>;

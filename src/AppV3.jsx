@@ -505,6 +505,8 @@ export default function AppV3() {
   const reconnectRequired = authRequired;
   // A real trade is never hidden: while Practice is shown, a red chip leads to it.
   const realTradeOpen = server.status?.money?.mode !== 'REAL' && (Boolean(server.status?.money?.realOpen) || (server.trades || []).some(trade => trade.real));
+  // Pages that only show trades have no Practice | Real switch. Their own filter chips are on the page.
+  const tradingPage = !['position', 'history', 'archive', 'analysis', 'archive-analysis'].includes(view);
   const realChip = realTradeOpen ? <button type="button" className="mode-chip" onClick={() => navigate('position')}>Real trade open · tap</button> : null;
   return (
     <div className="app-shell mentor-v2-shell research-v41-shell premium-fintech-shell premium-design-shell">
@@ -514,7 +516,7 @@ export default function AppV3() {
           <div><div className="brand-kicker">INDEX-ONLY · FYERS PRIME</div><div className="brand-title">Index Options Mentor</div></div>
         </button>
         <PremiumMarketTicker snapshot={snapshot} liveQuote={liveQuote} marketDataReady={marketDataReady} />
-        <div className="mode-desktop"><SettingsMoneySwitch seg />{realChip}</div>
+        {tradingPage && <div className="mode-desktop"><SettingsMoneySwitch seg />{realChip}</div>}
         <div className="mentor-v2-desktop-actions">
           <span className={`connection-pill ${reconnectRequired ? 'reconnect-required' : brokerStatus.authenticated ? 'connected' : ''}`}>FYERS {reconnectRequired ? 'Reconnect' : brokerStatus.authenticated ? 'Connected' : brokerStatus.configured ? 'Ready' : 'Offline'}</span>
           {reconnectRequired && <button className="secondary-btn fyers-reconnect-btn" onClick={reconnectFyers}>Reconnect FYERS</button>}
@@ -523,10 +525,10 @@ export default function AppV3() {
           {brokerStatus.authenticated && <button className={`secondary-btn refresh-btn ${refreshing ? 'refreshing' : ''}`} onClick={() => refreshSnapshot({ manual: true })} disabled={refreshing}>{refreshing ? 'Checking…' : 'Refresh now'}</button>}
         </div>
         <div className="mentor-v2-mobile-status"><span className={reconnectRequired ? 'reconnect' : liveError ? 'mentor-data-warning' : brokerStatus.authenticated ? 'online' : ''} /></div>
-        <button type="button" className="mode-gear mode-desktop" aria-label="Settings for this mode" onClick={() => setModeModal(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button>
+        {tradingPage && <button type="button" className="mode-gear mode-desktop" aria-label="Settings for this mode" onClick={() => setModeModal(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button>}
         <button className="mentor-v2-menu-button" onClick={() => setMobileMenuOpen(true)} aria-label="Open menu"><MenuIcon /></button>
       </header>
-      <div className={`mode-strip${server.status?.money?.mode === "REAL" ? " is-real" : ""}`}><SettingsMoneySwitch seg />{realChip}<button type="button" className="mode-gear" aria-label="Settings for this mode" onClick={() => setModeModal(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button></div>
+      {tradingPage && <div className={`mode-strip${server.status?.money?.mode === "REAL" ? " is-real" : ""}`}><SettingsMoneySwitch seg />{realChip}<button type="button" className="mode-gear" aria-label="Settings for this mode" onClick={() => setModeModal(server.status?.money?.mode === 'REAL' ? 'mode-real' : 'mode-practice')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" /><circle cx="12" cy="12" r="3" /></svg></button></div>}
 
       <div className="fyers-ref-mobile-header" role="banner" aria-label="Mobile trading header">
         <PremiumMarketTicker snapshot={snapshot} liveQuote={liveQuote} marketDataReady={marketDataReady} />
@@ -580,7 +582,7 @@ export default function AppV3() {
         {view === 'ticket' && <FyersTicket snapshot={snapshot} settings={settings} liveQuote={liveQuote} onBack={() => navigate('dashboard')}/>}
         {view === 'position' && <FyersPositions defaultSlot={strategyMode} corePosition={corePosition} scalpPosition={scalpPosition}
           history={history} snapshot={snapshot} coreMentor={coreMentor} scalpMentor={scalpMentor}
-          alertsEnabled={alertsEnabled} onExit={exitStrategy} server={server}/>}
+          alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} onExit={exitStrategy} server={server}/>}
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {(view === 'analysis' || view === 'archive-analysis') && <div className="fyers-ref-page fyers-ref-analysis">

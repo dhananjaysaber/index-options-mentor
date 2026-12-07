@@ -63,13 +63,13 @@ function Table({ trades, onSell, selling, notes }) {
   </table></div>;
 }
 
-export default function PositionsBoard({ server }) {
+export default function PositionsBoard({ server, filter = 'all', showVersions = true }) {
   const [selling, setSelling] = useState({});
   const [notes, setNotes] = useState({});
   const groups = boardGroups(server.status);
-  // In Real mode only real trades are shown. In Practice mode an open real trade still shows, so it is never hidden.
-  const real = groups.real;
-  const paper = server.status?.money?.mode === 'REAL' ? [] : groups.paper;
+  // Every open trade is listed, each marked Practice or Real money. The chips above only narrow the list.
+  const real = filter === 'all' || filter === 'real' ? groups.real : [];
+  const paper = groups.paper.filter(trade => (filter === 'all' ? (showVersions || !trade.variant) : filter === 'practice' ? !trade.variant : filter === 'versions' ? Boolean(trade.variant) : false));
   const desktop = useDesktop();
 
   async function sell(trade) {
@@ -81,7 +81,7 @@ export default function PositionsBoard({ server }) {
     setSelling(old => ({ ...old, [trade.id]: false }));
     server.refresh?.();
   }
-  if (!real.length && !paper.length) return null;
+  if (!real.length && !paper.length) return <p className="main-practice-note pb-empty">No open trades{filter === 'all' ? '' : ' in this list'}.</p>;
   const card = trade => <Card key={trade.id} trade={trade} onSell={sell} selling={Boolean(selling[trade.id]) || (!trade.variant && server.pending[trade.strategy] === 'sell')} note={notes[trade.id]} />;
   const isSelling = trade => Boolean(selling[trade.id]) || (!trade.variant && server.pending[trade.strategy] === 'sell');
   if (desktop) return <div className="pb-board"><Table trades={[...real, ...paper]} onSell={sell} selling={isSelling} notes={notes} /></div>;

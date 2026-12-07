@@ -57,10 +57,12 @@ test('the Practice | Real switch, the gear and the red Real-trade chip are in th
   assert.match(money, /if \(!on\) \{ setProblem\(''\); setAsking\(true\); \}/);
 });
 
-test('Positions never hides a real trade, and Real mode shows no practice trades', () => {
+test('Positions lists every open trade, marks each Practice or Real, and the chips only narrow it', () => {
   const board = read('src/components/PositionsBoard.jsx');
-  assert.match(board, /const real = groups\.real;/);
-  assert.match(board, /money\?\.mode === 'REAL' \? \[\] : groups\.paper/);
+  assert.match(board, /filter === 'all' \|\| filter === 'real' \? groups\.real : \[\]/);
+  assert.doesNotMatch(board, /money\?\.mode === 'REAL' \? \[\]/);
+  const app = read('src/AppV3.jsx');
+  assert.match(app, /const tradingPage = !\['position', 'history', 'archive', 'analysis', 'archive-analysis'\]\.includes\(view\)/);
 });
 
 test('each mode gear screen holds only that mode', () => {
