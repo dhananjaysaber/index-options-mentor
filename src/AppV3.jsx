@@ -1,3 +1,4 @@
+import { openTotal } from './services/positionsBoard.js';
 import { journalPeriod } from './services/journalFilters.js';
 import { tradeAlerts } from './services/serverTradeAlerts.js';
 import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, FyersSettings } from './components/FyersReferenceViews.jsx';
@@ -371,6 +372,7 @@ export default function AppV3() {
   // Automatic buying happens only on the server (Settings → Practice), so that one
   // record decides what is open. This app no longer opens practice trades by itself.
   const server = useServerPractice(settings, Boolean(corePosition || scalpPosition));
+  const openCards = openTotal(server.status);
   useJournalRefresh(server.status, view);
   const [tradeNotices, setTradeNotices] = useState([]);
   const seenTrades = useRef(null);
@@ -538,9 +540,9 @@ export default function AppV3() {
         </button>
       </div>
 
-      <DesktopNav server={server} view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} settings={settings} setup={setupClassification} positionCount={positionCount + server.trades.length} corePosition={corePosition} scalpPosition={scalpPosition} />
+      <DesktopNav server={server} view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} settings={settings} setup={setupClassification} positionCount={openCards} corePosition={corePosition} scalpPosition={scalpPosition} />
 
-      {mobileMenuOpen && <MobileDrawer view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} realOn={server.status?.money?.mode === 'REAL'} positionCount={positionCount + server.trades.length} onClose={() => setMobileMenuOpen(false)} brokerStatus={brokerStatus} mode={mode} setMode={setMode} settings={settings} theme={theme} setTheme={setTheme} alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} refreshing={refreshing} refreshSnapshot={refreshSnapshot} liveError={liveError} authRequired={authRequired} onReconnect={reconnectFyers} />}
+      {mobileMenuOpen && <MobileDrawer view={view} navigate={navigate} strategyMode={strategyMode} setStrategyMode={setStrategyMode} realOn={server.status?.money?.mode === 'REAL'} positionCount={openCards} onClose={() => setMobileMenuOpen(false)} brokerStatus={brokerStatus} mode={mode} setMode={setMode} settings={settings} theme={theme} setTheme={setTheme} alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} refreshing={refreshing} refreshSnapshot={refreshSnapshot} liveError={liveError} authRequired={authRequired} onReconnect={reconnectFyers} />}
 
       <TradeStorageNotice />
         {operationError && <div className="alert-bar" role="alert">{operationError}</div>}
@@ -605,7 +607,7 @@ export default function AppV3() {
         </button>
         <button type="button" className={view === 'position' ? 'active' : ''}
           aria-current={view === 'position' ? 'page' : undefined} onClick={() => navigate('position')}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{positionCount + server.trades.length ? ` · ${positionCount + server.trades.length}` : ''}</span>
+          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{openCards ? ` · ${openCards}` : ''}</span>
         </button>
         <button type="button" className={view === 'history' || view === 'analysis' ? 'active' : ''}
           aria-current={view === 'history' || view === 'analysis' ? 'page' : undefined} onClick={() => navigate('history')}>

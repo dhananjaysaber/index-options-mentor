@@ -12,6 +12,9 @@ export function boardGroups(status) {
   return { real, paper: [...practice, ...variants] };
 }
 
+// The number on the Positions button is exactly the number of cards the screen lists.
+export function openTotal(status) { const g = boardGroups(status); return g.real.length + g.paper.length; }
+
 export function gainOf(trade) {
   if (trade?.entry == null || trade?.lastPrice == null || !Number.isFinite(Number(trade.quantity))) return null;
   return (Number(trade.lastPrice) - Number(trade.entry)) * Number(trade.quantity);

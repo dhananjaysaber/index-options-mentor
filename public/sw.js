@@ -1,4 +1,4 @@
-const CACHE_NAME = 'index-options-mentor-pwa-v69-settings-tabs';
+const CACHE_NAME = 'index-options-mentor-pwa-v70-open-count';
 const APP_SHELL = ['./', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {

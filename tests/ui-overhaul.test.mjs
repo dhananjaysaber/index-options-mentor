@@ -73,3 +73,12 @@ test('each mode gear screen holds only that mode', () => {
   assert.match(css, /data-section="mode-practice"\] #settings-real/);
   assert.match(css, /data-section="mode-real"\] \.ms-hero/);
 });
+
+test('the Positions button counts every card the Positions screen lists', async () => {
+  const { boardGroups, openTotal } = await import('../src/services/positionsBoard.js');
+  const status = { positions: [{ id: 'a', state: 'MANAGING' }], variants: [{ key: 'v1', name: 'Scalp · standard', positions: [{ id: 'b' }] }, { key: 'v2', name: 'Scalp · bigger stop', positions: [{ id: 'c' }] }] };
+  const groups = boardGroups(status);
+  assert.equal(openTotal(status), groups.real.length + groups.paper.length);
+  assert.equal(openTotal(status), 3);
+  assert.equal(openTotal(undefined), 0);
+});
