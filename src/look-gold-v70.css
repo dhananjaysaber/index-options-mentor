@@ -1,0 +1,28 @@
+/* The new dark and gold look, as approved in the visual. Colours and shapes only: no layout or logic change.
+   Loaded last so it sits over the earlier styles. Light mode is left as it was. */
+html[data-theme='dark'] #root .premium-design-shell{
+  --ui-bg:#0b1220;--ui-card:#121a2b;--ui-raised:#17213a;--ui-line:rgba(138,148,166,.22);
+  --ui-muted:#9aa3b2;--ui-blue:#d9b779;--ui-amber:#f0c25a;--ui-green:#2ecc8f;--ui-red:#ff5c6c;
+  --gold:#d9b779;--gold-soft:rgba(217,183,121,.16);
+}
+html[data-theme='dark'] #root .premium-design-shell,
+html[data-theme='dark'] body{background:#0b1220}
+/* Cards */
+html[data-theme='dark'] #root .premium-design-shell :is(.fyers-ref-card,.panel,.strat-card,.ml-card){background:#121a2b;border:1px solid rgba(138,148,166,.22);border-radius:14px}
+/* Bottom bar: gold for the page you are on */
+html[data-theme='dark'] #root .premium-design-shell .premium-mobile-bottom-nav{background:#0b1220!important;border-top:1px solid rgba(138,148,166,.22)!important}
+html[data-theme='dark'] #root .premium-design-shell .premium-mobile-bottom-nav button.active{color:#d9b779!important}
+html[data-theme='dark'] #root .premium-design-shell .premium-mobile-bottom-nav button.active .premium-nav-icon{color:#d9b779}
+/* Tabs, segments and chips: gold when selected */
+html[data-theme='dark'] #root .premium-design-shell :is(.fyers-ref-segment button.active,.nifty-chart-timeframe-tabs button.active,.pg-seg button.active,.pm-seg button.is-active,.mm-tabs button.active,.fyers-ref-position-head [role=tab].active){background:rgba(217,183,121,.16)!important;color:#d9b779!important;border-color:rgba(217,183,121,.55)!important}
+html[data-theme='dark'] .pm-item.is-active,html[data-theme='dark'] .iom-drawer .pm-item.is-active{background:rgba(217,183,121,.14);color:#d9b779}
+/* Tags and the score button */
+html[data-theme='dark'] #root .premium-design-shell .fyers-ref-tag.blue{background:rgba(217,183,121,.18);color:#d9b779}
+html[data-theme='dark'] #root .premium-design-shell .fyers-ref-score span,html[data-theme='dark'] #root .premium-design-shell .fyers-ref-section-head span{color:#d9b779}
+html[data-theme='dark'] #root .premium-design-shell .fyers-ref-mentor b{color:#d9b779}
+/* Practice is amber and Real is red, wherever they are tagged */
+html[data-theme='dark'] #root .premium-design-shell .mode-strip{background:#121a2b;border-color:rgba(138,148,166,.22)}
+html[data-theme='dark'] #root .premium-design-shell .mode-strip.is-real{border-color:#e25555}
+/* Drawer (menu) */
+html[data-theme='dark'] .iom-drawer{background:#0b1220;border-right:1px solid rgba(138,148,166,.22)}
+html[data-theme='dark'] .iom-drawer .pm-tile{background:#121a2b;border:1px solid rgba(138,148,166,.22);border-radius:12px}
