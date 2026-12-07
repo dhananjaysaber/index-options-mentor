@@ -263,8 +263,10 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const everyRecord = dedupeHistory(history);
   const closedToday = todaysPositions(everyRecord, Date.now());
   // The chips above narrow everything on this page: the open cards, today's totals and the closed list.
+  const openNow = (moneyFilter==='all'||moneyFilter==='real'?groups.real.length:0)+groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false).length;
   const showLocal = moneyFilter === 'all' || moneyFilter === 'practice';
   const moneyOk = trade => moneyFilter === 'all' || (moneyType(trade) === 'Real money') === (moneyFilter === 'real');
+  const closedNow = moneyFilter==='versions' ? 0 : closedToday.filter(moneyOk).length;
   const inSlot = closedToday.filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade) && (moneyFilter !== 'versions'));
   const slotName = slot === 'core' ? '13-point' : 'Scalp';
   // Practice trades only: research (which can be saved twice) and real money are left out.
@@ -277,6 +279,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
         <GearRow title="Practice versions in All" note="Show the 6 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
       </PageGear></div>
+    <p className="pg-counts" role="status">Open now <b>{openNow}</b> · Closed today <b>{closedNow}</b></p>
     <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/>
     <div className="fyers-ref-segment" hidden={!showLocal}><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {openCore}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {openScalp}</button></div>
     <div className="fyers-ref-position-active" hidden={!showLocal}>

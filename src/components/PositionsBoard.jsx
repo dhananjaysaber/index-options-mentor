@@ -20,7 +20,11 @@ function Card({ trade, onSell, selling, note }) {
   const title = trade.real ? `${strategyName(trade.strategy)} · REAL MONEY` : `${trade.variant ? strategyName(trade.strategy) + ' · ' + trade.label.split(' · ').slice(1).join(' · ') : strategyName(trade.strategy) + ' · practice'}`;
   return <section className={`pb-card${trade.real ? ' pb-real' : ''}`} aria-label={`Open ${title}`}>
     <header>
-      <div className="pb-who"><strong>{title}</strong><span>{trade.symbol}</span></div>
+      <div className="pb-who">
+        <div className="pb-tagrow"><b className={trade.real ? 'pb-chip pb-chip-real' : 'pb-chip'}>{trade.real ? 'REAL MONEY' : trade.variant ? 'PRACTICE VERSION' : 'PRACTICE'}</b><strong>{strategyName(trade.strategy)}</strong></div>
+        <em className="pb-rules">Rules: {rulesOf(trade)}</em>
+        <span>{trade.symbol}</span>
+      </div>
       <div className="pb-act">
         <span className={`pb-pnl ${gain == null ? '' : gain >= 0 ? 'pb-up' : 'pb-down'}`}>{gain == null ? '—' : (gain >= 0 ? '+' : '−') + rupees(gain)}</span>
         <button type="button" className="pb-sell" disabled={busy || waiting} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : trade.real ? 'REAL SELL' : 'SELL'}</button>

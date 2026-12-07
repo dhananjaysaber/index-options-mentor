@@ -46,3 +46,4 @@
 #root [data-section="mode-practice"] .ef-sub-real,#root [data-section="mode-real"] .ef-sub-practice{display:none}
 .mm-body .entry-filters .ef-cols{position:sticky;top:0;z-index:3;background:#1a2029}
 .fyers-ref-positions [hidden]{display:none!important}
+.pg-counts{margin:8px 2px 4px;font-size:13px;color:#9AA3B2}.pg-counts b{color:#E6EAF2}

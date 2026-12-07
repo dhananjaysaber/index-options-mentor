@@ -30,3 +30,6 @@ html[data-theme] #root .pb-real-row td:first-child{box-shadow:inset 3px 0 0 #e25
 html[data-theme] #root .pb-chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.08)}
 html[data-theme] #root .pb-chip-real{background:#d23f3f;color:#fff}
 html[data-theme] #root .pb-cellnote{display:block;margin-top:3px;opacity:.8}
+html[data-theme] #root .pb-tagrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html[data-theme] #root .pb-tagrow .pb-chip{font-size:10px;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
+html[data-theme] #root .pb-rules{font-style:normal;font-size:12px;opacity:.85;margin:2px 0}
