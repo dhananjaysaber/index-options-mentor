@@ -275,7 +275,12 @@ class Orders:
         if expected['type']==4 and ((order.get('type')!=4 and not fired) or order.get('productType')!='INTRADAY'):
             raise ValueError('BROKER_PROTECTION_MISMATCH')
         filled, remaining, price = order.get('filledQty'), order.get('remainingQuantity'), order.get('tradedPrice')
-        if type(filled) is not int or type(remaining) is not int or min(filled,remaining) < 0 or filled+remaining != expected['qty']:
+        # FYERS may report 0 remaining on an order that ended unfilled (cancelled,
+        # rejected, expired); the open-order rule filled+remaining==qty only applies
+        # to orders still alive or filled.
+        ended = order.get('status') in (1,5,7)
+        if (type(filled) is not int or type(remaining) is not int or min(filled,remaining) < 0 or
+                (filled+remaining != expected['qty'] and not (ended and remaining == 0 and filled <= expected['qty']))):
             raise ValueError('INVALID_BROKER_FILL')
         if filled and (isinstance(price,bool) or not isinstance(price,(int,float)) or not math.isfinite(price) or price <= 0):
             raise ValueError('INVALID_BROKER_FILL')

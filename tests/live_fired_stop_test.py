@@ -68,6 +68,11 @@ class FiredStopTests(unittest.TestCase):
         self.broker.matches = [self.book(type=1, status=2, filledQty=65, remainingQuantity=0, tradedPrice=170, limitPrice=170)]
         with self.assertRaises(ValueError): self.orders.reconcile(self.stop)
 
+    def test_a_cancelled_stop_reporting_nothing_remaining_is_recorded_as_cancelled(self):
+        self.broker.matches = [self.book(status=1, filledQty=0, remainingQuantity=0, tradedPrice=0)]
+        row = self.orders.reconcile(self.stop)
+        self.assertEqual((row['state'], row['filled_qty']), ('CANCELLED', 0))
+
 
 if __name__ == '__main__':
     unittest.main()
