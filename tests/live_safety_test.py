@@ -192,6 +192,20 @@ class FailedSaleTests(Case):
         self.cycle(230)
         self.assertEqual((sorted(r['qty'] for r in self.sells()),self.held()),([65,130],0))
         self.assertEqual(self.journal.health()['trades'],1)
+    def test_a_sale_that_fails_after_the_stop_is_cancelled_puts_a_stop_back_and_holds_off(self):
+        id,_,_=self.entry();self.runtime.manager._request_exit(id,'USER_EXIT')
+        self.tick(240)
+        real=self.manager.execution.exit
+        def refuse(*a,**k):raise ValueError('BROKER_POSITION_MISMATCH')
+        self.manager.execution.exit=refuse
+        with self.assertRaisesRegex(ValueError,'BROKER_POSITION_MISMATCH'):self.manager.pulse(id,{},{})
+        live=[r for r in self.stops() if r['status']==6]
+        self.assertEqual((len(live),len(self.sells())),(1,0))
+        self.manager.execution.exit=real;self.tick(240)
+        self.assertEqual(self.manager.pulse(id,{},{})['state'],'EXIT_REQUESTED')
+        self.assertEqual((len([r for r in self.stops() if r['status']==6]),len(self.sells())),(1,0))
+        self.tick(240,6);self.manager.pulse(id,{},{});self.manager.pulse(id,{},{})
+        self.assertEqual((len(self.sells())>=1,self.held()),(True,0))
     def test_old_price_leaves_the_broker_stop_in_place(self):
         id,_,_=self.entry();self.runtime.manager._request_exit(id,'USER_EXIT')
         self.quote['at']=self.now-10

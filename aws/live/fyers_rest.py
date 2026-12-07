@@ -100,8 +100,8 @@ class FyersRest:
     def _write(self,method,data):
         with self._lock:
             if self.send_enabled is not True:raise ValueError('FYERS_SEND_DISABLED')
-            # Limit writes to four per second across entries, stops and exits.
-            delay=.25-(time.monotonic()-self._last_write)
+            # Limit writes to about six per second across entries, stops and exits.
+            delay=.15-(time.monotonic()-self._last_write)
             if delay>0:time.sleep(delay)
             self._last_write=time.monotonic();self._cache.clear()
             return self._request(method,'/orders/sync',data)

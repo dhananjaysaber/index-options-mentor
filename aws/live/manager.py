@@ -2,6 +2,7 @@
 import json
 import subprocess
 import threading
+import time
 import uuid
 from pathlib import Path
 from decimal import ROUND_FLOOR
@@ -24,10 +25,13 @@ EXIT_URGENT_ALLOWANCE = '0.05'
 # How long the price may sit below an unfilled stop's limit before selling.
 STOP_PASSED_SECONDS = 3
 STOP_ATTEMPTS = 2
+# After a failed sale, a fresh stop is put back and the sale waits this long before trying again.
+REARM_HOLD_SECONDS = 5
 
 class Manager:
     def __init__(self,execution,journal,node='node'):
         self.execution,self.orders,self.journal=execution,execution.orders,journal
+        self.steps={}
         self.node=node;self.lock=threading.RLock();self.protection=Protection(execution)
         self.outside=OutsideWatch(execution,self.protection)
         with self.orders.transaction() as db:
@@ -208,15 +212,30 @@ class Manager:
                 self.protection.cancel_exit(prior['id'])
                 if self._remaining(entry_id)==0: return self._closed(entry_id)
             elif not due: return waiting
+        position=json.loads(managed['payload'])
+        if not prior and now-float(position.get('rearmedAt',0))<REARM_HOLD_SECONDS:
+            return {'state':'EXIT_REQUESTED','exitReason':managed['exit_reason']}  # A fresh stop is guarding the trade.
+        began=time.monotonic()
         self._exit_limit(symbol,progress)  # Validate a fresh bid before removing existing protection.
         # Everything that can refuse a sale is checked now, while the stop is still in place,
         # so nothing but the send itself can fail once the stop has been cancelled.
         self.execution.check_holding(symbol)
         stop=self.orders.get(managed['stop_intent'])
+        cancelled=None
         if stop:
             stop=self.orders.reconcile(stop['id'])
             if stop['state'] not in TERMINAL:
                 if self.protection.cancel(stop['id'])['state'] not in TERMINAL: raise ValueError('CANCELLATION_NOT_CONFIRMED')
+                cancelled=stop['id']
+        self.steps['stopCancelMs']=int((time.monotonic()-began)*1000)
+        try:
+            return self._send_sale(entry_id,managed,prior,progress,symbol,now)
+        except Exception:
+            # The stop is gone but no sale is on the book: put a stop back, never leave it bare.
+            if cancelled:self._rearm(entry_id,cancelled,managed)
+            raise
+    def _send_sale(self,entry_id,managed,prior,progress,symbol,now):
+        began=time.monotonic()
         remaining=self._remaining(entry_id)
         if not remaining: return self._closed(entry_id)
         # A replacement that failed before its order record keeps its step.
@@ -230,9 +249,26 @@ class Manager:
         self._save_progress(entry_id,attempt,progress['started'] if progress else now,now)
         with self.orders.transaction() as db: db.execute('UPDATE live_managed_positions SET exit_intent=? WHERE id=?',(exit_id,entry_id))
         result=self.execution.exit(exit_id,entry_id,float(limit),remaining)
+        self.steps['sendSaleMs']=int((time.monotonic()-began)*1000)
         result=self.orders.reconcile(result['id'])
         if self._remaining(entry_id)==0: return self._closed(entry_id)
         return {'state':result['state'],'exitReason':managed['exit_reason']}
+    def _rearm(self,entry_id,old_stop_id,managed):
+        """Best effort: a failed sale must not leave the trade without a broker stop."""
+        try:
+            if self.orders.get(managed['exit_intent']) and self.orders.get(managed['exit_intent'])['broker_id']:return  # A sale may be live: never add a stop beside it.
+            remaining=self._remaining(entry_id)
+            if remaining<=0:return
+            payload=json.loads(self.orders.get(old_stop_id)['payload'])
+            attempt=1
+            while self.orders.get(self.protection.key(entry_id,attempt)):attempt+=1
+            key=self.protection.key(entry_id,attempt)
+            try:self.protection.ensure(entry_id,payload['stopPrice'],payload['limitPrice'],remaining,key)
+            finally:
+                if self.orders.get(key):
+                    position=json.loads(self.get(entry_id)['payload']);position['rearmedAt']=self.execution.planner.clock()
+                    with self.orders.transaction() as db:db.execute('UPDATE live_managed_positions SET stop_intent=?,payload=? WHERE id=?',(key,encoded(position),entry_id))
+        except Exception:pass
     def _save_progress(self,entry_id,attempt,started,sent_at):
         with self.orders.transaction() as db:
             db.execute('INSERT OR REPLACE INTO live_exit_progress VALUES (?,?,?,?)',(entry_id,attempt,started,sent_at))

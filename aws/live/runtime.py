@@ -114,7 +114,7 @@ class Runtime:
             return {'ok':True,'mode':'OWNED_EXECUTION_HOST','actualLiveExecutionHostReleased':True,
                 'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[self._position(r) for r in rows],
                 'closedToday':self.closed_today(),
-                'attentionRequired':self.last_error,'attentionDetail':self.attention_detail,'lastTimingsMs':dict(self.timings),'strategyReadingStale':self.reading_stale,
+                'attentionRequired':self.last_error,'attentionDetail':self.attention_detail,'lastTimingsMs':{**self.timings,**self.manager.steps},'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
     def _position(self,row):
         item={'id':row['id'],'strategy':row['strategy'],'state':row['state'],'symbol':json.loads(row['ticket'])['symbol']}
