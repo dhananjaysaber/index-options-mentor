@@ -4,8 +4,8 @@ import { serverCall } from '../services/serverPractice.js';
 
 // Tested entry filters. Each can only stop an automatic buy. Manual buys are never touched.
 export const AUTO = [
-  ['mentorAutoOpen', '13-point', 'Automatic buying', 'Lets 13-point buy by itself when its rules are met. Real money buys only while real money is allowed today.'],
-  ['scalpAutoOpen', 'Scalp', 'Automatic buying', 'Lets Scalp buy by itself when its rules are met. Real money buys only while real money is allowed today.']
+  ['mentorAutoOpen', '13-point', 'Automatic buying', 'Lets 13-point buy by itself when its rules are met.'],
+  ['scalpAutoOpen', 'Scalp', 'Automatic buying', 'Lets Scalp buy by itself when its rules are met.']
 ];
 export const FILTERS = [
   ['filterScalpStop', 'Scalp', 'Bigger stop', 'Skips a Scalp trade when the stop is too tight (under half the recent average candle size).'],
@@ -52,7 +52,7 @@ export default function EntryFilters() {
         <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, room check, time blocks). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
         <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the 6 practice versions')}</div>
       </section>)}
-    {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', 'Real money buys only while real money is allowed today.', <>{cols}{AUTO.map(row)}</>)}
+    {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', <><span className="ef-sub-practice">Practice buys whenever its rules are met, with pretend money.</span><span className="ef-sub-real">Real buys only while real money is allowed today.</span></>, <>{cols}{AUTO.map(row)}</>)}
     {card('M3 5h18l-7 8v6l-4-2v-4z', 'Extra checks before an automatic buy', 'Each check can stop an automatic buy.', <>{cols}{FILTERS.map(row)}</>)}
     {(real === null || practice === null) && <p className="tm-help">Some switches could not be read from your server yet. If it has not had the update for this, that is expected.</p>}
     {error && <p role="alert">{error}</p>}
