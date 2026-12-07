@@ -11,3 +11,15 @@ html[data-theme] #root .premium-design-shell .nifty-chart-canvas-wrap[data-chart
 html[data-theme] #root .premium-design-shell .nifty-chart-canvas-wrap[data-chart-label="light"] .nifty-chart-tag>strong{color:#0a1020!important}
 /* Panels. */
 html[data-theme] #root .premium-design-shell .nifty-chart-canvas-wrap[data-chart-look="royal"]{background:radial-gradient(120% 70% at 50% 0%,rgba(217,183,121,.10),rgba(8,12,22,0) 62%),#0b101c;border-radius:18px;box-shadow:inset 0 1px 0 rgba(217,183,121,.4),inset 0 0 0 1px rgba(217,183,121,.14)}
+
+/* Chart pills: bright text on a soft tint so every one reads clearly on the dark chart. */
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-bias,
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-retest,
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-live-countdown{font-size:11px!important;font-weight:800;letter-spacing:.05em;padding:5px 10px!important;border:1px solid transparent}
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-bias{background:rgba(148,163,184,.16);color:#E2E8F0;border-color:rgba(148,163,184,.35)}
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-bias.side-ce{background:rgba(34,197,94,.20);color:#86EFAC;border-color:rgba(34,197,94,.55)}
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-bias.side-pe{background:rgba(96,165,250,.22);color:#BFDBFE;border-color:rgba(96,165,250,.6)}
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-retest{background:rgba(148,163,184,.16);color:#E2E8F0;border-color:rgba(148,163,184,.35)}
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-retest.retest-held{background:rgba(34,197,94,.20);color:#86EFAC;border-color:rgba(34,197,94,.55)}
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-chart-retest.retest-failed{background:rgba(248,113,113,.20);color:#FECACA;border-color:rgba(248,113,113,.55)}
+html[data-theme="dark"] #root .nifty-live-context-row .nifty-live-countdown{background:rgba(45,212,191,.16);color:#99F6E4;border-color:rgba(45,212,191,.5)}

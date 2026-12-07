@@ -142,7 +142,8 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
       <div className="nifty-live-context-row">
         <div className="nifty-chart-badges">
           <span className={`nifty-chart-bias ${side ? `side-${side.toLowerCase()}` : ''}`}>{side ? `${side} BIAS` : 'NO BIAS'}</span>
-          <span className={`nifty-chart-retest retest-${String(retest).toLowerCase()}`}>{scalp ? '13-POINT RETEST' : 'RETEST'} {String(retest).replaceAll('_', ' ')}</span>
+          {/* The Scalp rules never use the 13-point retest, so only the 13-point chart shows it. */}
+          {!scalp && <span className={`nifty-chart-retest retest-${String(retest).toLowerCase()}`}>RETEST {String(retest).replaceAll('_', ' ')}</span>}
         </div>
         <span className="nifty-live-countdown">CANDLE {countdown}</span>
       </div>
