@@ -2,14 +2,16 @@
 // "Source" uses the same grouping as the Analysis page, so both pages agree.
 import { classifyTradeCohort, isRealTrade, isServerPractice, researchRecorder } from './researchAnalysis.js';
 
-export const STRATEGY_FILTERS = [['all', 'All'], ['core', '13-point'], ['scalp', 'Scalp']];
+export const STRATEGY_FILTERS = [['all', 'All'], ['core', '13-point'], ['scalp', 'Scalp'], ['spread', 'Spread']];
+// The Trade Archive holds old trades from before Spread existed, so it has no Spread filter.
+export const strategyFilters = archive => (archive ? STRATEGY_FILTERS.filter(([key]) => key !== 'spread') : STRATEGY_FILTERS);
 export const SOURCE_FILTERS = [['all', 'Any source'], ['auto', 'Auto'], ['researchA', 'Score 60+ Test'], ['researchB', 'Score 72+ Test'], ['researchOther', 'Other test'], ['serverPractice', 'Server practice'], ['manual', 'Manual'], ['legacy', 'Legacy']];
-export const TAG_FILTERS = [['all', 'Any tag'], ['5of5', '5/5'], ['4of5', '4/5'], ['3of5', '3/5'], ['manual', 'Manual'], ['scalp', 'Scalp'], ['legacy', 'Legacy'], ['other', 'Other']];
+export const TAG_FILTERS = [['all', 'Any tag'], ['5of5', '5/5'], ['4of5', '4/5'], ['3of5', '3/5'], ['manual', 'Manual'], ['scalp', 'Scalp'], ['spread', 'Spread'], ['legacy', 'Legacy'], ['other', 'Other']];
 
 const COHORT_SOURCE = { shadow: 'shadow', core_auto: 'auto', scalp_auto: 'auto', core_manual: 'manual', scalp_manual: 'manual', legacy: 'legacy' };
 
 export function tradeSource(trade) {
-  if (isServerPractice(trade)) return 'serverPractice';
+  if (isServerPractice(trade) || isSpreadRecord(trade)) return 'serverPractice';
   const recorder = researchRecorder(trade);
   if (recorder) return recorder === 'OTHER' ? 'researchOther' : `research${recorder}`;
   const source = COHORT_SOURCE[classifyTradeCohort(trade)];
@@ -36,9 +38,9 @@ export const moneyType = trade => (isRealTrade(trade) ? 'Real money' : 'Practice
 
 // One wording for the pill, so the two recorders cannot be mistaken for two scores.
 export function tradeLabel(trade) {
-  if (isServerPractice(trade)) {
+  if (isServerPractice(trade) || isSpreadRecord(trade)) {
     const tag = tradeTag(trade);
-    const kind = /^[345]of5$/.test(tag) ? tag.replace('of', '/') : tag === 'scalp' ? 'Scalp' : tag === 'manual' ? 'Manual' : '';
+    const kind = /^[345]of5$/.test(tag) ? tag.replace('of', '/') : tag === 'spread' ? 'Spread' : tag === 'scalp' ? 'Scalp' : tag === 'manual' ? 'Manual' : '';
     return [kind, 'Server practice'].filter(Boolean).join(' · ');
   }
   if (!tradeSource(trade).startsWith('research')) {
@@ -90,7 +92,7 @@ export function todaysPositions(rows, now) {
 const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practice · same rules as real, pretend money'], ['practice', 'App practice trades · not the two tests'], ['researchA', 'Score 60+ Test · practice'], ['researchB', 'Score 72+ Test · practice'], ['researchOther', 'Other test, type not saved · practice']];
 export function totalGroup(trade) {
   if (isRealTrade(trade)) return 'real';
-  if (isServerPractice(trade)) return 'serverPractice';
+  if (isServerPractice(trade) || isSpreadRecord(trade)) return 'serverPractice';
   const source = tradeSource(trade);
   return source.startsWith('research') ? source : 'practice';
 }
@@ -99,12 +101,19 @@ export function groupForTotals(rows) {
   return groups.length ? groups : [{ id: 'practice', label: TOTAL_GROUPS.find(([id]) => id === 'practice')[1], rows: [] }];
 }
 
+export function isSpreadRecord(trade) {
+  return trade?.strategyFamily === 'SPREAD' || trade?.strategyTier === 'SPREAD' || /spread/i.test(String(trade?.strategyTierLabel || ''));
+}
+
+export const strategyKey = trade => (isSpreadRecord(trade) ? 'spread' : isScalpRecord(trade) ? 'scalp' : 'core');
+
 export function isScalpRecord(trade) {
   return trade?.strategyFamily === 'SCALP' || trade?.strategyTier === 'SCALP' || /scalp/i.test(String(trade?.strategyTierLabel || ''));
 }
 
 // The strategy tag is the pill shown above the option name.
 export function tradeTag(trade) {
+  if (isSpreadRecord(trade)) return 'spread';
   if (isScalpRecord(trade)) return 'scalp';
   const tier = String(trade?.strategyTier || trade?.shadowCohort || '').toUpperCase();
   const label = String(trade?.strategyTierLabel || '');
@@ -123,7 +132,7 @@ export function tradeTag(trade) {
 
 export function filterJournal(rows, { strategy = 'all', source = 'all', tag = 'all' } = {}) {
   return rows.filter(row =>
-    (strategy === 'all' || (strategy === 'scalp') === isScalpRecord(row)) &&
+    (strategy === 'all' || strategyKey(row) === strategy) &&
     (source === 'all' || tradeSource(row) === source) &&
     (tag === 'all' || tradeTag(row) === tag));
 }

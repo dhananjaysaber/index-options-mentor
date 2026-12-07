@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import InfoTip from './InfoTip.jsx';
 import { explainTrade, isServerPractice, researchRecorder } from '../services/researchAnalysis.js';
-import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sourceName, tradeLabel, tradeSource } from '../services/journalFilters.js';
+import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sourceName, strategyKey, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
 
-export default function History({ history, allRecords, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
+export default function History({ history, allRecords, showSpread = true, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
   const [filter, setFilter] = useState('all');
   const allHistory = dedupeHistory(history);
-  const chosen = allHistory.filter(trade => filter === 'all' ? true : filter === 'scalp' ? isScalpTrade(trade) : !isScalpTrade(trade));
+  const chosen = allHistory.filter(trade => filter === 'all' ? true : strategyKey(trade) === filter);
   // A setup saved by both tests has one card. Each test's totals still count its own record.
   const displayHistory = hideTestCopies(chosen);
   const copies = chosen.length - displayHistory.length;
@@ -27,6 +27,7 @@ export default function History({ history, allRecords, emptyText = 'No completed
         <button type="button" className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>All</button>
         <button type="button" className={filter === 'core' ? 'active' : ''} onClick={() => setFilter('core')}>13-point</button>
         <button type="button" className={filter === 'scalp' ? 'active' : ''} onClick={() => setFilter('scalp')}>Scalp</button>
+        {showSpread && <button type="button" className={filter === 'spread' ? 'active' : ''} onClick={() => setFilter('spread')}>Spread</button>}
       </div>
 
       {displayHistory.some(trade => tradeSource(trade).startsWith('research')) && <p className="history-info-line">About the two tests
@@ -101,7 +102,19 @@ export function TradeDetails({ trade, showAnalysis = true }) {
   return (
     <div className="history-card-details">
       <div className="history-metrics-v2">
-        {isScalpTrade(trade) ? (
+        {strategyKey(trade) === 'spread' ? (
+          <>
+            <Metric label="Strategy" value={trade.spreadKind === 'BEAR_PUT' ? 'Bear put spread' : 'Bull call spread'} />
+            <Metric label="Net cost (max loss)" value={`₹${formatMoney(Number(trade.maxLoss) * Number(trade.quantity))}`} />
+            <Metric label="Max profit" value={`₹${formatMoney(Number(trade.maxProfit) * Number(trade.quantity))}`} />
+            <Metric label="Break-even" value={formatNumber(trade.breakEven)} />
+            <Metric label="Buy leg" value={`${trade.spreadLegs?.buy?.symbol || '—'} · in ${formatNumber(trade.spreadLegs?.buy?.entry)} · out ${formatNumber(trade.spreadLegs?.buy?.exit)}`} />
+            <Metric label="Sell leg" value={`${trade.spreadLegs?.sell?.symbol || '—'} · in ${formatNumber(trade.spreadLegs?.sell?.entry)} · out ${formatNumber(trade.spreadLegs?.sell?.exit)}`} />
+            <Metric label="Buy leg result" value={trade.legPnl?.buy == null ? '—' : `₹${formatMoney(trade.legPnl.buy)}`} />
+            <Metric label="Sell leg result" value={trade.legPnl?.sell == null ? '—' : `₹${formatMoney(trade.legPnl.sell)}`} />
+            <Metric label="Lots" value={trade.lots ?? '—'} />
+          </>
+        ) : isScalpTrade(trade) ? (
           <>
             <Metric label="Entry method" value={trade.entryMethod || (trade.initiatedBy === 'MENTOR' ? 'AUTO' : 'MANUAL')} />
             <Metric label="Scalp score" value={trade.scalpScoreAtEntry ?? trade.score ?? '—'} />

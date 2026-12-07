@@ -42,6 +42,12 @@ export default function EntryFilters() {
       <div className="ef-cell">{sw(practice, 'practice-settings', key, `${strategy} ${name} for Practice`)}</div>
       <div className="ef-cell">{sw(real, 'settings', key, `${strategy} ${name} for Real money`, 'is-red')}</div>
     </section>;
+  // Spread is practice only: there is no Real switch, so it can never place a real order.
+  const spreadRow = <section className="ef-row" key="spreadAutoOpen">
+      <div className="ef-text"><h3>Spread</h3><p className="tm-help">Lets Spread buy by itself when all four rules are met. Practice only, with pretend money. Off by default.</p></div>
+      <div className="ef-cell">{sw(practice, 'practice-settings', 'spreadAutoOpen', 'Spread Automatic buying for Practice')}</div>
+      <div className="ef-cell"><small className="tm-help">Practice only</small></div>
+    </section>;
   const cols = <div className="ef-cols" aria-hidden="true"><span /><span>Practice</span><span className="is-red">Real money</span></div>;
   const card = (icon, title, sub, children) => <article className="ef-card"><header className="ef-head"><span className="ef-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg></span><div><h3>{title}</h3><p>{sub}</p></div></header>{children}</article>;
 
@@ -52,7 +58,7 @@ export default function EntryFilters() {
         <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, room check, time blocks). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
         <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the 6 practice versions')}</div>
       </section>)}
-    {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', <><span className="ef-sub-practice">Practice buys whenever its rules are met, with pretend money.</span><span className="ef-sub-real">Real buys only while real money is allowed today.</span></>, <>{cols}{AUTO.map(row)}</>)}
+    {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', <><span className="ef-sub-practice">Practice buys whenever its rules are met, with pretend money.</span><span className="ef-sub-real">Real buys only while real money is allowed today.</span></>, <>{cols}{AUTO.map(row)}{spreadRow}</>)}
     {card('M3 5h18l-7 8v6l-4-2v-4z', 'Extra checks before an automatic buy', 'Each check can stop an automatic buy.', <>{cols}{FILTERS.map(row)}</>)}
     {(real === null || practice === null) && <p className="tm-help">Some switches could not be read from your server yet. If it has not had the update for this, that is expected.</p>}
     {error && <p role="alert">{error}</p>}

@@ -2,7 +2,7 @@
 // Nothing here can place an order; selling goes through the practice sell request.
 export const SPREAD_NAMES = { BULL_CALL: 'Bull call spread', BEAR_PUT: 'Bear put spread' };
 
-export const isSpreadRecord = trade => trade?.strategyFamily === 'SPREAD' || trade?.strategyTier === 'SPREAD' || /spread/i.test(String(trade?.strategyTierLabel || ''));
+export { isSpreadRecord } from './journalFilters.js';
 
 export const spreadName = kind => SPREAD_NAMES[kind] || 'Spread';
 

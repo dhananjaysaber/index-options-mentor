@@ -6,6 +6,7 @@ export const COHORTS = [
   { id: 'research_b', label: 'Score 72+ Test · practice', short: 'Score 72+ Test', copy: 'Practice trades saved by the Score 72+ Test. It has its own rules. Never added to the Score 60+ Test, because both can save the same trade.' },
   { id: 'research_other', label: 'Other test · type not saved', short: 'Other test', copy: 'Older test records that do not say which test saved them.' },
   { id: 'server_practice', label: 'Server practice', short: 'Server practice', copy: 'Pretend-money trades run on your server with the same trading rules and limits as real. No order was sent to FYERS. Before charges.' },
+  { id: 'spread', label: 'Spread · practice', short: 'Spread', copy: 'Bull call and bear put spreads run on your server with pretend money. Two legs, one combined result. Practice only; never added to the 13-point or Scalp numbers.' },
   { id: 'real', label: 'Real money', short: 'Real', copy: 'Trades recorded as real money. Kept apart from all practice trades.' },
   { id: 'core_auto', label: '13-point Auto · practice', short: '13-point Auto', copy: 'Current 13-point research positions opened automatically by the Mentor under the active research-tier rules.' },
   { id: 'core_manual', label: '13-point Manual · practice', short: '13-point Manual', copy: 'Current 13-point research positions opened manually by the user and then managed by the Mentor.' },
@@ -19,6 +20,7 @@ export function classifyTradeCohort(trade) {
   const mode = String(trade?.mode || '');
   const initiatedBy = String(trade?.initiatedBy || '').toUpperCase();
   const entryMethod = String(trade?.entryMethod || '').toUpperCase();
+  const spread = trade?.strategyFamily === 'SPREAD' || tier === 'SPREAD' || /spread/i.test(label);
   const scalp = trade?.strategyFamily === 'SCALP' || tier === 'SCALP' || /scalp/i.test(label);
 
   if (
@@ -27,6 +29,8 @@ export function classifyTradeCohort(trade) {
     tier.startsWith('SHADOW_') ||
     initiatedBy === 'RESEARCH_ENGINE'
   ) return 'shadow';
+
+  if (spread) return 'spread';
 
   if (scalp) {
     if (entryMethod === 'AUTO' || initiatedBy === 'MENTOR' || trade?.openedByMentor === true) return 'scalp_auto';
@@ -63,6 +67,7 @@ export function researchRecorder(trade) {
 }
 
 function cohortKey(trade) {
+  if (classifyTradeCohort(trade) === 'spread') return 'spread';
   if (isRealTrade(trade)) return 'real';
   if (isServerPractice(trade)) return 'server_practice';
   const recorder = researchRecorder(trade);
@@ -80,7 +85,7 @@ export function buildCohortAnalysis(history = []) {
       trades,
       stats: summariseTrades(trades)
     };
-  }).filter(row => row.trades.length || !['real', 'research_other', 'server_practice', 'legacy'].includes(row.id));
+  }).filter(row => row.trades.length || !['real', 'research_other', 'server_practice', 'legacy', 'spread'].includes(row.id));
 }
 
 export function summariseTrades(trades = []) {
@@ -125,6 +130,14 @@ export function explainTrade(trade) {
     return { cohort, cohortLabel: cohortName(trade), reasons: [excluded === 'Missed close'
       ? 'No check closed this research trade in time, so it has no result and is left out of totals.'
       : 'This research trade was carried overnight, so its saved profit or loss is left out of totals. The record is not changed.'] };
+  }
+
+  if (cohort === 'spread') {
+    const cost = Number(trade?.maxLoss) * Number(trade?.quantity);
+    return { cohort, cohortLabel: cohortName(trade), reasons: [
+      `${trade?.spreadKind === 'BEAR_PUT' ? 'Bear put spread' : 'Bull call spread'}: one buy leg and one sell leg, counted as one trade with one combined result.`,
+      Number.isFinite(cost) ? `The most it could lose was the net cost, ₹${cost.toLocaleString('en-IN', { maximumFractionDigits: 2 })}.` : 'The net cost was not saved on this record.',
+      'Practice only: no order was sent to FYERS.'] };
   }
 
   if (cohort === 'legacy') {

@@ -1,5 +1,5 @@
 // Wording and grouping for the desktop Journal and Analysis. It only reads saved records.
-import { tradeSource, isScalpRecord } from './journalFilters.js';
+import { tradeSource, isScalpRecord, isSpreadRecord } from './journalFilters.js';
 import { isRealTrade } from './researchAnalysis.js';
 
 // Each box keeps its own totals. Totals are never added across boxes.
@@ -28,6 +28,7 @@ export function whoBought(trade) {
 
 const REASONS = {
   USER_EXIT: 'You tapped Sell', MANUAL_EXIT: 'You tapped Sell', RUNNER_HOLD: 'You tapped Sell', RUNNER_PULLBACK: 'You tapped Sell', APPROACHING_ONE_R: 'You tapped Sell', STRUCTURE_INTACT: 'You tapped Sell',
+  SPREAD_TARGET: 'Target reached', SPREAD_STOP: 'Stop loss', SPREAD_STRUCTURE_BROKEN: 'Stop: setup failed', SPREAD_END_OF_DAY: 'End of day', SPREAD_MANUAL_EXIT: 'You sold both legs',
   PRACTICE_STOP: 'Stop loss', BROKER_PROTECTIVE_STOP: 'Stop loss', SCALP_STOP: 'Stop loss', STRUCTURE_INVALIDATED: 'Stop: setup failed',
   PRACTICE_EXIT: 'Sold · detail not saved', BROKER_CONFIRMED_EXIT: 'Sold · detail not saved',
   CORE_OPTION_PROFIT_TRAIL: '13-point profit protection', CORE_TARGET_INDEX_TRAIL: 'Trailing after target', SCALP_OPTION_PROFIT_TRAIL: 'Scalp profit protection',
@@ -60,7 +61,7 @@ export function optionName(symbol) {
   return { name: text || 'Option not saved', expiry: '' };
 }
 
-export const strategyName = trade => (isScalpRecord(trade) ? 'Scalp' : '13-point');
+export const strategyName = trade => (isSpreadRecord(trade) ? 'Spread' : isScalpRecord(trade) ? 'Scalp' : '13-point');
 
 // Which version of the rules a trade followed, in plain words. New trades carry the version
 // saved at entry. Older trades are named from what was saved; nothing is guessed.

@@ -77,7 +77,7 @@ test('reference handoff layer has real chart, order handlers and narrow-screen l
   assert.match(screen, /<NiftyStrategyChart snapshot=\{snapshot\}/);
   assert.match(screen, /<CoreQuickActions snapshot=\{snapshot\}/);
   assert.match(screen, /server\.buy\('SCALP', screen\)/);
-  assert.match(screen, /<History history=\{filtered\}/);
+  assert.match(screen, /<History showSpread=\{!archive\} history=\{filtered\}/);
   assert.match(read('src/main.jsx'), /import '\.\/fyers-reference-v61\.css';/);
   assert.doesNotMatch(screen, /24,386\.35|₹1,462|25,539\.85/);
 });

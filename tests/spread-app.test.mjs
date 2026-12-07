@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { filterJournal, strategyFilters, strategyKey, tradeTag, tradeLabel } from '../src/services/journalFilters.js';
+import { buildCohortAnalysis, explainTrade } from '../src/services/researchAnalysis.js';
+import { strategyName } from '../src/services/desktopViews.js';
+import { exitReasonText } from '../src/services/serverTradeAlerts.js';
+import { headline, ruleRows, signed, spreadFrom } from '../src/services/spreadView.js';
+
+// Fake data only: no order is ever sent by anything in this file.
+const spread = { id: 'practice:S1', strategyFamily: 'SPREAD', strategyTier: 'SPREAD', strategyTierLabel: 'Spread', serverPractice: true, mode: 'PAPER',
+  spreadKind: 'BULL_CALL', symbol: 'A / B', quantity: 130, lots: 2, entry: 40, exit: 70, pnl: 3900, maxLoss: 40, maxProfit: 60, breakEven: 24540,
+  closedAt: '2026-12-07T09:00:00Z', openedAt: '2026-12-07T05:00:00Z', status: 'CLOSED', exitReason: 'SPREAD_TARGET' };
+const scalp = { id: 'x1', strategyFamily: 'SCALP', pnl: 10, closedAt: '2026-12-07T09:00:00Z' };
+const core = { id: 'x2', strategyFamily: 'CORE', pnl: -5, closedAt: '2026-12-07T09:00:00Z' };
+
+test('the Spread filter shows only Spread trades and the others never include them', () => {
+  const rows = [spread, scalp, core];
+  assert.deepEqual(filterJournal(rows, { strategy: 'spread' }).map(r => r.id), ['practice:S1']);
+  assert.deepEqual(filterJournal(rows, { strategy: 'scalp' }).map(r => r.id), ['x1']);
+  assert.deepEqual(filterJournal(rows, { strategy: 'core' }).map(r => r.id), ['x2']);
+  assert.equal(strategyKey(spread), 'spread');
+  assert.equal(tradeTag(spread), 'spread');
+  assert.match(tradeLabel(spread), /Spread/);
+  assert.equal(strategyName(spread), 'Spread');
+});
+
+test('the Trade Archive has no Spread filter, the Journal does', () => {
+  assert.ok(strategyFilters(false).some(([key]) => key === 'spread'));
+  assert.ok(!strategyFilters(true).some(([key]) => key === 'spread'));
+  const views = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
+  assert.match(views, /filter\(row=>!archive\|\|!isSpreadRecord\(row\)\)/);
+  assert.match(readFileSync(new URL('../src/components/DesktopJournal.jsx', import.meta.url), 'utf8'), /!archive && <option value="spread">/);
+});
+
+test('Positions has a third Spread tab and Spread never counts as 13-point or Scalp', () => {
+  const views = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
+  assert.match(views, /setSlot\('spread'\)\}>Spread · /);
+  assert.match(views, /todaysPositions\(everyRecord, Date\.now\(\)\)\.filter\(trade => !isSpreadRecord\(trade\)\)/);
+  assert.match(readFileSync(new URL('../src/components/SpreadCard.jsx', import.meta.url), 'utf8'), /SELL BOTH LEGS/);
+});
+
+test('Analysis gives Spread its own group, away from Server practice', () => {
+  const groups = buildCohortAnalysis([spread, scalp]);
+  const found = groups.find(g => g.id === 'spread');
+  assert.equal(found.trades.length, 1);
+  assert.ok(!groups.find(g => g.id === 'server_practice')?.trades.some(t => t.id === spread.id));
+  assert.match(explainTrade(spread).reasons.join(' '), /net cost, ₹5,200/);
+  assert.ok(!buildCohortAnalysis([scalp]).some(g => g.id === 'spread'));
+});
+
+test('exit wording and the status headline are plain', () => {
+  assert.match(exitReasonText('SPREAD_STOP'), /half the net cost/);
+  assert.match(exitReasonText('SPREAD_TARGET'), /60%/);
+  assert.equal(signed(-12.5), '−₹12.5');
+  assert.equal(headline(null, []), 'Waiting for the server’s first reading');
+  assert.equal(headline({ state: 'READY', eligible: true, kind: 'BEAR_PUT' }, []), 'Ready · Bear put spread');
+  assert.equal(headline({ state: 'NO_TRADE' }, [{}]), 'Spread trade open');
+  const rows = ruleRows({ rules: { direction: true, location: false, confirmation: null, oiVeto: true } });
+  assert.deepEqual(rows.map(r => r.state), ['pass', 'wait', 'unknown', 'pass']);
+  assert.equal(spreadFrom({}), null);
+  assert.deepEqual(spreadFrom({ spread: { open: [1] } }).open, [1]);
+});
+
+test('Settings has a practice-only Spread switch with no Real switch', () => {
+  const src = readFileSync(new URL('../src/components/EntryFilters.jsx', import.meta.url), 'utf8');
+  assert.match(src, /'practice-settings', 'spreadAutoOpen'/);
+  assert.ok(!/'settings', 'spreadAutoOpen'/.test(src));
+});

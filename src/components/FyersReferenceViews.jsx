@@ -18,14 +18,14 @@ import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory, TradeCard } from './History.jsx';
-import { journalPeriod, filterJournal, STRATEGY_FILTERS, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
+import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import DesktopJournal from './DesktopJournal.jsx';
 import SettingsScreen from './SettingsScreen.jsx';
 import useDesktop from '../hooks/useDesktop.js';
 import useSpreadStatus from '../hooks/useSpreadStatus.js';
 import SpreadCard from './SpreadCard.jsx';
-import { isSpreadRecord } from '../services/spreadView.js';
+
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 
 const fmt = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value))
@@ -123,7 +123,7 @@ function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMent
       <div role="tablist" aria-label="Positions, trades and alerts">{[['open','Open positions',Number(Boolean(core)) + Number(Boolean(scalp)) + server.trades.length],['today',"Today's trades",today.length],['alerts','Alerts',alerts.length]].map(([id,text,total])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>setTab(id)} key={id}>{text} · {total}</button>)}</div>
       <button type="button" className="fyers-ref-open-all" onClick={onOpen}>All positions ›</button>
     </div>
-    {tab==='today' && (today.length ? today.map((row,index)=><div className="fyers-ref-list-row" key={row.id||index}><strong>{row.symbol}</strong><span>{isScalpRecord(row)?'Scalp':'13-Point'} · {sourceName(row).toUpperCase()} · {moneyType(row).toUpperCase()}</span>{resultExclusion(row) ? <span>{resultExclusion(row)} · not counted</span> : <span className={Number(row.pnl)>=0?'positive':'danger'}>{Number(row.pnl)>=0?'+':'−'}{money(Math.abs(Number(row.pnl)||0))}</span>}</div>) : <p className="fyers-ref-list-empty">No completed practice trades today.</p>)}
+    {tab==='today' && (today.length ? today.map((row,index)=><div className="fyers-ref-list-row" key={row.id||index}><strong>{row.symbol}</strong><span>{isSpreadRecord(row)?'Spread':isScalpRecord(row)?'Scalp':'13-Point'} · {sourceName(row).toUpperCase()} · {moneyType(row).toUpperCase()}</span>{resultExclusion(row) ? <span>{resultExclusion(row)} · not counted</span> : <span className={Number(row.pnl)>=0?'positive':'danger'}>{Number(row.pnl)>=0?'+':'−'}{money(Math.abs(Number(row.pnl)||0))}</span>}</div>) : <p className="fyers-ref-list-empty">No completed practice trades today.</p>)}
     {tab==='alerts' && (alerts.length ? alerts.map(([name,position,mentor])=><div className="fyers-ref-list-row" key={name}><strong>{mentor.title}</strong><span>{name} · {position.symbol}</span><span>{mentor.reason || mentor.copy || ''}</span></div>) : <p className="fyers-ref-list-empty">No alerts for open practice positions.</p>)}
     {tab==='open' && <><div className="fyers-ref-position-columns"><span>Instrument</span><span>Strategy</span><span>Qty</span><span>Entry</span><span>Fresh LTP</span><span>Est. P&L</span><span></span></div>
     {rows.map(([name,position,strategy])=>{
@@ -333,20 +333,20 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const desktop=useDesktop();
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
   // "Not counted" test trades are hidden from the list only; their saved records stay.
-  const rows=countedTrades(dedupeHistory(journalPeriod(history,archive)));
+  const rows=countedTrades(dedupeHistory(journalPeriod(history,archive))).filter(row=>!archive||!isSpreadRecord(row));
   const [money,setMoney]=useState('all');
   const moneyRows=money==='all'?rows:rows.filter(r=>(moneyType(r)==='Real money')===(money==='real'));
   const filtered=filterJournal(moneyRows,{strategy,source,tag});
   const pills=(label,options,value,choose,countKey)=><div role="group" aria-label={label}><b>{label}</b>{options.map(([v,text])=>{
     const count=filterJournal(rows,{strategy,source,tag,[countKey]:v}).length;
-    if((v==='other'||v==='researchOther'||v==='serverPractice'||(!archive&&(v==='legacy'||v==='auto'||v==='researchB')))&&!count&&value!==v) return null;
+    if((v==='other'||v==='spread'||v==='researchOther'||v==='serverPractice'||(!archive&&(v==='legacy'||v==='auto'||v==='researchB')))&&!count&&value!==v) return null;
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
     <div className="pg-tools"><MoneyChips value={money} onChange={setMoney} options={[['all','All',rows.length],['practice','Practice',rows.filter(r=>moneyType(r)!=='Real money').length],['real','Real',rows.filter(r=>moneyType(r)==='Real money').length]]}/>
-      {!desktop && <PageGear title="Journal filters"><div className="fyers-ref-journal-filters">{pills('Strategy',STRATEGY_FILTERS,strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div></PageGear>}</div>
+      {!desktop && <PageGear title="Journal filters"><div className="fyers-ref-journal-filters">{pills('Strategy',strategyFilters(archive),strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div></PageGear>}</div>
     {desktop ? <DesktopJournal rows={moneyRows} archive={archive}/> : <>
-    <div className="fyers-ref-journal-layout"><History history={filtered} allRecords={rows} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
+    <div className="fyers-ref-journal-layout"><History showSpread={!archive} history={filtered} allRecords={rows} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
     </>}
   </div>;
 }
