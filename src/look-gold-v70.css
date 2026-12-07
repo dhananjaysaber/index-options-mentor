@@ -26,3 +26,4 @@ html[data-theme='dark'] #root .premium-design-shell .mode-strip.is-real{border-c
 /* Drawer (menu) */
 html[data-theme='dark'] .iom-drawer{background:#0b1220;border-right:1px solid rgba(138,148,166,.22)}
 html[data-theme='dark'] .iom-drawer .pm-tile{background:#121a2b;border:1px solid rgba(138,148,166,.22);border-radius:12px}
+html[data-theme] #root .premium-design-shell .fyers-ref-segment{grid-template-columns:repeat(3,1fr)}
