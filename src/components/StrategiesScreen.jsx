@@ -17,7 +17,6 @@ export default function StrategiesScreen() {
   const signal = spread?.signal;
   const rows = ruleRows(signal);
   return <div className="fyers-ref-page strat-page">
-    <div className="strat-title"><h1>Strategies</h1><p>13-Point and Scalp are on their own tabs. New strategies live here.</p></div>
     <section className="strat-card" aria-label="Spread strategy">
       <div className="strat-head">
         <div><span className="strat-eyebrow">STRATEGY</span><h2>Spread</h2></div>
@@ -31,7 +30,7 @@ export default function StrategiesScreen() {
       <div className="strat-status" role="status"><span>STATUS</span><strong>{problem && !spread ? 'Server not reachable · ' + problem : headline(signal, spread?.open)}</strong></div>
       {signal?.reasons?.length > 0 && !spread?.open.length && <ul className="strat-reasons">{signal.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       {signal?.legs && !spread?.open.length && <p className="strat-note">Would use: buy {signal.legs.buy.symbol}, sell {signal.legs.sell.symbol} ({spreadName(signal.kind)}).</p>}
-      {spread && <label className="strat-auto"><input type="checkbox" checked={Boolean(spread.settings.spreadAutoOpen)} onChange={event => setAuto(event.target.checked)} /><span>Practice auto-buy for Spread<small>Off by default. Pretend money only; no real order is ever sent.</small></span></label>}
+      {spread && <label className="strat-auto"><input type="checkbox" checked={Boolean(spread.settings.spreadAutoOpen)} onChange={event => setAuto(event.target.checked)} /><span>Practice auto-buy for Spread<small>Starts switched off. Pretend money only; no real order is ever sent.</small></span></label>}
       {note && <p className="strat-note" role="status">{note}</p>}
     </section>
     {spread?.open.map(trade => <SpreadCard key={trade.id} trade={trade} onSell={sell} selling={Boolean(busy[trade.id])} />)}
