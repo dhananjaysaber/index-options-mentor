@@ -77,7 +77,7 @@ export function versionName(trade) {
   if (source === 'serverPractice' || isRealTrade(trade)) return `${strategyName(trade)} · standard`;
   return `${strategyName(trade)} · standard (older)`;
 }
-const READING_NAMES = { entryTime: 'Time at entry', roomPoints: 'Room (points)', stopDistance: 'Stop distance (points)', atr: 'Average candle size', bodyRatio: 'Candle body' };
+const READING_NAMES = { entryTime: 'Time at entry', roomPoints: 'Room (points)', stopDistance: 'Stop distance (points)', atr: 'Average candle size', bodyRatio: 'Candle body', pastTrigger: 'Points past the trigger', autoSkipReason: 'Why the automatic buy would skip' };
 export function filterReadings(trade) {
   const readings = trade?.entryFilterReadings;
   if (!readings || typeof readings !== 'object') return [];

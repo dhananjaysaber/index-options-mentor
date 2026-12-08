@@ -38,16 +38,16 @@ class VariantTests(VariantCase):
         self.variants.set_enabled(True)
         for _ in range(6):
             self.tick(230)
-        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-standard', 'scalp-stop'])
+        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-every', 'scalp-standard', 'scalp-stop'])
         ids = {r['id'] for rows in self.held().values() for r in rows}
-        self.assertEqual(len(ids), 3)
+        self.assertEqual(len(ids), 4)
 
     def test_a_filter_variant_skips_what_its_filter_blocks(self):
         self.market.ticket = {**self.market.ticket, 'underlyingStop': 25004, 'scalpBodyRatioAtEntry': .4}
         self.variants.set_enabled(True)
         for _ in range(6):
             self.tick(230)
-        self.assertEqual(self.open_keys(), ['scalp-standard'])
+        self.assertEqual(self.open_keys(), ['scalp-every', 'scalp-standard'])
 
     def test_tags_name_the_version_followed(self):
         self.variants.set_enabled(True)
@@ -64,7 +64,7 @@ class VariantTests(VariantCase):
             self.tick(230)
         _, result = self.buy('SCALP')
         self.assertEqual(result['state'], 'MANAGING')
-        self.assertEqual(len(self.open_keys()), 3)
+        self.assertEqual(len(self.open_keys()), 4)
 
     def test_sell_closes_only_that_variant(self):
         self.variants.set_enabled(True)
@@ -74,7 +74,7 @@ class VariantTests(VariantCase):
         self.feed.at(231)
         result = self.practice.request_exit(mine)
         self.assertEqual(result['state'], 'CLOSED')
-        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-standard'])
+        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-every', 'scalp-standard'])
 
     def test_switching_off_stops_new_entries_but_open_trades_stay_watched(self):
         self.variants.set_enabled(True)
@@ -83,10 +83,46 @@ class VariantTests(VariantCase):
         self.variants.set_enabled(False)
         self.market.ticket = {**self.market.ticket, 'setupId': 'SETUP2'}
         self.tick(230); self.tick(230)
-        self.assertEqual(len(self.open_keys()), 3)
+        self.assertEqual(len(self.open_keys()), 4)
         self.tick(210)  # price falls through every stop
         for _ in range(8):
             self.tick(210, seconds=1.5)
+        self.assertEqual(self.open_keys(), [])
+
+    def _auto_rejected(self, score):
+        ticket = {**self.market.ticket, 'score': score, 'scalpAutoRejectReason': 'The 3-minute structural stop is either too tight or too wide for this scalp.',
+                  'scalpEntryEvaluation': {'riskPoints': 43.8, 'atr': 30.41, 'spot': 26092.05, 'trigger': 26074.1}}
+        self.market.current = lambda: {'tickets': {'SCALP_MANUAL': ticket, 'SCALP_AUTO': None, 'CORE_MANUAL': None, 'CORE_AUTO': None}, 'snapshot': {}}
+
+    def test_every_setup_version_takes_a_scalp_the_automatic_rules_rejected(self):
+        self._auto_rejected(100)
+        self.variants.set_enabled(True)
+        for _ in range(6):
+            self.tick(230)
+        self.assertEqual(self.open_keys(), ['scalp-every'])
+        item = next(i for i in self.variants.members if i['key'] == 'scalp-every')
+        with item['practice'].runtime.orders.transaction() as db:
+            ticket = json.loads(db.execute('SELECT ticket FROM live_requests').fetchone()[0])
+        self.assertEqual(ticket['entryFilters'], ['Scalp · every setup'])
+        self.assertEqual(ticket['entryMethod'], 'AUTO')
+        self.assertEqual(ticket['entryFilterReadings']['stopDistance'], 43.8)
+        self.assertEqual(ticket['entryFilterReadings']['pastTrigger'], 17.95)
+        self.assertIn('too tight or too wide', ticket['entryFilterReadings']['autoSkipReason'])
+
+    def test_every_setup_version_still_needs_the_score_floor(self):
+        self._auto_rejected(65)
+        self.variants.set_enabled(True)
+        for _ in range(6):
+            self.tick(230)
+        self.assertEqual(self.open_keys(), [])
+
+    def test_only_the_every_setup_version_and_never_real_or_main_practice(self):
+        self.assertFalse(self.runtime.analysis_scalp)
+        self.assertFalse(self.practice.runtime.analysis_scalp)
+        self.assertEqual([i['key'] for i in self.variants.members if i['practice'].runtime.analysis_scalp], ['scalp-every'])
+        self._auto_rejected(100)
+        for _ in range(6):
+            self.tick(230)
         self.assertEqual(self.open_keys(), [])
 
     def test_status_and_setting_are_reported(self):

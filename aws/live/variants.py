@@ -18,6 +18,7 @@ VARIANTS = (
     ('scalp-standard', 'Scalp · standard', 'SCALP', None),
     ('scalp-stop', 'Scalp · bigger stop', 'SCALP', 'filterScalpStop'),
     ('scalp-candle', 'Scalp · strong candle', 'SCALP', 'filterScalpCandle'),
+    ('scalp-every', 'Scalp · every setup', 'SCALP', None),
     ('core-standard', '13-point · standard', 'CORE', None),
     ('core-room', '13-point · room check', 'CORE', 'filterCoreRoom'),
     ('core-time', '13-point · time blocks', 'CORE', 'filterCoreTime'),
@@ -40,6 +41,8 @@ class Variants:
                                   account='SERVER-PRACTICE-' + key, variant=label, **clocks)
             except Exception:
                 continue  # One variant that cannot start never stops the others or real trading.
+            if key == 'scalp-every':
+                member.runtime.analysis_scalp = True  # Pretend money only: this version never reaches the real runtime.
             self.members.append({'key': key, 'label': label, 'strategy': strategy, 'switch': switch,
                                  'practice': member, 'applied': None})
 

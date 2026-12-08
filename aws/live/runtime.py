@@ -43,6 +43,9 @@ class Runtime:
     def __init__(self,execution,manager,feed,market,*,max_amount=30000,clock=time.time,day_clock=None,lot_limit=None):
         # Set by the host's Paper / Real switch. It raises when new buys belong to the other money.
         self.money_gate=None;self.lock_sync=None
+        # Practice-only analysis version: also takes a Scalp setup the automatic rules rejected, and records why.
+        # Never set on the real runtime.
+        self.analysis_scalp=False
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
         self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None;self.attention_detail=None;self.timings={}
@@ -175,6 +178,9 @@ class Runtime:
             if self.last_error:raise ValueError('RECONCILIATION_ATTENTION_REQUIRED')
             if self.market.session_open() is not True:raise ValueError('ENTRY_SESSION_CLOSED')
             data=self.market.current();ticket=data['tickets'].get(strategy+('_AUTO' if automatic else '_MANUAL'))
+            analysis_pick=False
+            if automatic and not isinstance(ticket,dict):
+                ticket=self._analysis_ticket(data,strategy);analysis_pick=isinstance(ticket,dict)
             if not isinstance(ticket,dict):raise ValueError('MENTOR_ENTRY_NOT_READY')
             symbol=ticket['symbol'];pair=self.feed.pair(symbol)
             tick,stop=self._initial_stop(ticket)
@@ -187,11 +193,35 @@ class Runtime:
                 verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock())
                 if not verdict['ok']:raise ValueError('ENTRY_FILTER_BLOCKED')
                 ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
+                if analysis_pick:ticket=self._analysis_mark(ticket)
             plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get(),self.lot_limit.get_min())
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
             with self.orders.transaction() as db:
                 db.execute('INSERT INTO live_requests VALUES (?,?,?,?,?,?,?)',(intent_id,strategy,int(automatic),encoded(ticket),float(stop),'PREPARED',self.clock()))
             return plan
+    ANALYSIS_MIN_SCORE=70
+    def _analysis_ticket(self,data,strategy):
+        """The Scalp setup the automatic rules turned down, when this is the practice analysis version.
+
+        Needs the basic conditions (the manual ticket exists) and the same score floor as automatic Scalp."""
+        if not self.analysis_scalp or strategy!='SCALP':return None
+        ticket=data['tickets'].get('SCALP_MANUAL')
+        if not isinstance(ticket,dict) or not ticket.get('setupId'):return None
+        try:score=float(ticket.get('score'))
+        except (TypeError,ValueError):return None
+        return ticket if score>=self.ANALYSIS_MIN_SCORE else None
+    @staticmethod
+    def _analysis_mark(ticket):
+        evaluation=ticket.get('scalpEntryEvaluation') or {}
+        readings={}
+        stop=evaluation.get('riskPoints');atr=evaluation.get('atr');spot=evaluation.get('spot');trigger=evaluation.get('trigger')
+        if isinstance(stop,(int,float)):readings['stopDistance']=round(stop,2)
+        if isinstance(atr,(int,float)):readings['atr']=round(atr,2)
+        if isinstance(spot,(int,float)) and isinstance(trigger,(int,float)):readings['pastTrigger']=round(abs(spot-trigger),2)
+        why=ticket.get('scalpAutoRejectReason')
+        readings['autoSkipReason']=why if isinstance(why,str) and why else 'Automatic Scalp rules were met.'
+        return {**ticket,'initiatedBy':'MENTOR','openedByMentor':True,'entryMethod':'AUTO','manualResearch':False,'scalpManualOverride':False,
+                'entryFilters':['Scalp · every setup'],'entryFilterReadings':readings}
     def _initial_stop(self,ticket):
         tick=decimal(self.execution.planner.validate_contract(ticket['symbol'])['tick_size'])
         return tick,(decimal(ticket.get('hardOptionStop'))/tick).to_integral_value(rounding=ROUND_FLOOR)*tick
@@ -296,6 +326,7 @@ class Runtime:
             # Expired or changed strategy is not silently approved at submit time.
             data=self.market.current();ticket=json.loads(row['ticket'])
             current=data['tickets'].get(row['strategy']+('_AUTO' if row['automatic'] else '_MANUAL'))
+            if not current and row['automatic']:current=self._analysis_ticket(data,row['strategy'])
             if not current or current.get('symbol')!=ticket['symbol'] or current.get('underlyingStop')!=ticket.get('underlyingStop'):raise ValueError('MENTOR_PLAN_CHANGED_REFRESH')
             pair=self.feed.pair(ticket['symbol'])
             direction=1 if ticket.get('side')=='CE' else -1
@@ -423,7 +454,7 @@ class Runtime:
                     if settings.get(key) is not True or any(r['strategy']==strategy for r in self._active()):continue
                     if self.orders.buy_in_use():continue
                     try:
-                        ticket=self.market.current()['tickets'].get(strategy+'_AUTO')
+                        data_now=self.market.current();ticket=data_now['tickets'].get(strategy+'_AUTO') or self._analysis_ticket(data_now,strategy)
                         if not ticket or not ticket.get('setupId'):continue
                         id=str(uuid.uuid5(uuid.NAMESPACE_URL,'iom-live:'+self.orders.account_id+':'+strategy+':'+ticket['setupId']))
                         if self.orders.get(id):continue
