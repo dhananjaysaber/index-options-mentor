@@ -19,6 +19,7 @@ VARIANTS = (
     ('scalp-stop', 'Scalp · bigger stop', 'SCALP', 'filterScalpStop'),
     ('scalp-candle', 'Scalp · strong candle', 'SCALP', 'filterScalpCandle'),
     ('scalp-every', 'Scalp · every setup', 'SCALP', None),
+    ('scalp-loose', 'Scalp · looser profit rule', 'SCALP', None),
     ('core-standard', '13-point · standard', 'CORE', None),
     ('core-room', '13-point · room check', 'CORE', 'filterCoreRoom'),
     ('core-time', '13-point · time blocks', 'CORE', 'filterCoreTime'),
@@ -43,6 +44,8 @@ class Variants:
                 continue  # One variant that cannot start never stops the others or real trading.
             if key == 'scalp-every':
                 member.runtime.analysis_scalp = True  # Pretend money only: this version never reaches the real runtime.
+            if key == 'scalp-loose':
+                member.runtime.loose_trail = True  # Pretend money only: later trail start, more profit kept.
             self.members.append({'key': key, 'label': label, 'strategy': strategy, 'switch': switch,
                                  'practice': member, 'applied': None})
 

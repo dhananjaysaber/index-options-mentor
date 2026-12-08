@@ -56,7 +56,7 @@ export default function EntryFilters() {
     {card('M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3', 'Practice versions', 'Pretend trades only. Never sent to FYERS.',
       <section className="ef-row ef-one">
         <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, room check, time blocks). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
-        <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the 7 practice versions')}</div>
+        <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the 8 practice versions')}</div>
       </section>)}
     {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', <><span className="ef-sub-practice">Practice buys whenever its rules are met, with pretend money.</span><span className="ef-sub-real">Real buys only while real money is allowed today.</span></>, <>{cols}{AUTO.map(row)}{spreadRow}</>)}
     {card('M3 5h18l-7 8v6l-4-2v-4z', 'Extra checks before an automatic buy', 'Each check can stop an automatic buy.', <>{cols}{FILTERS.map(row)}</>)}

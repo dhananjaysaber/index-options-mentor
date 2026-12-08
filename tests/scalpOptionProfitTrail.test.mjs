@@ -108,3 +108,29 @@ test('What matters now remains readable and appears ahead of position-metric gri
     main.indexOf('view-mode-menu-v55.css'));
   assert.match(read('public/sw.js'), /index-options-mentor-pwa-v75-chart-pills/);
 });
+
+test('looser profit rule arms at +6% and keeps 70% of the best profit; the standard rule is unchanged', async () => {
+  const { updateLivePosition } = await import('../src/engine/managedPosition.js');
+  const base = computeScalpOptionTrail({ entryPrice: 100, quantity: 100, peakGrossPnl: 400 });
+  assert.equal(base.active, true);
+  assert.equal(base.floorPnl, 200);
+  const loose = { armPct: 0.06, keepRatio: 0.7 };
+  assert.equal(computeScalpOptionTrail({ entryPrice: 100, quantity: 100, peakGrossPnl: 400, ...loose }).active, false, '+4% is below the 6% start');
+  const armed = computeScalpOptionTrail({ entryPrice: 100, quantity: 100, peakGrossPnl: 1000, ...loose });
+  assert.equal(armed.active, true);
+  assert.equal(armed.armAtGrossPnl, 600);
+  assert.equal(armed.floorPnl, 700);
+  const position = { strategyFamily: 'SCALP', side: 'CE', entry: 100, quantity: 100, currentPrice: 100,
+    underlyingEntry: 26000, underlyingStop: 25994, peakUnrealizedPnl: 0, trailStyle: 'LOOSE' };
+  // +0.6R on NIFTY and +4% on the option: the standard ladder would already protect +0.5R; the loose version holds on.
+  const held = updateLivePosition(position, 104, 26003.6, null, new Date().toISOString());
+  assert.equal(held.scalpTrailingActive, false);
+  assert.equal(held.optionTrailingActive, false);
+  const standard = updateLivePosition({ ...position, trailStyle: undefined }, 104, 26003.6, null, new Date().toISOString());
+  assert.equal(standard.scalpTrailingActive, true);
+  assert.equal(standard.optionTrailingActive, true);
+  const later = updateLivePosition(position, 110, 26004, null, new Date().toISOString());
+  assert.equal(later.optionTrailingActive, true);
+  assert.equal(later.optionTrailingFloorPnl, 700);
+  assert.match(later.optionTrailPolicy, /looser profit rule/);
+});

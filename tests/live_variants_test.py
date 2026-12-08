@@ -38,16 +38,16 @@ class VariantTests(VariantCase):
         self.variants.set_enabled(True)
         for _ in range(6):
             self.tick(230)
-        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-every', 'scalp-standard', 'scalp-stop'])
+        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-every', 'scalp-loose', 'scalp-standard', 'scalp-stop'])
         ids = {r['id'] for rows in self.held().values() for r in rows}
-        self.assertEqual(len(ids), 4)
+        self.assertEqual(len(ids), 5)
 
     def test_a_filter_variant_skips_what_its_filter_blocks(self):
         self.market.ticket = {**self.market.ticket, 'underlyingStop': 25004, 'scalpBodyRatioAtEntry': .4}
         self.variants.set_enabled(True)
         for _ in range(6):
             self.tick(230)
-        self.assertEqual(self.open_keys(), ['scalp-every', 'scalp-standard'])
+        self.assertEqual(self.open_keys(), ['scalp-every', 'scalp-loose', 'scalp-standard'])
 
     def test_tags_name_the_version_followed(self):
         self.variants.set_enabled(True)
@@ -64,7 +64,7 @@ class VariantTests(VariantCase):
             self.tick(230)
         _, result = self.buy('SCALP')
         self.assertEqual(result['state'], 'MANAGING')
-        self.assertEqual(len(self.open_keys()), 4)
+        self.assertEqual(len(self.open_keys()), 5)
 
     def test_sell_closes_only_that_variant(self):
         self.variants.set_enabled(True)
@@ -74,7 +74,7 @@ class VariantTests(VariantCase):
         self.feed.at(231)
         result = self.practice.request_exit(mine)
         self.assertEqual(result['state'], 'CLOSED')
-        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-every', 'scalp-standard'])
+        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-every', 'scalp-loose', 'scalp-standard'])
 
     def test_switching_off_stops_new_entries_but_open_trades_stay_watched(self):
         self.variants.set_enabled(True)
@@ -83,7 +83,7 @@ class VariantTests(VariantCase):
         self.variants.set_enabled(False)
         self.market.ticket = {**self.market.ticket, 'setupId': 'SETUP2'}
         self.tick(230); self.tick(230)
-        self.assertEqual(len(self.open_keys()), 4)
+        self.assertEqual(len(self.open_keys()), 5)
         self.tick(210)  # price falls through every stop
         for _ in range(8):
             self.tick(210, seconds=1.5)
@@ -124,6 +124,25 @@ class VariantTests(VariantCase):
         for _ in range(6):
             self.tick(230)
         self.assertEqual(self.open_keys(), [])
+
+    def test_looser_profit_rule_is_marked_only_on_its_own_version(self):
+        self.assertFalse(self.runtime.loose_trail)
+        self.assertFalse(self.practice.runtime.loose_trail)
+        self.assertEqual([i['key'] for i in self.variants.members if i['practice'].runtime.loose_trail], ['scalp-loose'])
+        self.variants.set_enabled(True)
+        for _ in range(6):
+            self.tick(230)
+        styles = {}
+        for item in self.variants.members:
+            with item['practice'].runtime.orders.transaction() as db:
+                rows = db.execute('SELECT ticket FROM live_requests').fetchall()
+            styles[item['key']] = [json.loads(r[0]).get('trailStyle') for r in rows]
+        self.assertEqual(styles['scalp-loose'], ['LOOSE'])
+        self.assertEqual(styles['scalp-standard'], [None])
+        loose = next(i for i in self.variants.members if i['key'] == 'scalp-loose')
+        with loose['practice'].runtime.orders.transaction() as db:
+            held = [json.loads(r[0]) for r in db.execute('SELECT payload FROM live_managed_positions')]
+        self.assertEqual([p.get('trailStyle') for p in held], ['LOOSE'])
 
     def test_status_and_setting_are_reported(self):
         self.assertFalse(self.practice.status()['settings']['paperVariants'])

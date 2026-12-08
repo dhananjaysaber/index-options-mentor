@@ -46,6 +46,8 @@ class Runtime:
         # Practice-only analysis version: also takes a Scalp setup the automatic rules rejected, and records why.
         # Never set on the real runtime.
         self.analysis_scalp=False
+        # Practice-only looser profit rule for Scalp (later trail start, more profit kept). Never set on the real runtime.
+        self.loose_trail=False
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
         self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None;self.attention_detail=None;self.timings={}
@@ -194,6 +196,7 @@ class Runtime:
                 if not verdict['ok']:raise ValueError('ENTRY_FILTER_BLOCKED')
                 ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
                 if analysis_pick:ticket=self._analysis_mark(ticket)
+            if self.loose_trail and strategy=='SCALP':ticket={**ticket,'trailStyle':'LOOSE'}
             plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get(),self.lot_limit.get_min())
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
             with self.orders.transaction() as db:

@@ -1,4 +1,4 @@
-import { computeScalpOptionTrail } from './scalpOptionTrail.js';
+import { computeScalpOptionTrail, SCALP_LOOSE_TRAIL_ARM_PCT, SCALP_LOOSE_TRAIL_KEEP_RATIO } from './scalpOptionTrail.js';
 import { computeCoreOptionTrail } from './coreOptionTrail.js';
 import { computeCoreTargetIndexTrail } from './coreTargetIndexTrail.js';
 
@@ -63,7 +63,10 @@ export function updateLivePosition(current, liveOption, liveNifty, fallbackSpot,
     if (coreTrail.active && !current.coreOptionTrailingActivatedAt) next.coreOptionTrailingActivatedAt = new Date().toISOString();
   }
   if (current.strategyFamily === 'SCALP') {
+    // Practice-only looser profit rule: the NIFTY-R ladder is off and the option trail starts later and keeps more.
+    const loose = current.trailStyle === 'LOOSE';
     const trail = scalpTrail(bestR, current.scalpTrailingFloorR);
+    if (loose) { trail.active = false; trail.floorR = null; }
     next.scalpTrailingActive = trail.active;
     next.scalpTrailingPeakR = bestR;
     next.scalpTrailingFloorR = trail.floorR;
@@ -73,12 +76,15 @@ export function updateLivePosition(current, liveOption, liveNifty, fallbackSpot,
       entryPrice: current.entry,
       quantity,
       peakGrossPnl: peakUnrealizedPnl,
-      previousFloorPnl: current.optionTrailingFloorPnl
+      previousFloorPnl: current.optionTrailingFloorPnl,
+      ...(loose ? { armPct: SCALP_LOOSE_TRAIL_ARM_PCT, keepRatio: SCALP_LOOSE_TRAIL_KEEP_RATIO } : {})
     });
     next.optionTrailingActive = optionTrail.active;
     next.optionTrailingFloorPnl = optionTrail.floorPnl;
     next.optionTrailingArmAtGrossPnl = optionTrail.armAtGrossPnl;
-    next.optionTrailPolicy = 'PAPER ONLY: arms after +3% option-premium gain; protects at least 50% of peak observed gross P&L. This is neither a broker-side stop nor a guaranteed fill.';
+    next.optionTrailPolicy = loose
+      ? 'PAPER ONLY (looser profit rule): arms after +6% option-premium gain; protects at least 70% of peak observed gross P&L; the NIFTY-R ladder is off. The structure stop still applies. Neither a broker-side stop nor a guaranteed fill.'
+      : 'PAPER ONLY: arms after +3% option-premium gain; protects at least 50% of peak observed gross P&L. This is neither a broker-side stop nor a guaranteed fill.';
     if (optionTrail.active && !current.optionTrailingActivatedAt) next.optionTrailingActivatedAt = new Date().toISOString();
     if (trail.active && !current.scalpTrailingActivatedAt) next.scalpTrailingActivatedAt = new Date().toISOString();
   }

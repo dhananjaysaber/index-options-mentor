@@ -295,7 +295,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       <PageGear title="Positions settings">
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
         <GearRow title="Numbers on the chips" note="Total trades today (open + closed), only open now, or only closed today."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['total','Total'],['open','Open'],['closed','Closed']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
-        <GearRow title="Practice versions in All" note="Show the 7 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
+        <GearRow title="Practice versions in All" note="Show the 8 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
       </PageGear></div>
     {numbers==='total' && <p className="pg-legend">Numbers = trades today (open + closed).</p>}
     <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/>

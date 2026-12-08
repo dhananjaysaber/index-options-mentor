@@ -15,6 +15,9 @@
 export const SCALP_OPTION_TRAIL_ARM_PCT = 0.03;
 export const SCALP_OPTION_TRAIL_KEEP_RATIO = 0.5;
 export const SCALP_OPTION_QUOTE_FRESH_MS = 6000;
+// Practice-only "looser profit rule" version: later start, bigger share of the best profit kept.
+export const SCALP_LOOSE_TRAIL_ARM_PCT = 0.06;
+export const SCALP_LOOSE_TRAIL_KEEP_RATIO = 0.7;
 
 const valid = value => Number.isFinite(Number(value)) ? Number(value) : null;
 
@@ -22,14 +25,16 @@ export function computeScalpOptionTrail({
   entryPrice,
   quantity,
   peakGrossPnl,
-  previousFloorPnl = null
+  previousFloorPnl = null,
+  armPct = SCALP_OPTION_TRAIL_ARM_PCT,
+  keepRatio = SCALP_OPTION_TRAIL_KEEP_RATIO
 }) {
   const entry = valid(entryPrice);
   const qty = valid(quantity);
   const peak = valid(peakGrossPnl);
   const investment = entry != null && qty != null && entry > 0 && qty > 0
     ? entry * qty : null;
-  const armAtGrossPnl = investment == null ? null : investment * SCALP_OPTION_TRAIL_ARM_PCT;
+  const armAtGrossPnl = investment == null ? null : investment * armPct;
   const previousFloor = previousFloorPnl == null || previousFloorPnl === ''
     ? null : valid(previousFloorPnl);
 
@@ -41,7 +46,7 @@ export function computeScalpOptionTrail({
     || (previousFloor != null && previousFloor >= 0);
   if (!active) return { active: false, floorPnl: null, armAtGrossPnl };
 
-  const newFloor = Math.max(0, peak * SCALP_OPTION_TRAIL_KEEP_RATIO);
+  const newFloor = Math.max(0, peak * keepRatio);
   const floorPnl = previousFloor == null ? newFloor : Math.max(previousFloor, newFloor);
   return { active: true, floorPnl, armAtGrossPnl };
 }
