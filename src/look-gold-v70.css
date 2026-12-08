@@ -27,3 +27,11 @@ html[data-theme='dark'] #root .premium-design-shell .mode-strip.is-real{border-c
 html[data-theme='dark'] .iom-drawer{background:#0b1220;border-right:1px solid rgba(138,148,166,.22)}
 html[data-theme='dark'] .iom-drawer .pm-tile{background:#121a2b;border:1px solid rgba(138,148,166,.22);border-radius:12px}
 html[data-theme] #root .premium-design-shell .fyers-ref-segment{grid-template-columns:repeat(3,1fr)}
+
+/* No blue pills or buttons: Practice is amber, selected chips and tabs are gold */
+html[data-theme='dark'] #root .ms-seg:not(.is-real) .ms-seg-track button.is-on{background:#f0c25a!important;color:#1a1305!important}
+html[data-theme='dark'] #root :is(.pg-chips button.active,.pg-sheet .fyers-ref-journal-filters button.active,.history-filter-tabs button.active,.segmented button.active,.mm-tabs button.active:not(.is-real)){background:rgba(217,183,121,.16)!important;border-color:rgba(217,183,121,.55)!important;color:#d9b779!important}
+html[data-theme='dark'] #root .pm-seg button.is-active{background:rgba(217,183,121,.16)!important;color:#d9b779!important}
+html[data-theme='dark'] #root .pm-item.is-active::before{background:#d9b779!important}
+html[data-theme='dark'] #root .premium-strategy-segment > button:not(.active):hover{background:rgba(217,183,121,.10)!important;color:#d9b779!important}
+html[data-theme='dark'] #root :is(.server-trade-notices button,.premium-fintech-shell .live-setup-card .live-setup-button,.premium-fintech-shell .live-setup-card .live-setup-button:hover:not(:disabled)){background:#d9b779!important;color:#0b1220!important;border-color:#d9b779!important}
