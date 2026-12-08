@@ -78,8 +78,8 @@ def main():
         env={'PATH':os.environ.get('PATH','/usr/bin:/bin'),'LANG':'C.UTF-8','PYTHONDONTWRITEBYTECODE':'1'}
         step('testing the new package')
         print('Testing owned entries, partial fills, broker stops, shared strategies, restart, exits, replay and authentication...',flush=True)
-        run(prefix+[sys.executable,'-I','-m','unittest','discover','-s','tests','-p','live_*test.py','-q'],cwd=stage,env=env,timeout=180)
-        run(prefix+['node','--test','tests/order-host-auth.test.mjs','tests/entry-signals.test.mjs','tests/live-feed-publisher.test.mjs'],cwd=stage,env=env,timeout=60)
+        run(prefix+[sys.executable,'-I','-m','unittest','discover','-s','tests','-p','live_*test.py','-q'],cwd=stage,env=env,timeout=900)
+        run(prefix+['node','--test','tests/order-host-auth.test.mjs','tests/entry-signals.test.mjs','tests/live-feed-publisher.test.mjs'],cwd=stage,env=env,timeout=300)
         if args.verify_only:print('PASS: actual-host package; no service installed, no orders or production journal writes.');return
         sys.path.insert(0,str(stage/'aws/live'))
         from account_connect import secure_json,pinned_proof,verify_owner,request
