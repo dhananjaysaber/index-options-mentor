@@ -68,3 +68,19 @@ test('Settings has a practice-only Spread switch with no Real switch', () => {
   assert.match(src, /'practice-settings', 'spreadAutoOpen'/);
   assert.ok(!/'settings', 'spreadAutoOpen'/.test(src));
 });
+
+test('alerts: the first reading is silent, then a new Spread opening and closing each tell once', async () => {
+  const { spreadAlerts } = await import('../src/services/serverTradeAlerts.js');
+  const live = { id: 'S1', kind: 'BEAR_PUT_SPREAD', lots: 5, entry: 40 };
+  const done = { ...live, pnl: -650, reason: 'SPREAD_STOP' };
+  let step = spreadAlerts(null, { open: [], closedToday: [] }); assert.deepEqual(step.alerts, []);
+  step = spreadAlerts(step.seen, { open: [live], closedToday: [] }); assert.match(step.alerts[0].text, /SPREAD OPENED: Bear put spread, 5 lots/);
+  step = spreadAlerts(step.seen, { open: [live], closedToday: [] }); assert.deepEqual(step.alerts, []);
+  step = spreadAlerts(step.seen, { open: [], closedToday: [done] }); assert.equal(step.alerts.length, 1);
+  assert.match(step.alerts[0].text, /SPREAD CLOSED: Bear put spread\. Combined result −₹650 before charges\. Why: Spread stop reached/);
+  step = spreadAlerts(step.seen, { open: [], closedToday: [done] }); assert.deepEqual(step.alerts, []);
+  // an app opened after the trade closed says nothing about it
+  assert.deepEqual(spreadAlerts(spreadAlerts(null, { open: [], closedToday: [done] }).seen, { open: [], closedToday: [done] }).alerts, []);
+  // closed between two readings: it still tells once (the close)
+  const quick = spreadAlerts(new Set(), { open: [], closedToday: [done] }); assert.equal(quick.alerts.length, 1);
+});

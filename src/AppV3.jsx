@@ -1,6 +1,7 @@
 import { openTotal } from './services/positionsBoard.js';
 import { journalPeriod } from './services/journalFilters.js';
-import { tradeAlerts } from './services/serverTradeAlerts.js';
+import { tradeAlerts, spreadAlerts } from './services/serverTradeAlerts.js';
+import useSpreadStatus from './hooks/useSpreadStatus.js';
 import { FyersCoreTrade, FyersScalpTrade, FyersDetail, FyersTicket, FyersPositions, FyersJournal, FyersSettings } from './components/FyersReferenceViews.jsx';
 import { updateLivePosition } from './engine/managedPosition.js';
 import { readTradingJson, writeTradingJson, commitPaperClose } from './services/tradingStorage.js';
@@ -377,6 +378,8 @@ export default function AppV3() {
   useJournalRefresh(server.status, view);
   const [tradeNotices, setTradeNotices] = useState([]);
   const seenTrades = useRef(null);
+  const seenSpreads = useRef(null);
+  const spreadLive = useSpreadStatus();
 
   // Tells you when your server buys or sells a practice trade. Display and sound only.
   useEffect(() => {
@@ -389,6 +392,15 @@ export default function AppV3() {
       alerts.forEach(sendTradeNotification);
     }
   }, [server.status]);
+
+  // Spread is practice only. Tells you when the server opens or closes a Spread. Display and sound only.
+  useEffect(() => {
+    const { seen, alerts } = spreadAlerts(seenSpreads.current, spreadLive.spread);
+    seenSpreads.current = seen;
+    if (!alerts.length) return;
+    setTradeNotices(old => [...old, ...alerts].slice(-4));
+    if (alertsEnabled) { playExitTone(audioRef); alerts.forEach(sendTradeNotification); }
+  }, [spreadLive.spread]);
 
   // The app never sells by itself. Only the server sells automatically; an older
   // app practice trade is sold only when you tap Sell.

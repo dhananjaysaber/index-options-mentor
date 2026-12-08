@@ -1,45 +1,53 @@
 // Reads the Spread part of the server's practice status. Reading buys nothing.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// One shared reader serves every screen and the alerts, so the server is asked once, not once per screen.
+import { useCallback, useEffect, useState } from 'react';
 import { practiceCall, inMarketHours } from '../services/serverPractice.js';
 import { spreadFrom } from '../services/spreadView.js';
 
 const fetcher = (url, init) => fetch(url, init);
+const shared = { state: { spread: null, problem: '', at: 0 }, listeners: new Set(), timer: 0, running: false };
+
+async function look() {
+  window.clearTimeout(shared.timer);
+  if (document.visibilityState === 'visible') {
+    try {
+      const data = await practiceCall(fetcher, 'practice-status', {});
+      shared.state = { spread: spreadFrom(data.practiceStatus), problem: '', at: Date.now() };
+    } catch (failure) { shared.state = { ...shared.state, problem: failure.message }; }
+    shared.listeners.forEach(listener => listener(shared.state));
+  }
+  if (shared.running) shared.timer = window.setTimeout(look, inMarketHours(Date.now()) ? 4000 : 15000);
+}
+const wake = () => { if (shared.running) void look(); };
+
+function subscribe(listener) {
+  shared.listeners.add(listener);
+  if (!shared.running) { shared.running = true; document.addEventListener('visibilitychange', wake); void look(); }
+  return () => {
+    shared.listeners.delete(listener);
+    if (!shared.listeners.size) { shared.running = false; window.clearTimeout(shared.timer); document.removeEventListener('visibilitychange', wake); }
+  };
+}
 
 export default function useSpreadStatus() {
-  const [state, setState] = useState({ spread: null, problem: '', at: 0 });
+  const [state, setState] = useState(shared.state);
   const [busy, setBusy] = useState({});
   const [note, setNote] = useState('');
-  const look = useRef(() => {});
-  useEffect(() => {
-    let live = true, timer;
-    async function run() {
-      window.clearTimeout(timer);
-      if (document.visibilityState === 'visible') {
-        try {
-          const data = await practiceCall(fetcher, 'practice-status', {});
-          if (live) setState({ spread: spreadFrom(data.practiceStatus), problem: '', at: Date.now() });
-        } catch (failure) { if (live) setState(old => ({ ...old, problem: failure.message })); }
-      }
-      if (live) timer = window.setTimeout(run, inMarketHours(Date.now()) ? 4000 : 15000);
-    }
-    look.current = run; void run();
-    document.addEventListener('visibilitychange', run);
-    return () => { live = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', run); };
-  }, []);
+  useEffect(() => { setState(shared.state); return subscribe(setState); }, []);
 
   // Sells both legs together. It stays on screen until the server shows it closed.
   const sell = useCallback(async trade => {
     setBusy(old => ({ ...old, [trade.id]: true })); setNote('');
     try { await practiceCall(fetcher, 'practice-exit', { entryId: trade.id }); setNote('Sell sent for both legs. It stays here until the server shows it closed.'); }
     catch (failure) { setNote('The sale was not confirmed. ' + failure.message); }
-    setBusy(old => ({ ...old, [trade.id]: false })); void look.current();
+    setBusy(old => ({ ...old, [trade.id]: false })); void look();
   }, []);
 
   const setAuto = useCallback(async on => {
     setNote('');
     try { await practiceCall(fetcher, 'practice-settings', { settings: { spreadAutoOpen: Boolean(on) } }); }
     catch (failure) { setNote('Not saved. ' + failure.message); }
-    void look.current();
+    void look();
   }, []);
-  return { ...state, busy, note, sell, setAuto, refresh: () => look.current() };
+  return { ...state, busy, note, sell, setAuto, refresh: look };
 }

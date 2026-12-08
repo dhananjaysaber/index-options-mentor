@@ -36,6 +36,31 @@ const rupees = value => '₹' + Math.abs(Number(value)).toLocaleString('en-IN', 
 const word = trade => (trade.real ? 'REAL MONEY' : 'Practice');
 const named = trade => `${strategyName(trade.strategy)} ${String(trade.symbol || '').replace('NSE:', '')}`;
 
+const spreadWord = trade => (/BEAR_PUT/.test(String(trade.kind)) ? 'Bear put spread' : 'Bull call spread');
+const signedRupees = value => (Number(value) >= 0 ? '+' : '−') + rupees(value);
+
+/** Spread alerts: practice only. `seen` is null before the first reading; the first reading tells nothing. */
+export function spreadAlerts(seen, spread) {
+  if (!spread) return { seen, alerts: [] };
+  const open = spread.open || [], closed = spread.closedToday || [];
+  if (!seen) return { seen: new Set([...open.map(t => t.id), ...closed.flatMap(t => [t.id, t.id + ':sold'])]), alerts: [] };
+  const next = new Set(seen), alerts = [];
+  for (const trade of open) {
+    if (next.has(trade.id)) continue;
+    next.add(trade.id);
+    alerts.push({ id: trade.id + ':bought', kind: 'bought', text: `Practice SPREAD OPENED: ${spreadWord(trade)}, ${trade.lots} lot${trade.lots === 1 ? '' : 's'}, net cost ${rupees(trade.entry)} per unit.` });
+  }
+  for (const trade of [...closed].reverse()) {
+    if (next.has(trade.id + ':sold')) continue;
+    next.add(trade.id); next.add(trade.id + ':sold');
+    const why = String(trade.reason || trade.exitReason || '');
+    alerts.push({ id: trade.id + ':sold', kind: 'sold', text: trade.state === 'NEEDS_CHECKING'
+      ? `Practice SPREAD NEEDS CHECKING: ${spreadWord(trade)} was left open overnight, so no result was invented. See the Journal.`
+      : `Practice SPREAD CLOSED: ${spreadWord(trade)}. Combined result ${signedRupees(trade.pnl)} before charges. Why: ${exitReasonText(why)}.` });
+  }
+  return { seen: next, alerts };
+}
+
 /** `seen` is null before the first reading. Returns the new `seen` and the alerts. */
 export function tradeAlerts(seen, status) {
   if (!status) return { seen, alerts: [] };
