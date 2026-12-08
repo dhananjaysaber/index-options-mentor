@@ -6,6 +6,16 @@ import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sour
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
 
+// The server does not read the Scalp score again at the moment it sells, so say that instead of showing a bare dash.
+// Held time falls back to the open and close times when the record has no figure of its own.
+const heldText = trade => {
+  if (trade?.heldMinutes != null) return `${trade.heldMinutes} min`;
+  const a = Date.parse(trade?.openedAt), b = Date.parse(trade?.closedAt);
+  return Number.isFinite(a) && Number.isFinite(b) && b >= a ? `${Math.max(1, Math.round((b - a) / 60000))} min` : '—';
+};
+const notRecorded = trade => (['AWS', 'SERVER_PRACTICE'].includes(trade?.closedBy) ? 'Not recorded by the server' : '—');
+const closedByName = who => ({ AWS: 'Server', SERVER_PRACTICE: 'Server (practice)', USER: 'You', MENTOR: 'Automatic' }[who] || who || 'USER / LEGACY');
+
 export default function History({ history, allRecords, showSpread = true, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
   const [filter, setFilter] = useState('all');
   const allHistory = dedupeHistory(history);
@@ -128,7 +138,7 @@ export function TradeDetails({ trade, showAnalysis = true }) {
             <Metric label="Extension" value={formatNumber(trade.scalpExtensionAtEntry)} />
             <Metric label="Entry" value={`₹${formatMoney(trade.entry)}`} />
             <Metric label={resultExclusion(trade) === 'Missed close' ? 'Last price seen · not an exit' : 'Exit'} value={`₹${formatMoney(trade.exit)}`} />
-            <Metric label="Held" value={trade.heldMinutes != null ? `${trade.heldMinutes} min` : '—'} />
+            <Metric label="Held" value={heldText(trade)} />
           </>
         ) : (
           <>
@@ -137,7 +147,7 @@ export function TradeDetails({ trade, showAnalysis = true }) {
             <Metric label="Entry confirms" value={trade.entryConfirmationPassCount != null ? `${trade.entryConfirmationPassCount}/8` : '—'} />
             <Metric label="Entry" value={`₹${formatMoney(trade.entry)}`} />
             <Metric label={resultExclusion(trade) === 'Missed close' ? 'Last price seen · not an exit' : 'Exit'} value={`₹${formatMoney(trade.exit)}`} />
-            <Metric label="Held" value={trade.heldMinutes != null ? `${trade.heldMinutes} min` : '—'} />
+            <Metric label="Held" value={heldText(trade)} />
           </>
         )}
         {trade.peakUnrealizedPnl != null && <Metric label="Peak observed profit" value={`₹${formatMoney(trade.peakUnrealizedPnl)}`} tone="positive" />}
@@ -151,17 +161,17 @@ export function TradeDetails({ trade, showAnalysis = true }) {
         {trade.lastOptionQuoteAtExit && <Metric label="Option quote at exit" value={formatDateTime(trade.lastOptionQuoteAtExit)} />}
         {trade.optionExitQuoteAgeMs != null &&
           <Metric label="Quote age at exit" value={`${Math.max(0, Math.round(Number(trade.optionExitQuoteAgeMs) / 1000))} sec`} />}
-        <Metric label="Best R" value={formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />
-        <Metric label="Worst R" value={formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />
+        <Metric label="Best R" value={trade.bestR == null ? '—' : formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />
+        <Metric label="Worst R" value={trade.worstR == null ? '—' : formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />
       </div>
 
       <div className="history-lifecycle-v2">
         <div><span>Opened</span><strong>{formatDateTime(trade.openedAt)}</strong></div>
         <div><span>Closed</span><strong>{formatDateTime(trade.closedAt)}</strong></div>
-        <div><span>Closed by</span><strong>{trade.closedBy || 'USER / LEGACY'}{trade.exitMethod ? ` · ${trade.exitMethod}` : ''}</strong></div>
+        <div><span>Closed by</span><strong>{closedByName(trade.closedBy)}{trade.exitMethod ? ` · ${trade.exitMethod}` : ''}</strong></div>
         <div><span>Exit reason</span><strong>{trade.exitReasonCode ? humanReason(trade.exitReasonCode) : closeReason(trade)}</strong></div>
-        {isScalpTrade(trade) && <div><span>Exit scalp score</span><strong>{trade.scalpScoreAtExit ?? '—'}</strong></div>}
-        {isScalpTrade(trade) && <div><span>Exit checks</span><strong>{trade.scalpChecksPassAtExit != null ? `${trade.scalpChecksPassAtExit}/7` : '—'}</strong></div>}
+        {isScalpTrade(trade) && <div><span>Exit scalp score</span><strong>{trade.scalpScoreAtExit ?? notRecorded(trade)}</strong></div>}
+        {isScalpTrade(trade) && <div><span>Exit checks</span><strong>{trade.scalpChecksPassAtExit != null ? `${trade.scalpChecksPassAtExit}/7` : notRecorded(trade)}</strong></div>}
       </div>
 
       {(trade.mentorSuggestionAtEntry || trade.mentorSuggestionAtExit) && (

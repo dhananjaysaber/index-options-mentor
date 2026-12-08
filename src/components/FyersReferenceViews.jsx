@@ -6,7 +6,7 @@ import TraderMarketPanel from './TraderMarketPanel.jsx';
 import NiftyStrategyChart from './NiftyStrategyChart.jsx';
 import ServerTradeCard from './ServerTradeCard.jsx';
 import PositionsBoard from './PositionsBoard.jsx';
-import { PageGear, MoneyChips, GearRow, GearSwitch } from './PageTools.jsx';
+import { PageGear, MoneyChips, GearRow, GearSwitch, ExportCsv } from './PageTools.jsx';
 import { boardGroups } from '../services/positionsBoard.js';
 import { tradeFor } from '../services/mainScreenPractice.js';
 import { coreScreenRule } from './CoreQuickActions.jsx';
@@ -292,6 +292,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
     <div className="pg-tools"><MoneyChips value={moneyFilter} onChange={setMoneyFilter} options={chipOptions}/>
+      <ExportCsv trades={slot==='spread'?[]:inSlot} page="positions" nameBits={[moneyFilter, slotName]}/>
       <PageGear title="Positions settings">
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
         <GearRow title="Numbers on the chips" note="Total trades today (open + closed), only open now, or only closed today."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['total','Total'],['open','Open'],['closed','Closed']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
@@ -353,6 +354,7 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   })}</div>;
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
     <div className="pg-tools"><MoneyChips value={money} onChange={setMoney} options={[['all','All',mineRows.length],['practice','Practice',mineRows.filter(r=>moneyType(r)!=='Real money').length],['real','Real',mineRows.filter(r=>moneyType(r)==='Real money').length],['versions','Versions',versionRows.length]]}/>
+      {!desktop && <ExportCsv trades={filtered} page={archive?'trade-archive':'trade-journal'} nameBits={[money, strategy==='all'?'':strategy]}/>}
       {!desktop && <PageGear title="Journal filters"><div className="fyers-ref-journal-filters">{pills('Strategy',strategyFilters(archive),strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div></PageGear>}</div>
     {desktop ? <DesktopJournal rows={money==='all'?everyRow:money==='versions'?versionRows:moneyRows} archive={archive}/> : <>
     <div className="fyers-ref-journal-layout"><History showSpread={!archive} history={filtered} allRecords={everyRow} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>

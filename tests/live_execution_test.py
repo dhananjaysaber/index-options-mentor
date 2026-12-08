@@ -179,6 +179,24 @@ class ExecutionTests(unittest.TestCase):
             def event(self,event):seen.append(event['id'].split(':')[-1]);return {'ok':True}
         self.assertEqual(self.orders.drain_journal(Journal()),2)
         self.assertEqual(seen,['BROKER_OPENED','BROKER_CLOSED'])
+    def test_close_record_carries_what_the_app_watched_during_the_trade(self):
+        i,_,_=self.settled()
+        with self.orders.transaction() as db:
+            db.execute('''CREATE TABLE IF NOT EXISTS live_managed_positions (id TEXT PRIMARY KEY, payload TEXT NOT NULL, stop_intent TEXT NOT NULL,
+                exit_intent TEXT, exit_reason TEXT, state TEXT NOT NULL)''')
+            db.execute('INSERT INTO live_managed_positions VALUES (?,?,?,?,?,?)',(i,json.dumps({'strategyFamily':'SCALP','bestR':0.8,'worstR':-0.3,
+                'currentR':0.5,'peakUnrealizedPnl':2000,'optionTrailingFloorPnl':1000,'bestOptionPrice':240.5,'underlyingCurrent':25990.5,
+                'lastOptionQuoteAt':'2026-12-08T06:00:00+00:00'}),'stop',None,'SCALP_OPTION_PROFIT_TRAIL','MANAGING'))
+        out=self.execution.exit(uid(),i,240,130); self.broker.fill(out['broker_id'],price=240); self.orders.reconcile(out['id'])
+        with self.orders.transaction() as db:
+            rows=[json.loads(r[0])['trade'] for r in db.execute('SELECT payload FROM live_journal_outbox')]
+        closed=[t for t in rows if t['status']=='CLOSED'][0]
+        self.assertEqual((closed['bestR'],closed['worstR'],closed['rAchieved']),(0.8,-0.3,0.5))
+        self.assertEqual((closed['peakUnrealizedPnl'],closed['scalpOptionTrailFloorPnlAtExit'],closed['underlyingExit']),(2000.0,1000.0,25990.5))
+        self.assertEqual(closed['maxProfitGivebackPnl'],round(2000-closed['pnl'],2))
+        self.assertEqual(closed['exitReason'],'SCALP_OPTION_PROFIT_TRAIL')
+        self.assertIsInstance(closed['heldMinutes'],int)
+        self.assertNotIn('scalpScoreAtExit',closed)
     def test_partial_exit_cancellation_keeps_remaining_quantity(self):
         i,_,_=self.settled(); first=self.execution.exit(uid(),i,240,130)
         self.broker.fill(first['broker_id'],qty=65,price=240,status=1); self.orders.reconcile(first['id'])

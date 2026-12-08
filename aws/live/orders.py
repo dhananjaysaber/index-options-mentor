@@ -331,11 +331,39 @@ class Orders:
                  'exitReason':'BROKER_CONFIRMED_EXIT','brokerOrderPlaced':True,
                  'entryOrderId':entry['broker_id'], 'exitOrderIds':[r['broker_id'] for r in exits if r['filled_qty']]}
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='live_managed_positions'").fetchone():
-            managed=db.execute('SELECT exit_reason FROM live_managed_positions WHERE id=?',(entry_id,)).fetchone()
+            managed=db.execute('SELECT exit_reason,payload FROM live_managed_positions WHERE id=?',(entry_id,)).fetchone()
             if managed and managed['exit_reason']: trade['exitReason']=managed['exit_reason']
             elif any(json.loads(r['payload'])['type']==4 and r['filled_qty'] for r in exits): trade['exitReason']='BROKER_PROTECTIVE_STOP'
+            if managed: trade.update(self._kept_during_trade(managed['payload'],trade))
         event = {'id':entry_id+':BROKER_CLOSED','type':'TRADE_CLOSED','queuedAt':now,'trade':trade}
         db.execute('INSERT OR IGNORE INTO live_journal_outbox(id,payload) VALUES (?,?)',(event['id'],encoded(event)))
+
+    @staticmethod
+    def _kept_during_trade(payload, trade):
+        """What the app watched while the trade was open, copied onto its closing record.
+
+        Only values that were really saved are copied; nothing is worked out from a guess."""
+        try: seen=json.loads(payload)
+        except (TypeError,ValueError): return {}
+        def number(key):
+            value=seen.get(key)
+            return float(value) if isinstance(value,(int,float)) and not isinstance(value,bool) and math.isfinite(value) else None
+        kept={}
+        for key in ('bestR','worstR','peakUnrealizedPnl','bestOptionPrice','worstOptionPrice'):
+            if number(key) is not None: kept[key]=number(key)
+        if number('currentR') is not None: kept['rAchieved']=round(number('currentR'),4)
+        if number('underlyingCurrent'): kept['underlyingExit']=number('underlyingCurrent')
+        floor=number('optionTrailingFloorPnl') if seen.get('strategyFamily')=='SCALP' else number('coreOptionTrailingFloorPnl')
+        if floor is not None: kept['scalpOptionTrailFloorPnlAtExit' if seen.get('strategyFamily')=='SCALP' else 'coreOptionTrailFloorPnlAtExit']=floor
+        for key,saved in (('lastOptionQuoteAtExit','lastOptionQuoteAt'),('lastUnderlyingQuoteAtExit','lastUnderlyingQuoteAt')):
+            if isinstance(seen.get(saved),str): kept[key]=seen[saved]
+        try:
+            opened=datetime.fromisoformat(str(trade['openedAt']).replace('Z','+00:00')); closed=datetime.fromisoformat(str(trade['closedAt']).replace('Z','+00:00'))
+            kept['heldMinutes']=max(0,round((closed-opened).total_seconds()/60))
+        except (KeyError,TypeError,ValueError): pass
+        peak=kept.get('peakUnrealizedPnl')
+        if peak is not None and peak>0 and trade.get('pnl') is not None: kept['maxProfitGivebackPnl']=round(max(0.0,peak-trade['pnl']),2)
+        return kept
 
     def external_quantity(self, entry_id):
         with self.transaction() as db:
