@@ -275,7 +275,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   // All, Practice and today's totals (so nothing is counted twice) and show only under Versions.
   const isVersion = trade => Boolean(trade?.paperVariant);
   const closedMine = closedToday.filter(trade => !isVersion(trade)), closedVersions = closedToday.filter(isVersion);
-  const openBy = { all: groups.real.length+groups.paper.length, practice: groups.paper.filter(t=>!t.variant).length, real: groups.real.length, versions: groups.paper.filter(t=>t.variant).length };
+  const openBy = { all: groups.real.length+groups.paper.filter(t=>withVersions||!t.variant).length, practice: groups.paper.filter(t=>!t.variant).length, real: groups.real.length, versions: groups.paper.filter(t=>t.variant).length };
   const closedBy = { all: closedMine.length, practice: closedMine.filter(t=>moneyType(t)!=='Real money').length, real: closedMine.filter(t=>moneyType(t)==='Real money').length, versions: closedVersions.length };
   // The two strategy tabs count only what the chip above lets through, so every number agrees.
   const chipTrades = [...(moneyFilter==='all'||moneyFilter==='real'?groups.real:[]), ...groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false)];

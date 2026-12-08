@@ -13,7 +13,9 @@ export function boardGroups(status) {
 }
 
 // The number on the Positions button is exactly the number of cards the screen lists.
-export function openTotal(status) { const g = boardGroups(status); return g.real.length + g.paper.length; }
+// Practice versions are counted only when the All list shows them (the Positions setting, off by default).
+export function versionsInAll() { try { return window.localStorage.getItem('iom-pos-versions') === '1'; } catch { return false; } }
+export function openTotal(status, withVersions = true) { const g = boardGroups(status); return g.real.length + g.paper.filter(trade => withVersions || !trade.variant).length; }
 
 export function gainOf(trade) {
   if (trade?.entry == null || trade?.lastPrice == null || !Number.isFinite(Number(trade.quantity))) return null;

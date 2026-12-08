@@ -115,7 +115,7 @@ ExecStart={node} {release}/selfhost/server.mjs
 Restart=on-failure
 RestartSec=5
 # Limits so the app can never crowd out the trading service.
-MemoryMax=400M
+MemoryMax=700M
 CPUQuota=80%
 Nice=5
 UMask=0077

@@ -103,3 +103,12 @@ test('the Journal keeps version copies under their own Versions chip, and Positi
   assert.match(source, /\['versions','Versions',versionRows\.length\]/);
   assert.match(source, /getItem\('iom-pos-versions'\) === '1'/);
 });
+
+test('the Positions number counts only the cards the All list shows, so a hidden version trade never leaves a lone 1', async () => {
+  const { openTotal } = await import('../src/services/positionsBoard.js');
+  const status = { positions: [], variants: [{ key: 'scalp-every', name: 'Scalp · every setup', positions: [{ id: 'v1', state: 'MANAGING', strategy: 'SCALP' }] }] };
+  assert.equal(openTotal(status, false), 0);
+  assert.equal(openTotal(status, true), 1);
+  const view = (await import('node:fs')).readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
+  assert.match(view, /all: groups\.real\.length\+groups\.paper\.filter\(t=>withVersions\|\|!t\.variant\)\.length/);
+});

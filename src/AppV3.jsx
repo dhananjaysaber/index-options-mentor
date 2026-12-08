@@ -1,4 +1,4 @@
-import { openTotal } from './services/positionsBoard.js';
+import { openTotal, versionsInAll } from './services/positionsBoard.js';
 import { journalPeriod } from './services/journalFilters.js';
 import { tradeAlerts, spreadAlerts } from './services/serverTradeAlerts.js';
 import useSpreadStatus from './hooks/useSpreadStatus.js';
@@ -374,7 +374,7 @@ export default function AppV3() {
   // Automatic buying happens only on the server (Settings → Practice), so that one
   // record decides what is open. This app no longer opens practice trades by itself.
   const server = useServerPractice(settings, Boolean(corePosition || scalpPosition));
-  const openCards = openTotal(server.status);
+  const openCards = openTotal(server.status, versionsInAll());
   useJournalRefresh(server.status, view);
   const [tradeNotices, setTradeNotices] = useState([]);
   const seenTrades = useRef(null);
