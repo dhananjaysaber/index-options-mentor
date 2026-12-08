@@ -84,3 +84,14 @@ test('alerts: the first reading is silent, then a new Spread opening and closing
   // closed between two readings: it still tells once (the close)
   const quick = spreadAlerts(new Set(), { open: [], closedToday: [done] }); assert.equal(quick.alerts.length, 1);
 });
+
+test('closed practice-version copies stay out of All and Practice, and show under Versions', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
+  assert.match(source, /const isVersion = trade => Boolean\(trade\?\.paperVariant\)/);
+  assert.match(source, /closedMine = closedToday\.filter\(trade => !isVersion\(trade\)\)/);
+  assert.match(source, /const inSlot = \(moneyFilter==='versions' \? closedVersions : closedMine\)/);
+  assert.match(source, /isVersion\(x\)===\(moneyFilter==='versions'\)/);
+  const card = readFileSync(new URL('../src/components/History.jsx', import.meta.url), 'utf8');
+  assert.match(card, /trade\.paperVariant && <span className="history-version">\{versionName\(trade\)\}/);
+});

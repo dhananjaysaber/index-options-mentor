@@ -35,3 +35,6 @@ html[data-theme='dark'] #root .pm-seg button.is-active{background:rgba(217,183,1
 html[data-theme='dark'] #root .pm-item.is-active::before{background:#d9b779!important}
 html[data-theme='dark'] #root .premium-strategy-segment > button:not(.active):hover{background:rgba(217,183,121,.10)!important;color:#d9b779!important}
 html[data-theme='dark'] #root :is(.server-trade-notices button,.premium-fintech-shell .live-setup-card .live-setup-button,.premium-fintech-shell .live-setup-card .live-setup-button:hover:not(:disabled)){background:#d9b779!important;color:#0b1220!important;border-color:#d9b779!important}
+
+/* A practice version's closed trade names its version on the card. */
+.history-version{display:inline-flex;margin-left:6px;padding:3px 7px;border-radius:999px;background:rgba(217,183,121,.16);color:#d9b779;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}

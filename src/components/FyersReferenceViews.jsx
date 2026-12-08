@@ -271,19 +271,23 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   // The chips above narrow everything on this page: the open cards, today's totals and the closed list.
   const showLocal = moneyFilter === 'all' || moneyFilter === 'practice';
   const moneyOk = trade => moneyFilter === 'all' || (moneyType(trade) === 'Real money') === (moneyFilter === 'real');
+  // A practice version copies the same setup as your own practice trade. Its closed trades stay out of
+  // All, Practice and today's totals (so nothing is counted twice) and show only under Versions.
+  const isVersion = trade => Boolean(trade?.paperVariant);
+  const closedMine = closedToday.filter(trade => !isVersion(trade)), closedVersions = closedToday.filter(isVersion);
   const openBy = { all: groups.real.length+groups.paper.length, practice: groups.paper.filter(t=>!t.variant).length, real: groups.real.length, versions: groups.paper.filter(t=>t.variant).length };
-  const closedBy = { all: closedToday.length, practice: closedToday.filter(t=>moneyType(t)!=='Real money').length, real: closedToday.filter(t=>moneyType(t)==='Real money').length, versions: '–' };
+  const closedBy = { all: closedMine.length, practice: closedMine.filter(t=>moneyType(t)!=='Real money').length, real: closedMine.filter(t=>moneyType(t)==='Real money').length, versions: closedVersions.length };
   // The two strategy tabs count only what the chip above lets through, so every number agrees.
   const chipTrades = [...(moneyFilter==='all'||moneyFilter==='real'?groups.real:[]), ...groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false)];
-  const closedFor = strategy => closedToday.filter(t=>moneyOk(t) && moneyFilter!=='versions' && isScalpRecord(t)===(strategy==='SCALP')).length;
-  const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = moneyFilter==='versions' ? '–' : closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : sum(open, closed); };
+  const closedFor = strategy => (moneyFilter==='versions' ? closedVersions : closedMine).filter(t=>moneyOk(t) && isScalpRecord(t)===(strategy==='SCALP')).length;
+  const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : sum(open, closed); };
   const sum = (a,b) => (typeof b === 'number' ? a + b : a);
   const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : sum(openBy[key], closedBy[key]);
   const chipOptions = [['all','All'],['practice','Practice'],['real','Real'],['versions','Versions']].map(([key,label])=>[key,label,shownNumber(key)]);
-  const inSlot = closedToday.filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade) && (moneyFilter !== 'versions'));
+  const inSlot = (moneyFilter==='versions' ? closedVersions : closedMine).filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade));
   const slotName = slot === 'core' ? '13-point' : 'Scalp';
   // Practice trades only: research (which can be saved twice) and real money are left out.
-  const completed = countedTrades(dedupeHistory(history)).filter(x=>x.closedAt && totalGroup(x)===(moneyFilter==='real'?'real':'serverPractice'));
+  const completed = countedTrades(dedupeHistory(history)).filter(x=>x.closedAt && totalGroup(x)===(moneyFilter==='real'?'real':'serverPractice') && isVersion(x)===(moneyFilter==='versions'));
   const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
   const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
@@ -315,13 +319,13 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
         : scalpPosition ? <><PositionAlertBanner position={scalpPosition} mentor={scalpMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={scalpPosition} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></> : null}
       {server.status && !(slot==='core'?openCore:openScalp) && <p className="main-practice-note">No open {slot==='core'?'13-point':'Scalp'} trade.</p>}
     </div>
-    <p className="fyers-ref-today-note">{moneyFilter==='real'?'Today · Real money only':moneyFilter==='all'?'Today · totals are server practice. Real money totals are under Real.':'Today · Server practice only'}</p>
+    <p className="fyers-ref-today-note">{moneyFilter==='real'?'Today · Real money only':moneyFilter==='all'?'Today · totals are server practice. Real money totals are under Real.':moneyFilter==='versions'?'Today · Practice versions only':'Today · Server practice only'}</p>
     <div className="fyers-ref-today"><Value label="Trades today" value={today.length}/><Value label="Wins" value={count(today,t=>Number(t.pnl)>0)} tone="positive"/><Value label="Losses" value={count(today,t=>Number(t.pnl)<0)} tone="danger"/><Value label="Net" value={money(total)} tone={total>=0?'positive':'danger'}/></div>
     {showLocal && slot!=='spread' && Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
     <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread'} aria-label={`${slotName} trades closed today`}>
       <h2>{slotName} trades closed today · {inSlot.length}</h2>
       {inSlot.length ? <div className="history-panel history-panel-v2"><div className="history-list history-list-v2">{inSlot.map((trade,index)=><TradeCard key={trade.id||index} trade={trade} everything={everyRecord}/>)}</div></div>
-        : <p className="main-practice-note">{moneyFilter==='versions'?'Closed practice-version trades are in the Journal under Practice versions.':`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed today.`}</p>}
+        : <p className="main-practice-note">{moneyFilter==='versions'?'No practice-version trade has closed today.':`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed today.`}</p>}
     </section>
   </div>;
 }
