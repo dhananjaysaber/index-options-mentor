@@ -95,3 +95,11 @@ test('closed practice-version copies stay out of All and Practice, and show unde
   const card = readFileSync(new URL('../src/components/History.jsx', import.meta.url), 'utf8');
   assert.match(card, /trade\.paperVariant && <span className="history-version">\{versionName\(trade\)\}/);
 });
+
+test('the Journal keeps version copies under their own Versions chip, and Positions starts with versions out of All', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
+  assert.match(source, /mineRows=everyRow\.filter\(r=>!isVersion\(r\)\), versionRows=everyRow\.filter\(isVersion\)/);
+  assert.match(source, /\['versions','Versions',versionRows\.length\]/);
+  assert.match(source, /getItem\('iom-pos-versions'\) === '1'/);
+});

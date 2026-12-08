@@ -257,7 +257,7 @@ export function FyersTicket({ snapshot, settings, liveQuote, onBack }) {
 export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, toggleAlerts, onExit, server }) {
   const [moneyFilter,setMoneyFilter] = useState('all');
   const [numbers,setNumbers] = useState(() => { try { return (['open','closed'].includes(window.localStorage.getItem('iom-pos-numbers')) ? window.localStorage.getItem('iom-pos-numbers') : 'total'); } catch { return 'total'; } });
-  const [withVersions,setWithVersions] = useState(() => { try { return window.localStorage.getItem('iom-pos-versions') !== '0'; } catch { return true; } });
+  const [withVersions,setWithVersions] = useState(() => { try { return window.localStorage.getItem('iom-pos-versions') === '1'; } catch { return false; } });
   const groups = boardGroups(server.status);
   const spreadLive = useSpreadStatus();
   const spreadOpen = spreadLive.spread?.open || [], spreadClosed = spreadLive.spread?.closedToday || [];
@@ -337,9 +337,14 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const desktop=useDesktop();
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
   // "Not counted" test trades are hidden from the list only; their saved records stay.
-  const rows=countedTrades(dedupeHistory(journalPeriod(history,archive))).filter(row=>!archive||!isSpreadRecord(row));
+  const everyRow=countedTrades(dedupeHistory(journalPeriod(history,archive))).filter(row=>!archive||!isSpreadRecord(row));
+  // A practice version copies the same setup as your own practice trade, so its trades are kept out of
+  // All and Practice and listed only under Versions. Nothing is deleted.
+  const isVersion=r=>Boolean(r?.paperVariant);
+  const mineRows=everyRow.filter(r=>!isVersion(r)), versionRows=everyRow.filter(isVersion);
   const [money,setMoney]=useState('all');
-  const moneyRows=money==='all'?rows:rows.filter(r=>(moneyType(r)==='Real money')===(money==='real'));
+  const rows=money==='versions'?versionRows:mineRows;
+  const moneyRows=money==='all'||money==='versions'?rows:rows.filter(r=>(moneyType(r)==='Real money')===(money==='real'));
   const filtered=filterJournal(moneyRows,{strategy,source,tag});
   const pills=(label,options,value,choose,countKey)=><div role="group" aria-label={label}><b>{label}</b>{options.map(([v,text])=>{
     const count=filterJournal(rows,{strategy,source,tag,[countKey]:v}).length;
@@ -347,10 +352,10 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
     return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
   })}</div>;
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
-    <div className="pg-tools"><MoneyChips value={money} onChange={setMoney} options={[['all','All',rows.length],['practice','Practice',rows.filter(r=>moneyType(r)!=='Real money').length],['real','Real',rows.filter(r=>moneyType(r)==='Real money').length]]}/>
+    <div className="pg-tools"><MoneyChips value={money} onChange={setMoney} options={[['all','All',mineRows.length],['practice','Practice',mineRows.filter(r=>moneyType(r)!=='Real money').length],['real','Real',mineRows.filter(r=>moneyType(r)==='Real money').length],['versions','Versions',versionRows.length]]}/>
       {!desktop && <PageGear title="Journal filters"><div className="fyers-ref-journal-filters">{pills('Strategy',strategyFilters(archive),strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div></PageGear>}</div>
-    {desktop ? <DesktopJournal rows={moneyRows} archive={archive}/> : <>
-    <div className="fyers-ref-journal-layout"><History showSpread={!archive} history={filtered} allRecords={rows} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
+    {desktop ? <DesktopJournal rows={money==='all'?everyRow:money==='versions'?versionRows:moneyRows} archive={archive}/> : <>
+    <div className="fyers-ref-journal-layout"><History showSpread={!archive} history={filtered} allRecords={everyRow} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
     </>}
   </div>;
 }
