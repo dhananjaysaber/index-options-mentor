@@ -45,7 +45,9 @@ export function tradeLabel(trade) {
   }
   if (!tradeSource(trade).startsWith('research')) {
     // Saved wording calls ordinary practice trades "research"; on screen they are practice.
-    const saved = trade?.strategyTierLabel || trade?.strategyTier || 'Legacy trade';
+    // A real-money trade whose setup details never reached the journal is still a real trade of a known strategy.
+    const saved = trade?.strategyTierLabel || trade?.strategyTier
+      || (isRealTrade(trade) && trade?.strategyFamily ? `${isScalpRecord(trade) ? 'Scalp' : '13-Point'} · Real trade` : 'Legacy trade');
     return saved.replace(/\bresearch\b/i, isRealTrade(trade) ? '' : 'practice').replace(/\s{2,}/g, ' ').trim();
   }
   const tag = tradeTag(trade);

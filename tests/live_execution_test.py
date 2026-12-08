@@ -168,6 +168,17 @@ class ExecutionTests(unittest.TestCase):
         trade=journal.list_trades()['trades'][0]
         self.assertEqual((trade['quantity'],trade['entry'],trade['exit'],trade['grossPnl']),(130,230,240,1300))
         self.assertTrue(trade['brokerOrderPlaced']); self.assertEqual(trade['mode'],'LIVE')
+    def test_journal_gets_the_open_before_the_close_even_when_both_were_waiting(self):
+        # 'BROKER_CLOSED' sorts before 'BROKER_OPENED' by name; delivery must follow the order they were queued.
+        trade_id=uid()
+        with self.orders.transaction() as db:
+            for kind in ('BROKER_OPENED','BROKER_CLOSED'):
+                db.execute('INSERT INTO live_journal_outbox(id,payload) VALUES (?,?)',(trade_id+':'+kind,json.dumps({'id':trade_id+':'+kind})))
+        seen=[]
+        class Journal:
+            def event(self,event):seen.append(event['id'].split(':')[-1]);return {'ok':True}
+        self.assertEqual(self.orders.drain_journal(Journal()),2)
+        self.assertEqual(seen,['BROKER_OPENED','BROKER_CLOSED'])
     def test_partial_exit_cancellation_keeps_remaining_quantity(self):
         i,_,_=self.settled(); first=self.execution.exit(uid(),i,240,130)
         self.broker.fill(first['broker_id'],qty=65,price=240,status=1); self.orders.reconcile(first['id'])

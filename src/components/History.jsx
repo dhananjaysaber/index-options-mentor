@@ -83,7 +83,7 @@ export function TradeCard({ trade, everything }) {
     <details className="history-card-v2 history-card-expandable">
       <summary className="history-card-summary">
         <div className="history-card-head">
-          <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span>{trade.paperVariant && <span className="history-version">{versionName(trade)}</span>}<strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? openedBy(trade) : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
+          <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span>{trade.paperVariant && <span className="history-version">{versionName(trade)}</span>}<strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? openedBy(trade) : moneyType(trade) === 'Real money' ? 'Real-money trade' : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
           {resultExclusion(trade)
             ? <div className="history-pnl excluded"><span>{resultExclusion(trade)}</span><strong>Not counted<CardInfo trade={trade} everything={everything} /></strong></div>
             : <div className={`history-pnl ${Number(trade.pnl) >= 0 ? 'positive' : 'negative'}`}><span>P&amp;L</span><strong>₹{formatMoney(trade.pnl)}{matchingCopy(trade, everything) && <CardInfo trade={trade} everything={everything} />}</strong><small>{formatR(trade.rAchieved)}</small></div>}

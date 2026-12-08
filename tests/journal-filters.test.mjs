@@ -56,6 +56,10 @@ test('each recorder has one clear label and points to its likely copy', () => {
   assert.equal(tradeLabel(a), '4/5 · Score 60+ Test');
   assert.equal(tradeLabel(b), '4/5 · Score 72+ Test');
   assert.equal(tradeLabel({ strategyTier: 'SCALP', strategyTierLabel: 'Scalp research · Manual' }), 'Scalp practice · Manual');
+  // A real-money trade whose setup details never reached the journal keeps its strategy, never "Legacy trade".
+  assert.equal(tradeLabel({ strategyFamily: 'SCALP', executionMode: 'REAL', mode: 'LIVE' }), 'Scalp · Real trade');
+  assert.equal(tradeLabel({ strategyFamily: 'CORE', executionMode: 'REAL', mode: 'LIVE' }), '13-Point · Real trade');
+  assert.equal(tradeLabel({ symbol: 'x' }), 'Legacy trade');
   assert.equal(matchingCopy(a, [a, b, own]), b);
   assert.equal(matchingCopy(b, [a, b, own]), a);
   assert.equal(matchingCopy(own, [a, b, own]), null);

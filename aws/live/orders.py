@@ -443,7 +443,7 @@ class Orders:
 
     def drain_journal(self, journal):
         with self.transaction() as db:
-            events = list(db.execute('SELECT id,payload FROM live_journal_outbox WHERE delivered=0 ORDER BY id'))
+            events = list(db.execute('SELECT id,payload FROM live_journal_outbox WHERE delivered=0 ORDER BY rowid'))
         for event in events:
             result = journal.event(json.loads(event['payload']))
             if result.get('ok') is not True:
