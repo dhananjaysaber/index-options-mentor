@@ -1,10 +1,12 @@
 // Spread is practice only. These helpers turn the server's Spread status into plain words.
 // Nothing here can place an order; selling goes through the practice sell request.
-export const SPREAD_NAMES = { BULL_CALL: 'Bull call spread', BEAR_PUT: 'Bear put spread' };
+// The server names them BULL_CALL_SPREAD and BEAR_PUT_SPREAD.
+export const isBearPut = kind => /BEAR_PUT/.test(String(kind || ''));
+export const SPREAD_NAMES = { BULL_CALL_SPREAD: 'Bull call spread', BEAR_PUT_SPREAD: 'Bear put spread' };
 
 export { isSpreadRecord } from './journalFilters.js';
 
-export const spreadName = kind => SPREAD_NAMES[kind] || 'Spread';
+export const spreadName = kind => (/BULL_CALL/.test(String(kind || '')) ? 'Bull call spread' : isBearPut(kind) ? 'Bear put spread' : 'Spread');
 
 export const rupees = value => (value == null || !Number.isFinite(Number(value))) ? '—'
   : (Number(value) < 0 ? '−' : '') + '₹' + Math.abs(Number(value)).toLocaleString('en-IN', { maximumFractionDigits: 2 });

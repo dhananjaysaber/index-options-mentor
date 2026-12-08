@@ -5,11 +5,11 @@ import { filterJournal, strategyFilters, strategyKey, tradeTag, tradeLabel } fro
 import { buildCohortAnalysis, explainTrade } from '../src/services/researchAnalysis.js';
 import { strategyName } from '../src/services/desktopViews.js';
 import { exitReasonText } from '../src/services/serverTradeAlerts.js';
-import { headline, ruleRows, signed, spreadFrom } from '../src/services/spreadView.js';
+import { headline, ruleRows, signed, spreadFrom, spreadName } from '../src/services/spreadView.js';
 
 // Fake data only: no order is ever sent by anything in this file.
 const spread = { id: 'practice:S1', strategyFamily: 'SPREAD', strategyTier: 'SPREAD', strategyTierLabel: 'Spread', serverPractice: true, mode: 'PAPER',
-  spreadKind: 'BULL_CALL', symbol: 'A / B', quantity: 130, lots: 2, entry: 40, exit: 70, pnl: 3900, maxLoss: 40, maxProfit: 60, breakEven: 24540,
+  spreadKind: 'BULL_CALL_SPREAD', symbol: 'A / B', quantity: 130, lots: 2, entry: 40, exit: 70, pnl: 3900, maxLoss: 40, maxProfit: 60, breakEven: 24540,
   closedAt: '2026-12-07T09:00:00Z', openedAt: '2026-12-07T05:00:00Z', status: 'CLOSED', exitReason: 'SPREAD_TARGET' };
 const scalp = { id: 'x1', strategyFamily: 'SCALP', pnl: 10, closedAt: '2026-12-07T09:00:00Z' };
 const core = { id: 'x2', strategyFamily: 'CORE', pnl: -5, closedAt: '2026-12-07T09:00:00Z' };
@@ -54,7 +54,8 @@ test('exit wording and the status headline are plain', () => {
   assert.match(exitReasonText('SPREAD_TARGET'), /60%/);
   assert.equal(signed(-12.5), '−₹12.5');
   assert.equal(headline(null, []), 'Waiting for the server’s first reading');
-  assert.equal(headline({ state: 'READY', eligible: true, kind: 'BEAR_PUT' }, []), 'Ready · Bear put spread');
+  assert.equal(headline({ state: 'READY', eligible: true, kind: 'BEAR_PUT_SPREAD' }, []), 'Ready · Bear put spread');
+  assert.equal(spreadName('BULL_CALL_SPREAD'), 'Bull call spread');
   assert.equal(headline({ state: 'NO_TRADE' }, [{}]), 'Spread trade open');
   const rows = ruleRows({ rules: { direction: true, location: false, confirmation: null, oiVeto: true } });
   assert.deepEqual(rows.map(r => r.state), ['pass', 'wait', 'unknown', 'pass']);

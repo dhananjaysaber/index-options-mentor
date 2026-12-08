@@ -104,7 +104,7 @@ export function TradeDetails({ trade, showAnalysis = true }) {
       <div className="history-metrics-v2">
         {strategyKey(trade) === 'spread' ? (
           <>
-            <Metric label="Strategy" value={trade.spreadKind === 'BEAR_PUT' ? 'Bear put spread' : 'Bull call spread'} />
+            <Metric label="Strategy" value={/BEAR_PUT/.test(String(trade.spreadKind)) ? 'Bear put spread' : 'Bull call spread'} />
             <Metric label="Net cost (max loss)" value={`₹${formatMoney(Number(trade.maxLoss) * Number(trade.quantity))}`} />
             <Metric label="Max profit" value={`₹${formatMoney(Number(trade.maxProfit) * Number(trade.quantity))}`} />
             <Metric label="Break-even" value={formatNumber(trade.breakEven)} />

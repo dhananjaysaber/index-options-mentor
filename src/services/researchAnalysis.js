@@ -135,7 +135,7 @@ export function explainTrade(trade) {
   if (cohort === 'spread') {
     const cost = Number(trade?.maxLoss) * Number(trade?.quantity);
     return { cohort, cohortLabel: cohortName(trade), reasons: [
-      `${trade?.spreadKind === 'BEAR_PUT' ? 'Bear put spread' : 'Bull call spread'}: one buy leg and one sell leg, counted as one trade with one combined result.`,
+      `${/BEAR_PUT/.test(String(trade?.spreadKind)) ? 'Bear put spread' : 'Bull call spread'}: one buy leg and one sell leg, counted as one trade with one combined result.`,
       Number.isFinite(cost) ? `The most it could lose was the net cost, ₹${cost.toLocaleString('en-IN', { maximumFractionDigits: 2 })}.` : 'The net cost was not saved on this record.',
       'Practice only: no order was sent to FYERS.'] };
   }

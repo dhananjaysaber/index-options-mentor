@@ -50,6 +50,14 @@ class SpreadTests(unittest.TestCase):
         self.sizes = (30000, None, None); trade, = self.open(); self.assertEqual(trade['lots'], 10)
     def test_maximum_lots_caps_and_minimum_lifts(self):
         self.sizes = (30000, None, 3); trade, = self.open(); self.assertEqual(trade['lots'], 3)
+    def test_status_the_app_reads_is_plain_json_for_open_and_closed_spreads(self):
+        import json
+        self.open(); opened = json.loads(json.dumps(self.spread.status()))
+        self.assertEqual(len(opened['open']), 1); self.assertEqual(opened['open'][0]['kind'], 'BULL_CALL_SPREAD')
+        self.assertIn('combined', opened['open'][0]['pnl']); self.assertTrue(opened['settings']['spreadAutoOpen'])
+        self.feed.q = {BUY: (140, 142), SELL: (50, 52)}; self.spread.cycle()
+        closed = json.loads(json.dumps(self.spread.status()))['closedToday'][0]
+        self.assertEqual(closed['exitReason'], 'SPREAD_TARGET'); self.assertEqual(set(closed['legPnl']), {'buy', 'sell'}); self.assertIsInstance(closed['pnl'], (int, float))
     def test_the_same_setup_is_not_re_entered_after_it_closes(self):
         self.open(); self.feed.q = {BUY: (140, 142), SELL: (50, 52)}; self.spread.cycle(); self.spread.cycle()
         self.assertEqual((len(self.spread.open_trades()), len(self.spread.closed_today())), (0, 1))
