@@ -54,6 +54,22 @@ class FyersRest:
         self._auth=app+':'+token;self.send_enabled=send_enabled is True
         self._opener=opener or urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),_IPv4Https())
         self._lock=threading.RLock();self._cache={};self._last_write=0;self.last_detail=''
+        self._seen=[];self._seen_lock=threading.Lock();self._reported=time.monotonic()
+    def _tally(self,path,error=None):
+        """Read-only bookkeeping: how many requests this server sent to FYERS in the last minute, and any 429 refusals.
+        It only prints; it never changes what is sent. One summary line a minute: FYERS_REQUESTS."""
+        try:
+            now=time.monotonic()
+            with self._seen_lock:
+                if error is None:self._seen.append((now,path))
+                self._seen=[x for x in self._seen if now-x[0]<60]
+                due=error is None and now-self._reported>=60
+                if due:
+                    self._reported=now;counts={}
+                    for _,name in self._seen:counts[name]=counts.get(name,0)+1
+            if error==429:print('FYERS_429 %s'%path,flush=True)
+            if error is None and due:print('FYERS_REQUESTS last 60s total=%d %s'%(sum(counts.values()),' '.join('%s=%d'%(k,v) for k,v in sorted(counts.items()))),flush=True)
+        except Exception:pass
     def _request(self, method, path, data=None, params=None):
         reads={'/profile','/funds','/orders','/positions'}
         market={'/history','/quotes','/options-chain-v3','/marketStatus','/history/fno/expired/expiry-dates','/history/fno/expired/historical-data'}
@@ -65,12 +81,14 @@ class FyersRest:
         url=root+path+('?' + urllib.parse.urlencode(params) if params else '')
         raw=None if data is None else json.dumps(data,allow_nan=False).encode()
         request=urllib.request.Request(url,raw,method=method,headers={'Authorization':self._auth,'Accept':'application/json','Content-Type':'application/json','version':'3','User-Agent':'IOM-owned-execution/1'})
+        self._tally(path)
         try:
             with self._opener.open(request,timeout=8) as response:
                 raw=response.read(2_000_001)
                 if len(raw)>2_000_000:raise ValueError('BROKER_RESPONSE_TOO_LARGE')
                 value=json.loads(raw)
         except (OSError,ValueError,urllib.error.URLError) as error:
+            self._tally(path,getattr(error,'code',None))
             self.last_detail=''
             if path=='/orders/sync' or (method=='GET' and path in ('/history/fno/expired/expiry-dates','/history/fno/expired/historical-data')):
                 # Keep FYERS's own short reason (no sign-in details) so a failed request can be understood. Read-only note; it never changes what is sent.
