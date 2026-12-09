@@ -4,6 +4,7 @@ import { buildMentorSnapshot } from '../../server/mentor.js';
 import { classifyResearchSetup, buildSimulatedTicket, buildManualResearchTicket, tierEnabled } from '../../src/engine/researchStrategy.js';
 import { evaluateScalpSetup, buildScalpTicket } from '../../src/engine/scalpStrategy.js';
 import { evaluateSpreadSetup } from '../../src/engine/spreadStrategy.js';
+import { calculateTradeAmountSizing } from '../../src/engine/tradeAmount.js';
 
 // Estimate of the option price when NIFTY reaches Scalp's own stop, using the
 // same delta/gamma approximation the app uses for Core. It is only an estimate.
@@ -21,6 +22,19 @@ export function scalpPremiumStop(ticket, option) {
 // The server requires them too, so no other button can get round that screen.
 export function coreManualTicket(snapshot, settings, automatic=classifyResearchSetup(snapshot)) {
   return automatic.hardSafetyPassed?buildManualResearchTicket(snapshot,settings):null;
+}
+
+// Says exactly why a Scalp ticket could not be built, using the same numbers the ticket builder uses.
+function buildWhy(snapshot,scalp,settings,sizing) {
+  const option=snapshot?.option||{};
+  if(!option.symbol) return 'The server has no option contract chosen yet.';
+  const price=Number(option.ltp), lot=Number(option.lotSize);
+  if(!(price>0)) return `The server has no option price for ${option.symbol} yet (it read ${option.ltp ?? 'nothing'}).`;
+  if(!(lot>=1)) return `The server does not know the lot size for ${option.symbol}.`;
+  if(!Number.isFinite(Number(scalp?.stop))) return 'The server could not measure a 3-minute stop.';
+  const result=sizing(settings,price,lot);
+  if(result.lots<1) return `The trade amount on the server (Rs ${settings.tradeAmount}) is below the cost of one lot (Rs ${(price*lot).toFixed(0)}), so no lot can be bought.`;
+  return 'The server could not build this trade, and no single cause was found.';
 }
 
 export async function signals(input) {
@@ -55,7 +69,7 @@ export async function signals(input) {
   }catch{spread=null;}
   // Plain reasons, so the app and the server log can say why Scalp is not buying instead of just "waiting".
   const why={};
-  why.SCALP_MANUAL=tickets.SCALP_MANUAL?null:(!scalp.manualEligible?(scalp.manualReason||scalp.reason):'The server could not build a trade: the trade amount may be too small for one lot at this option price, or the option price is missing.');
+  why.SCALP_MANUAL=tickets.SCALP_MANUAL?null:(!scalp.manualEligible?(scalp.manualReason||scalp.reason):buildWhy(snapshot,scalp,settings,calculateTradeAmountSizing));
   why.SCALP_AUTO=tickets.SCALP_AUTO?null:(scalp.reason||why.SCALP_MANUAL);
   why.SCALP_NUMBERS={riskPoints:scalp.riskPoints,atr:scalp.atr};
   return {snapshot,tickets,spread,why,generatedAt:new Date(nowMs).toISOString()};
