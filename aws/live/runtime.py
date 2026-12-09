@@ -453,13 +453,18 @@ class Runtime:
             self.last_error='OWNED_POSITION_REQUIRES_ATTENTION' if errors else None
             if not errors:self.attention_detail=None
             self.orders.drain_journal(self.manager.journal)
+            if not self._enabled():self._skip('ALL','MONEY_SWITCH_OFF_FOR_THIS_SIDE')
+            elif errors:self._skip('ALL','NEEDS_ATTENTION_'+'_'.join(sorted(set(errors))))
             if self._enabled() and not errors:
                 settings=self.settings()
                 for strategy,key in [('CORE','mentorAutoOpen'),('SCALP','scalpAutoOpen')]:
-                    if settings.get(key) is not True or any(r['strategy']==strategy for r in self._active()):continue
-                    if self.orders.buy_in_use():continue
+                    if settings.get(key) is not True:self._skip(strategy,'AUTO_OPEN_SWITCH_OFF');continue
+                    if any(r['strategy']==strategy for r in self._active()):self._skip(strategy,'ALREADY_HAVE_OPEN_TRADE');continue
+                    if self.orders.buy_in_use():self._skip(strategy,'ANOTHER_BUY_IN_PROGRESS');continue
                     try:
-                        data_now=self.market.current();ticket=data_now['tickets'].get(strategy+'_AUTO') or self._analysis_ticket(data_now,strategy)
+                        data_now=self.market.current()
+                        if not data_now:self._skip(strategy,'MARKET_READING_NOT_READY');continue
+                        ticket=data_now['tickets'].get(strategy+'_AUTO') or self._analysis_ticket(data_now,strategy)
                         if not ticket or not ticket.get('setupId'):self._skip(strategy,'NO_SETUP_NOW');continue
                         id=str(uuid.uuid5(uuid.NAMESPACE_URL,'iom-live:'+self.orders.account_id+':'+strategy+':'+ticket['setupId']))
                         if self.orders.get(id):continue
