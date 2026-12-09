@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import './EntryFilters.css';
 import { serverCall } from '../services/serverPractice.js';
 
-// Tested entry filters. Each can only stop an automatic buy. Manual buys are never touched.
+// Tested entry filters. Each one that is switched on stops a buy that fails it, automatic or by hand.
 export const AUTO = [
   ['mentorAutoOpen', '13-point', 'Automatic buying', 'Lets 13-point buy by itself when its rules are met.'],
   ['scalpAutoOpen', 'Scalp', 'Automatic buying', 'Lets Scalp buy by itself when its rules are met.']
@@ -10,6 +10,8 @@ export const AUTO = [
 export const FILTERS = [
   ['filterScalpStop', 'Scalp', 'Bigger stop', 'Skips a Scalp trade when the stop is too tight (under half the recent average candle size).'],
   ['filterScalpCandle', 'Scalp', 'Strong candle', 'Skips a Scalp trade when the signal candle is weak (body under 60% of its full size).'],
+  ['filterScalpVolume', 'Scalp', 'Volume spike', 'Skips a Scalp trade unless the signal candle traded on above-average volume (Nifty futures volume at least 1.2 times the last 20 candles).'],
+  ['filterScalpRetest', 'Scalp', 'Retest first', 'Skips a Scalp trade on the first break. Buys only after the price has run past the break level and come back close to it.'],
   ['filterCoreRoom', '13-point', 'Room check', 'Skips a 13-point trade when there are fewer than 75 points of room before the next barrier.'],
   ['filterCoreTime', '13-point', 'Time blocks', 'No new 13-point trades from 12:30 to 1:00 pm, or from 3:00 pm onward (India time).']
 ];
@@ -52,14 +54,14 @@ export default function EntryFilters() {
   const card = (icon, title, sub, children) => <article className="ef-card"><header className="ef-head"><span className="ef-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg></span><div><h3>{title}</h3><p>{sub}</p></div></header>{children}</article>;
 
   return <div className="entry-filters">
-    <p className="ef-intro">Filters are off unless you turn them on. A filter only stops an automatic buy that would otherwise happen. Buying by hand is never stopped. Each trade is labelled with the filters it followed.</p>
+    <p className="ef-intro">Filters are off unless you turn them on. A filter that is switched on stops any buy that fails it, whether automatic or by hand, and tells you why. With a filter off, nothing is stopped. Each trade is labelled with the filters it followed.</p>
     {card('M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3', 'Practice versions', 'Pretend trades only. Never sent to FYERS.',
       <section className="ef-row ef-one">
-        <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, room check, time blocks). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
-        <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the 8 practice versions')}</div>
+        <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, volume spike, retest first, room check, time blocks). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
+        <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the practice versions')}</div>
       </section>)}
     {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', <><span className="ef-sub-practice">Practice buys whenever its rules are met, with pretend money.</span><span className="ef-sub-real">Real buys only while real money is allowed today.</span></>, <>{cols}{AUTO.map(row)}{spreadRow}</>)}
-    {card('M3 5h18l-7 8v6l-4-2v-4z', 'Extra checks before an automatic buy', 'Each check can stop an automatic buy.', <>{cols}{FILTERS.map(row)}</>)}
+    {card('M3 5h18l-7 8v6l-4-2v-4z', 'Extra checks before a buy', 'Each check can stop a buy, automatic or by hand.', <>{cols}{FILTERS.map(row)}</>)}
     {(real === null || practice === null) && <p className="tm-help">Some switches could not be read from your server yet. If it has not had the update for this, that is expected.</p>}
     {error && <p role="alert">{error}</p>}
   </div>;

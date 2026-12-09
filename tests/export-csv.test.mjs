@@ -40,3 +40,10 @@ test('file names say what was exported', () => {
   assert.match(csvFileName('positions', ['real', 'Scalp']), /^positions-real-scalp-\d{4}-\d{2}-\d{2}\.csv$/);
   assert.match(csvFileName('Trade journal', ['all', '']), /^trade-journal-all-\d{4}-\d{2}-\d{2}\.csv$/);
 });
+
+import { closeReason } from '../src/services/desktopViews.js';
+test('a stop that sold at a profit is labelled as locked profit, a losing stop stays Stop loss', () => {
+  assert.equal(closeReason({ exitReason: 'PRACTICE_STOP', pnl: 1560 }), 'Trailing stop · profit locked');
+  assert.equal(closeReason({ exitReason: 'BROKER_PROTECTIVE_STOP', pnl: -3861 }), 'Stop loss');
+  assert.equal(closeReason({ exitReason: 'SCALP_TARGET', pnl: 500 }), 'Target reached');
+});

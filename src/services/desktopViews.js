@@ -39,10 +39,13 @@ const REASONS = {
   PROTECTION_FAILED: 'Stop could not be set', PROTECTION_LOST: 'Stop was lost', STOP_PART_FILLED: 'Stop partly filled', STOP_NOT_FILLED: 'Stop did not fill',
   CLOSED_OUTSIDE_APP: 'Closed outside the app · check', PART_CLOSED_OUTSIDE_APP: 'Partly closed outside the app · check', PRACTICE_NOT_CLOSED_SAME_DAY: 'Not closed the same day · check', MISSED_CLOSE: 'Missed close'
 };
+const STOP_CODES = new Set(['PRACTICE_STOP', 'BROKER_PROTECTIVE_STOP', 'SCALP_STOP', 'SPREAD_STOP']);
 // App records name this exitReasonCode; server records name it exitReason.
 export function closeReason(trade) {
   const code = String(trade?.exitReasonCode || trade?.exitReason || '').trim();
   if (!code) return 'Not saved';
+  // A stop that sold at a profit is the trailing stop doing its job, not a loss.
+  if (STOP_CODES.has(code) && Number(trade?.pnl ?? trade?.netPnl) > 0) return 'Trailing stop · profit locked';
   if (REASONS[code]) return REASONS[code];
   return /^[A-Z0-9_]+$/.test(code) ? code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' ') : code;
 }

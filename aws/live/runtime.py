@@ -191,11 +191,13 @@ class Runtime:
             direction=1 if ticket.get('side')=='CE' else -1
             if ticket.get('side') not in ('CE','PE') or direction*(decimal(pair['nifty'])-decimal(ticket.get('underlyingStop')))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
             ticket={**ticket,'underlyingEntry':pair['nifty']}
-            if automatic:
-                verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock())
-                if not verdict['ok']:raise ValueError('ENTRY_FILTER_BLOCKED')
+            # Filters that are switched on stop a buy that fails them, automatic or by hand. With none on, nothing changes.
+            evidence=self.market.evidence(ticket,pair['nifty']) if strategy=='SCALP' and hasattr(self.market,'evidence') else None
+            verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock(),evidence)
+            if not verdict['ok']:raise ValueError(verdict['reason'] or 'ENTRY_FILTER_BLOCKED')
+            if automatic or verdict['tags'] and not verdict['tags'][0].endswith('standard'):
                 ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
-                if analysis_pick:ticket=self._analysis_mark(ticket)
+            if automatic and analysis_pick:ticket=self._analysis_mark(ticket)
             if self.loose_trail and strategy=='SCALP':ticket={**ticket,'trailStyle':'LOOSE'}
             plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get(),self.lot_limit.get_min())
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})

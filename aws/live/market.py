@@ -19,6 +19,36 @@ CANDLE_SECONDS=(180,300)
 CANDLE_SETTLE_SECONDS=2
 
 
+MONTHS=('JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC')
+
+
+def futures_symbol(stamp):
+    """The NIFTY futures contract in use: this month's until its last-Tuesday expiry, then next month's."""
+    day=datetime.fromtimestamp(stamp,TZ).date()
+    def last_tuesday(year,month):
+        nxt=datetime(year+(month==12),month%12+1,1).date()
+        last=nxt-timedelta(days=1)
+        return last-timedelta(days=(last.weekday()-1)%7)
+    year,month=day.year,day.month
+    if day>last_tuesday(year,month):year,month=year+(month==12),month%12+1
+    return 'NSE:NIFTY%02d%sFUT'%(year%100,MONTHS[month-1])
+
+
+def candle_volume_ratio(rows,stamp,lookback=20):
+    """Volume of the candle starting at `stamp` against the average of the candles just before it."""
+    try:
+        stamp=int(stamp)
+        if stamp>10**12:stamp//=1000
+        rows=[r for r in rows if isinstance(r,(list,tuple)) and len(r)>=6]
+        index=next(i for i,r in enumerate(rows) if int(r[0])==stamp)
+        earlier=[float(r[5]) for r in rows[max(0,index-lookback):index]]
+        if len(earlier)<5 or float(rows[index][5])<0:return None
+        average=sum(earlier)/len(earlier)
+        return float(rows[index][5])/average if average>0 else None
+    except (StopIteration,TypeError,ValueError):
+        return None
+
+
 def last_candle_close(stamp):
     return max(int(stamp//size)*size for size in CANDLE_SECONDS)
 
@@ -99,6 +129,7 @@ class Market:
         self.client,self.settings,self.clock,self.sleep=client,settings,clock,sleep
         self.lock=threading.RLock();self.master={};self.master_at=0;self.history={};self.history_at=0
         self.latest=None;self.last_error='STRATEGY_NOT_LOADED';self.refresh_lock=threading.Lock();self.recorder=None
+        self.futures=[];self.runs={}
     def session_open(self):
         now=datetime.fromtimestamp(self.clock(),TZ)
         if now.weekday()>=5 or not 9*60+15 <= now.hour*60+now.minute <= 15*60+15:return False
@@ -143,6 +174,13 @@ class Market:
                 for resolution in ('5','3'):
                     histories[resolution]=self.client.market('/history',{'symbol':'NSE:NIFTY50-INDEX','resolution':resolution,'date_format':'1','range_from':(now-timedelta(days=8)).strftime('%Y-%m-%d'),'range_to':today,'cont_flag':'1'})
                 # Timed from when it was asked for, not when the answer arrived.
+                # Futures volume for the Volume spike filter. It can never stop the strategy readings:
+                # if FYERS does not answer, the filter simply has no reading and so blocks.
+                try:
+                    fut=self.client.market('/history',{'symbol':futures_symbol(asked_at),'resolution':'3','date_format':'1','range_from':(now-timedelta(days=8)).strftime('%Y-%m-%d'),'range_to':today,'cont_flag':'1'})
+                    self.futures=fut.get('candles',[]) if isinstance(fut,dict) else []
+                except Exception:
+                    self.futures=[]
                 self.history,self.history_at=histories,asked_at
             market={'quoteResponse':self.client.market('/quotes',{'symbols':'NSE:NIFTY50-INDEX'}),
                     'historyResponse':self.history['5'],
@@ -159,6 +197,7 @@ class Market:
             value=json.loads(proc.stdout)
             if not isinstance(value.get('tickets'),dict):raise ValueError('INVALID_STRATEGY_RESULT')
             with self.lock:self.latest=value;self.last_error=None
+            self._observe(value)
             return value
     def current(self):
         with self.lock:
@@ -167,3 +206,35 @@ class Market:
             at=datetime.fromisoformat(data['generatedAt'].replace('Z','+00:00')).timestamp()
             if not -1<=self.clock()-at<=12:raise ValueError('STRATEGY_STALE')
             return data
+    def _observe(self,value):
+        """Remembers how far price ran past each Scalp break level, for the Retest first filter."""
+        try:
+            spot=float((value.get('snapshot') or {}).get('market',{}).get('spot'))
+            for name in ('SCALP_MANUAL','SCALP_AUTO'):
+                ticket=value['tickets'].get(name)
+                if not isinstance(ticket,dict):continue
+                trigger=float(ticket.get('scalpTrigger'));side=ticket.get('side')
+                if side not in ('CE','PE'):continue
+                key=(side,trigger);beyond=(spot-trigger) if side=='CE' else (trigger-spot)
+                with self.lock:
+                    if len(self.runs)>50:self.runs={k:v for k,v in list(self.runs.items())[-10:]}
+                    self.runs[key]=max(self.runs.get(key,0.0),beyond)
+        except (TypeError,ValueError,KeyError,AttributeError):
+            pass
+    def evidence(self,ticket,spot):
+        """What the server measured about this Scalp setup, for the entry filters."""
+        result={'volumeRatio':None,'retest':{'ok':False,'ran':None,'now':None}}
+        try:
+            with self.lock:rows=list(self.futures)
+            result['volumeRatio']=candle_volume_ratio(rows,ticket.get('scalpLatestCompletedCandleTime'))
+        except Exception:
+            pass
+        try:
+            trigger=float(ticket.get('scalpTrigger'));atr=float(ticket.get('scalpAtrAtEntry'));spot=float(spot);side=ticket.get('side')
+            beyond=(spot-trigger) if side=='CE' else (trigger-spot)
+            with self.lock:ran=self.runs.get((side,trigger),0.0)
+            from filters import RETEST_RAN_ATR,RETEST_BAND_ATR
+            result['retest']={'ok':atr>0 and ran>=RETEST_RAN_ATR*atr and 0<=beyond<=RETEST_BAND_ATR*atr,'ran':round(ran,2),'now':round(beyond,2)}
+        except (TypeError,ValueError):
+            pass
+        return result

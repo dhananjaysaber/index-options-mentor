@@ -18,13 +18,15 @@ VARIANTS = (
     ('scalp-standard', 'Scalp · standard', 'SCALP', None),
     ('scalp-stop', 'Scalp · bigger stop', 'SCALP', 'filterScalpStop'),
     ('scalp-candle', 'Scalp · strong candle', 'SCALP', 'filterScalpCandle'),
+    ('scalp-volume', 'Scalp · volume spike', 'SCALP', 'filterScalpVolume'),
+    ('scalp-retest', 'Scalp · retest first', 'SCALP', 'filterScalpRetest'),
     ('scalp-every', 'Scalp · every setup', 'SCALP', None),
     ('scalp-loose', 'Scalp · looser profit rule', 'SCALP', None),
     ('core-standard', '13-point · standard', 'CORE', None),
     ('core-room', '13-point · room check', 'CORE', 'filterCoreRoom'),
     ('core-time', '13-point · time blocks', 'CORE', 'filterCoreTime'),
 )
-FILTERS = ('filterScalpStop', 'filterScalpCandle', 'filterCoreRoom', 'filterCoreTime')
+FILTERS = ('filterScalpStop', 'filterScalpCandle', 'filterScalpVolume', 'filterScalpRetest', 'filterCoreRoom', 'filterCoreTime')
 AUTO = {'CORE': 'mentorAutoOpen', 'SCALP': 'scalpAutoOpen'}
 
 
