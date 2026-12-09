@@ -45,7 +45,7 @@ class AppInstallerTests(unittest.TestCase):
         self.assertIn('AWS_PAPER_SYNC_SECRET="'+'k'*40+'"',settings)
         self.assertIn('JOURNAL_SHARED_SECRET="a\\"b\\\\c"',settings)
         unit=(self.units/self.mod.SERVICE).read_text()
-        self.assertIn('User=iomapp',unit);self.assertIn('MemoryMax=400M',unit);self.assertNotIn('typed-secret',unit)
+        self.assertIn('User=iomapp',unit);self.assertIn('MemoryMax=700M',unit);self.assertNotIn('typed-secret',unit)
         for command in self.calls:
             self.assertNotIn('nginx',' '.join(command))
             if command[0]=='systemctl':self.assertTrue(all(x==self.mod.SERVICE or not x.endswith(('.service','.timer')) for x in command[1:]),command)

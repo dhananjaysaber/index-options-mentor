@@ -128,7 +128,7 @@ class Runtime:
             rows=self._active()
             return {'ok':True,'mode':'OWNED_EXECUTION_HOST','actualLiveExecutionHostReleased':True,
                 'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[self._position(r) for r in rows],
-                'closedToday':self.closed_today(),
+                'closedToday':self.closed_today(),'autoEntryReason':dict(self.__dict__.get('skips',{})),
                 'attentionRequired':self.last_error,'attentionDetail':self.attention_detail,'lastTimingsMs':{**self.timings,**self.manager.steps},'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
     def _position(self,row):
@@ -460,12 +460,19 @@ class Runtime:
                     if self.orders.buy_in_use():continue
                     try:
                         data_now=self.market.current();ticket=data_now['tickets'].get(strategy+'_AUTO') or self._analysis_ticket(data_now,strategy)
-                        if not ticket or not ticket.get('setupId'):continue
+                        if not ticket or not ticket.get('setupId'):self._skip(strategy,'NO_SETUP_NOW');continue
                         id=str(uuid.uuid5(uuid.NAMESPACE_URL,'iom-live:'+self.orders.account_id+':'+strategy+':'+ticket['setupId']))
                         if self.orders.get(id):continue
-                        self.prepare(id,strategy,True);self.submit(id)
-                    except ValueError:pass
+                        self.prepare(id,strategy,True);self.submit(id);self._skip(strategy,'OPENED')
+                    except ValueError as skipped:self._skip(strategy,str(skipped) if str(skipped).isupper() else 'NOT_ALLOWED')
             return self.status()
+
+
+    def _skip(self,strategy,reason):
+        """Remembers why the last automatic entry did or did not happen, and logs it only when it changes."""
+        seen=self.__dict__.setdefault('skips',{})
+        if seen.get(strategy)!=reason:
+            seen[strategy]=reason;print('AUTO_ENTRY %s %s'%(strategy,reason),flush=True)
 
 
 class MoneySwitch:
