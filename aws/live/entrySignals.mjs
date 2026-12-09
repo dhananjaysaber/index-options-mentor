@@ -42,8 +42,13 @@ export async function signals(input) {
   if (!Number.isFinite(nowMs)) throw Error('INVALID_SIGNAL_TIME');
   if(input.symbolLots) setTrustedSymbolMaster(input.symbolLots,input.masterAt);
   const snapshot=await buildMentorSnapshot({...input.market,now:new Date(nowMs)});
-  const settings={...input.settings,tradeAmount:input.settings.tradeAmount};
+  const asked=input.settings.tradeAmount;
+  let settings={...input.settings,tradeAmount:asked};
   if(!Number.isFinite(settings.tradeAmount)||settings.tradeAmount<=0)throw Error('AMOUNT_REQUIRED');
+  // The ticket's lots are only indicative: each runtime (practice or real) sizes the actual order from its own trade amount.
+  // So one runtime's small amount must not stop the other from seeing a setup. A real order still needs its own amount to buy a lot.
+  const quoted=Number(snapshot?.option?.ltp), unit=Number(snapshot?.option?.lotSize);
+  if(quoted>0&&unit>=1&&calculateTradeAmountSizing(settings,quoted,unit).lots<1)settings={...settings,tradeAmount:Math.ceil(quoted*unit)+1};
   const auto=classifyResearchSetup(snapshot);
   const scalp=evaluateScalpSetup(snapshot,input.threeMinute||[],snapshot?.market?.spot,nowMs);
   const tickets={
