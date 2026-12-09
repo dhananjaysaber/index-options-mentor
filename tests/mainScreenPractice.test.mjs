@@ -59,3 +59,12 @@ test('the 13-point screen keeps its must-pass safety check', () => {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   assert.match(read('src/components/CoreQuickActions.jsx'), /manual\?\.eligible && automatic\?\.hardSafetyPassed/);
 });
+
+test('when the server has no trade ready, the button says the reason the server measured', () => {
+  const preview = { amount: 30000, trades: { SCALP: { available: false, reason: 'MENTOR_ENTRY_NOT_READY' } } };
+  const shown = check({ preview, status: { ...base.status, entryWhy: { SCALP: 'The trade amount is too small for one lot.' } } });
+  assert.equal(shown.label, 'Not ready');
+  assert.equal(shown.why, 'The trade amount is too small for one lot.');
+  // With no reason from the server, the old wording stays.
+  assert.equal(check({ preview }).label, 'Server waiting');
+});

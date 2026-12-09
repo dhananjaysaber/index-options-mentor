@@ -30,6 +30,9 @@ export function buyBlock({ status, statusAt, preview, previewAt, problem, now, a
   if (!preview || Boolean(preview.real) !== real || preview.amount !== amount || now - previewAt > PREVIEW_FRESH_MS) return no('Checking price');
   if (preview.problem) return no('Not available', preview.problem);
   const plan = preview.trades?.[strategy];
+  // When the server has no trade ready, say the real reason it measured, not just "waiting".
+  const serverWhy = status.entryWhy?.[strategy];
+  if (!plan?.available && plan?.reason === 'MENTOR_ENTRY_NOT_READY' && typeof serverWhy === 'string' && serverWhy) return no('Not ready', serverWhy);
   if (!plan?.available) return no('Server waiting', plan ? real ? plainReason(plan.reason) : plainReason(plan.reason).replace('real buy', 'practice buy') : 'Waiting for a current price.');
   // Never buy the other direction from the one shown on this screen.
   const side = String(plan.symbol).slice(-2);

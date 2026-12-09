@@ -53,7 +53,12 @@ export async function signals(input) {
     spread=evaluateSpreadSetup({snapshot,candles5:input.market?.historyResponse?.candles||[],
       chainRows:input.market?.chainResponse?.data?.optionsChain||input.market?.chainResponse?.optionsChain||[]});
   }catch{spread=null;}
-  return {snapshot,tickets,spread,generatedAt:new Date(nowMs).toISOString()};
+  // Plain reasons, so the app and the server log can say why Scalp is not buying instead of just "waiting".
+  const why={};
+  why.SCALP_MANUAL=tickets.SCALP_MANUAL?null:(!scalp.manualEligible?(scalp.manualReason||scalp.reason):'The server could not build a trade: the trade amount may be too small for one lot at this option price, or the option price is missing.');
+  why.SCALP_AUTO=tickets.SCALP_AUTO?null:(scalp.reason||why.SCALP_MANUAL);
+  why.SCALP_NUMBERS={riskPoints:scalp.riskPoints,atr:scalp.atr};
+  return {snapshot,tickets,spread,why,generatedAt:new Date(nowMs).toISOString()};
 }
 if(process.argv[1]&&import.meta.url===new URL(process.argv[1],'file:').href){
   let input='';for await(const chunk of process.stdin){input+=chunk;if(input.length>2000000)throw Error('INPUT_TOO_LARGE');}
