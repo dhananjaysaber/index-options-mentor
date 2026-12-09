@@ -75,7 +75,7 @@ class CandleTimingTests(unittest.TestCase):
     def test_candles_are_not_fetched_again_while_still_complete(self):
         self.refresh(CLOSE + 10)
         self.refresh(CLOSE + 40)
-        self.assertEqual(len(self.client.history_asked), 2)  # one 5 minute and one 3 minute
+        self.assertEqual(len(self.client.history_asked), 3)  # one 5 minute, one 3 minute and the futures volume
 
     def test_every_copy_used_was_fetched_after_the_latest_close(self):
         at = CLOSE - 400.0
