@@ -186,10 +186,10 @@ WantedBy=multi-user.target
             for attempt in range(360):
                 try:
                     status=status_request('http://127.0.0.1:9078','/monitor/orders/status',secret,owner)
-                    if status.get('realMoneyEnabled') is not False or status.get('mode')!='OWNED_EXECUTION_HOST':raise RuntimeError('Unexpected live status.')
+                    if status.get('realMoneyEnabled') is not False or status.get('mode')!='OWNED_EXECUTION_HOST':raise RuntimeError('Unexpected live status: real money enabled '+repr(status.get('realMoneyEnabled'))+', mode '+repr(status.get('mode'))+', trading login '+repr((status.get('tradingLogin') or {}).get('state') if isinstance(status.get('tradingLogin'),dict) else None)+', money '+repr((status.get('money') or {}).get('mode') if isinstance(status.get('money'),dict) else None)+', attention '+repr(status.get('attentionRequired')))
                     break
                 except Exception as waiting:
-                    if attempt==359:raise RuntimeError('The disabled order host could not start within 3 minutes (last answer: '+type(waiting).__name__+' '+re.sub(r'[^A-Za-z0-9 ,.:_/()-]','',str(waiting))[:100]+').')
+                    if attempt==359:raise RuntimeError('The disabled order host could not start within 3 minutes (last answer: '+type(waiting).__name__+' '+re.sub(r'[^A-Za-z0-9 ,.:_/()-]','',str(waiting))[:260]+').')
                     time.sleep(.5)
             print('Checking '+website+' → signed AWS order host. No buy/sell requests are sent.',flush=True)
             website_checked=True
