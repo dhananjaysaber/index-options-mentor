@@ -25,8 +25,9 @@ VARIANTS = (
     ('core-standard', '13-point · standard', 'CORE', None),
     ('core-room', '13-point · room check', 'CORE', 'filterCoreRoom'),
     ('core-time', '13-point · time blocks', 'CORE', 'filterCoreTime'),
+    ('core-volume', '13-point · volume spike', 'CORE', 'filterCoreVolume'),
 )
-FILTERS = ('filterScalpStop', 'filterScalpCandle', 'filterScalpVolume', 'filterScalpRetest', 'filterCoreRoom', 'filterCoreTime')
+FILTERS = ('filterScalpStop', 'filterScalpCandle', 'filterScalpVolume', 'filterScalpRetest', 'filterCoreRoom', 'filterCoreTime', 'filterCoreVolume')
 AUTO = {'CORE': 'mentorAutoOpen', 'SCALP': 'scalpAutoOpen'}
 
 

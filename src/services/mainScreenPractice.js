@@ -37,5 +37,8 @@ export function buyBlock({ status, statusAt, preview, previewAt, problem, now, a
   // Never buy the other direction from the one shown on this screen.
   const side = String(plan.symbol).slice(-2);
   if (side !== screen.side) return no('Server waiting', `Your server reads ${side} and this screen reads ${screen.side || 'no direction'}. Wait until they agree.`);
+  // The server reads your switched-on filters against this very setup. A buy that fails one is refused, so the button says so first.
+  const view = status.filterWhy?.[strategy];
+  if (view?.hasSetup && view.blocked) return { ...no('Blocked by filter', `${view.blockedName} is switched on and this setup fails it: ${view.blockedText}.`), filter: view };
   return { blocked: false, label: '', why: '', plan, side, amount, real };
 }

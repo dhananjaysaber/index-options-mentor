@@ -128,7 +128,7 @@ class Runtime:
             rows=self._active()
             return {'ok':True,'mode':'OWNED_EXECUTION_HOST','actualLiveExecutionHostReleased':True,
                 'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[self._position(r) for r in rows],
-                'closedToday':self.closed_today(),'autoEntryReason':dict(self.__dict__.get('skips',{})),'entryWhy':self._entry_why(),
+                'closedToday':self.closed_today(),'autoEntryReason':dict(self.__dict__.get('skips',{})),'entryWhy':self._entry_why(),'filterWhy':self._filter_why(),
                 'attentionRequired':self.last_error,'attentionDetail':self.attention_detail,'lastTimingsMs':{**self.timings,**self.manager.steps},'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
     def _position(self,row):
@@ -192,7 +192,7 @@ class Runtime:
             if ticket.get('side') not in ('CE','PE') or direction*(decimal(pair['nifty'])-decimal(ticket.get('underlyingStop')))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
             ticket={**ticket,'underlyingEntry':pair['nifty']}
             # Filters that are switched on stop a buy that fails them, automatic or by hand. With none on, nothing changes.
-            evidence=self.market.evidence(ticket,pair['nifty']) if strategy=='SCALP' and hasattr(self.market,'evidence') else None
+            evidence=self.market.evidence(ticket,pair['nifty']) if hasattr(self.market,'evidence') else None
             verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock(),evidence)
             if not verdict['ok']:raise ValueError(verdict['reason'] or 'ENTRY_FILTER_BLOCKED')
             if automatic or verdict['tags'] and not verdict['tags'][0].endswith('standard'):
@@ -478,6 +478,20 @@ class Runtime:
             why=(getattr(self.market,'latest',None) or {}).get('why') or {}
             return {'SCALP':why.get('SCALP_MANUAL'),'SCALP_AUTO':why.get('SCALP_AUTO')}
         except Exception:return {}
+    def _filter_why(self):
+        """Each strategy's entry filters read against the setup on screen now, so the app can say exactly what would stop a buy."""
+        out={}
+        try:
+            data=getattr(self.market,'latest',None) or {}
+            snapshot=data.get('snapshot');settings=self.settings()
+            spot=((snapshot or {}).get('market') or {}).get('spot')
+            for strategy in ('SCALP','CORE'):
+                ticket=(data.get('tickets') or {}).get(strategy+'_MANUAL')
+                evidence=self.market.evidence(ticket,spot) if isinstance(ticket,dict) and hasattr(self.market,'evidence') else None
+                out[strategy]=filters.report(settings,strategy,ticket,snapshot,self.clock(),evidence)
+        except Exception:
+            return {}
+        return out
     def _skip(self,strategy,reason):
         """Remembers why the last automatic entry did or did not happen, and logs it only when it changes."""
         seen=self.__dict__.setdefault('skips',{})

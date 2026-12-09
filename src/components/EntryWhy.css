@@ -1,0 +1,26 @@
+/* The reason panel and fixed-size buy / sell buttons. */
+html[data-theme] #root .premium-design-shell .iom-why{box-sizing:border-box;height:258px;overflow:hidden;border-radius:12px;padding:12px 14px;background:#161b26;border:1px solid #2a3344;border-left:6px solid #888;display:flex;flex-direction:column;gap:0}
+html[data-theme] #root .premium-design-shell .iom-why.bad{border-left-color:#ff5c6c;background:#2a1519;border-color:#5a2a30}
+html[data-theme] #root .premium-design-shell .iom-why.good{border-left-color:#2ecc8f;background:#10261f;border-color:#1f5a44}
+html[data-theme] #root .premium-design-shell .iom-why.wait{border-left-color:#f0b24a;background:#2a2314;border-color:#5a4a20}
+html[data-theme] #root .premium-design-shell .iom-why.info{border-left-color:#5aa9ff;background:#13233a;border-color:#27456e}
+.iom-why-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.iom-chip{font:800 12px sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:999px;color:#171017}
+.iom-chip.bad{background:#ff5c6c}.iom-chip.good{background:#2ecc8f}.iom-chip.wait{background:#f0b24a}.iom-chip.info{background:#5aa9ff}
+.iom-ctx{font:600 11px sans-serif;color:#9aa3b2}
+html[data-theme] #root .premium-design-shell .iom-why h3{margin:2px 0 4px;font:800 17px/1.25 sans-serif;color:#fff}
+html[data-theme] #root .premium-design-shell .iom-why p{margin:0 0 8px;font:500 13px/1.4 sans-serif;color:#d5dbe6;height:38px;overflow:hidden}
+.iom-why ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.iom-why li{display:grid;grid-template-columns:18px 108px 32px 1fr;align-items:center;font:600 12px sans-serif;color:#cfd6e2;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.04)}
+.iom-why li i{font-style:normal;font-weight:900}.iom-why li.pass i{color:#2ecc8f}.iom-why li.fail i{color:#ff5c6c}.iom-why li.off,.iom-why li.unchecked{opacity:.65}
+.iom-why li.fail{background:rgba(255,92,108,.16);color:#fff}
+.iom-why li em{font-style:normal;font-size:10px;color:#9aa3b2}
+.iom-why li span{color:#aeb7c6;font-weight:500;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iom-msg{margin-top:auto;padding-top:8px;font:500 11px/1.35 sans-serif;color:#9aa3b2;height:38px;overflow:hidden}
+.iom-msg.refused,.iom-msg.unclear{color:#ffd0d0;font-weight:700}.iom-msg.done{color:#bff3da;font-weight:700}
+/* Same height in every state: the words under BUY never change the size of the buttons. */
+@media (min-width:0px){
+html[data-theme] #root .premium-design-shell .fyers-ref-actions .iom-fixed.iom-fixed{display:grid!important;grid-template-columns:minmax(0,1fr) 130px;gap:10px}
+html[data-theme] #root .premium-design-shell .fyers-ref-actions .iom-fixed button.iom-btn:not([hidden]){height:56px!important;min-height:56px!important;max-height:56px!important;overflow:hidden;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 8px!important}
+html[data-theme] #root .premium-design-shell .fyers-ref-actions .iom-fixed button.iom-btn small:not(.buy-size){display:block!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

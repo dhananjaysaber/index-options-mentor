@@ -227,7 +227,7 @@ class Practice:
             result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled()), 'spreadAutoOpen': bool(self.spread and self.spread.auto())}, 'positions': positions,
                     'closedToday': full['closedToday'],
                     'attentionRequired': full['attentionRequired'], 'strategyReadingStale': full['strategyReadingStale'],
-                    'needsChecking': full['needsChecking'], 'entryWhy': full.get('entryWhy')}
+                    'needsChecking': full['needsChecking'], 'entryWhy': full.get('entryWhy'), 'filterWhy': full.get('filterWhy')}
             if self.variants:
                 result['variants'] = self.variants.status()
             if self.spread:

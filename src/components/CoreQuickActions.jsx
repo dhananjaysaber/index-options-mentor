@@ -5,7 +5,7 @@ export function coreScreenRule(snapshot, marketDataReady) {
   const automatic = classifyResearchSetup(snapshot);
   const manual = classifyManualResearchSetup(snapshot);
   // The same two checks this button has always needed, including hard safety.
-  return { automatic, side: snapshot?.option?.optionType || '', ready: Boolean(marketDataReady && manual?.eligible && automatic?.hardSafetyPassed) };
+  return { automatic, manual, side: snapshot?.option?.optionType || '', ready: Boolean(marketDataReady && manual?.eligible && automatic?.hardSafetyPassed) };
 }
 
 export default function CoreQuickActions({ snapshot, marketDataReady = true, position, onExit, server }) {
@@ -13,7 +13,6 @@ export default function CoreQuickActions({ snapshot, marketDataReady = true, pos
   const { automatic } = screen;
   const check = server.check('CORE', screen);
   const held = tradeFor(server.trades, 'CORE');
-  const message = server.messages.CORE;
   const buying = server.pending.CORE === 'buy';
   const word = server.real ? 'REAL' : 'PRACTICE';
   const sellWord = held ? (held.real ? 'REAL' : 'PRACTICE') : position ? 'PRACTICE' : word;
@@ -34,23 +33,22 @@ export default function CoreQuickActions({ snapshot, marketDataReady = true, pos
 
   const open = Boolean(held || position);
   return (
-    <div className="strategy-quick-actions core-quick-actions" role="group" aria-label={server.real ? '13-point real-money buy and sell. These send real orders.' : '13-point practice buy and sell. These do not send real orders.'}>
+    <div className="strategy-quick-actions core-quick-actions iom-fixed" role="group" aria-label={server.real ? '13-point real-money buy and sell. These send real orders.' : '13-point practice buy and sell. These do not send real orders.'}>
       <div className="strategy-quick-status">
         <span>13-POINT</span>
         <strong>{qualification}</strong>
         <small>{open ? `${(held || position).symbol || ''} · open` : Number.isFinite(Number(automatic?.score)) ? `Score ${automatic.score}/100` : 'Research only'}</small>
       </div>
-      <button type="button" className="strategy-quick-buy" disabled={check.blocked || buying} onClick={() => server.buy('CORE', screen)}>
+      <button type="button" className="strategy-quick-buy iom-btn" disabled={check.blocked || buying} onClick={() => server.buy('CORE', screen)}>
         <span>{word} BUY</span>
         {!check.blocked && !buying
           ? <small className="buy-size"><span>{check.side} · {check.plan.lots} {check.plan.lots === 1 ? 'lot' : 'lots'}</span><b>₹{Number(check.plan.premiumCost || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</b></small>
           : <small>{buying ? 'Sending…' : check.label}</small>}
       </button>
-      <button type="button" className="strategy-quick-sell" disabled={!open || Boolean(held && (held.selling || held.entry == null || server.pending.CORE === 'sell'))} onClick={sell}>
+      <button type="button" className="strategy-quick-sell iom-btn" disabled={!open || Boolean(held && (held.selling || held.entry == null || server.pending.CORE === 'sell'))} onClick={sell}>
         <span>{sellWord} SELL</span>
         <small>{open ? 'Exit 13-point' : 'No 13-point open'}</small>
       </button>
-      {(message || (check.blocked && check.why !== check.label)) && <p className={`main-practice-note is-${message?.kind || 'hint'}`} role="status">{message?.message || check.why}</p>}
     </div>
   );
 }

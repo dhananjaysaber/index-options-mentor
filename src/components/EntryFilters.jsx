@@ -13,6 +13,7 @@ export const FILTERS = [
   ['filterScalpVolume', 'Scalp', 'Volume spike', 'Skips a Scalp trade unless the signal candle traded on above-average volume (Nifty futures volume at least 1.2 times the last 20 candles).'],
   ['filterScalpRetest', 'Scalp', 'Retest first', 'Skips a Scalp trade on the first break. Buys only after the price has run past the break level and come back close to it.'],
   ['filterCoreRoom', '13-point', 'Room check', 'Skips a 13-point trade when there are fewer than 75 points of room before the next barrier.'],
+  ['filterCoreVolume', '13-point', 'Volume spike', 'Skips a 13-point trade unless the last finished candle traded on above-average volume (Nifty futures volume at least 1.2 times the last 20 candles).'],
   ['filterCoreTime', '13-point', 'Time blocks', 'No new 13-point trades from 12:30 to 1:00 pm, or from 3:00 pm onward (India time).']
 ];
 const fetcher = (url, init) => fetch(url, init);
@@ -57,7 +58,7 @@ export default function EntryFilters() {
     <p className="ef-intro">Filters are off unless you turn them on. A filter that is switched on stops any buy that fails it, whether automatic or by hand, and tells you why. With a filter off, nothing is stopped. Each trade is labelled with the filters it followed.</p>
     {card('M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3', 'Practice versions', 'Pretend trades only. Never sent to FYERS.',
       <section className="ef-row ef-one">
-        <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, volume spike, retest first, room check, time blocks). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
+        <div className="ef-text"><h3>Try every filter version as practice</h3><p className="tm-help">When a setup appears, your server also opens a pretend trade for each version (standard, bigger stop, strong candle, volume spike, retest first, room check, time blocks, 13-point volume spike). They run at the same time, even while real money is on. See them in Positions and in the Journal under Practice versions.</p></div>
         <div className="ef-cell">{sw(practice, 'practice-settings', 'paperVariants', 'Run the practice versions')}</div>
       </section>)}
     {card('M13 2L4 14h7l-1 8 9-12h-7z', 'Automatic buying', <><span className="ef-sub-practice">Practice buys whenever its rules are met, with pretend money.</span><span className="ef-sub-real">Real buys only while real money is allowed today.</span></>, <>{cols}{AUTO.map(row)}{spreadRow}</>)}

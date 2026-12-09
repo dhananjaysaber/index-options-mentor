@@ -110,8 +110,8 @@ test('v63 Scalp uses a 4-column seven-check grid, one Mentor-selected BUY, SELL,
   assert.match(css, /fyers-ref-dot:nth-child\(7\)/);
   assert.match(css, /grid-column:3 \/ span 2/);
   assert.match(view, /const selectedSide = \['CE', 'PE'\]\.includes\(ev\.side\)/);
-  assert.match(view, /className="fyers-ref-scalp-buy"/);
-  assert.match(view, /className="fyers-ref-scalp-sell"/);
+  assert.match(view, /className="fyers-ref-scalp-buy iom-btn"/);
+  assert.match(view, /className="fyers-ref-scalp-sell iom-btn"/);
   assert.match(view, /onClick=\{manual\}/);
   assert.doesNotMatch(view, /Buy CE<\/button>|Buy PE<\/button>/);
   assert.doesNotMatch(view, /<RefSwitch/);

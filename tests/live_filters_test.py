@@ -68,7 +68,24 @@ class MarketReadings(unittest.TestCase):
         self.assertFalse(m.evidence(t,25008)['retest']['ok'])
         self.assertTrue(m.evidence(t,25002)['retest']['ok'])
         self.assertFalse(m.evidence(t,24999)['retest']['ok'])
+class CoreVolumeReading(unittest.TestCase):
+    def test_13_point_reads_the_last_finished_futures_candle(self):
+        from market import Market
+        import threading
+        B=180*9805555
+        rows=[[B+180*i,1,1,1,1,100] for i in range(21)];rows[20][5]=260
+        m=Market.__new__(Market);m.lock=threading.RLock();m.futures=rows;m.runs={}
+        m.clock=lambda:B+180*21+30       # candle 20 has just finished
+        self.assertEqual(m.evidence({},25000)['volumeRatio'],2.6)
+        m.clock=lambda:B+180*40          # no futures candle for that time: no reading, so the filter would block
+        self.assertIsNone(m.evidence({},25000)['volumeRatio'])
 class FilterRuntime(Base):
+    def test_status_reports_every_filter_for_both_strategies(self):
+        out=self.runtime.status()['filterWhy']
+        self.assertEqual({r['key'] for r in out['SCALP']['rows']},{'filterScalpStop','filterScalpCandle','filterScalpVolume','filterScalpRetest'})
+        self.assertEqual({r['key'] for r in out['CORE']['rows']},{'filterCoreRoom','filterCoreTime','filterCoreVolume'})
+        self.assertTrue(all(r['on'] is False for r in out['SCALP']['rows']))
+
     def auto(self):
         id=str(uuid.uuid4());return id,self.runtime.prepare(id,'SCALP',True)
     def test_defaults_all_off(self):
@@ -117,3 +134,43 @@ class FilterRuntime(Base):
         with self.assertRaisesRegex(ValueError,'INVALID_SETTINGS'):self.runtime.set_settings({'filterCoreRoom':'yes'})
 for n in [n for n in dir(Base) if n.startswith('test_')]:setattr(FilterRuntime,n,None)
 if __name__=='__main__':unittest.main()
+
+
+class FilterReportTests(unittest.TestCase):
+    """The screen's reason panel: every filter of the strategy, in plain words."""
+    def test_report_names_the_failing_filter_and_shows_off_ones(self):
+        ticket={'underlyingEntry':25915,'underlyingStop':25930,'scalpAtrAtEntry':20,'scalpBodyRatioAtEntry':0.71}
+        settings={'filterScalpStop':True,'filterScalpVolume':True}
+        out=filters.report(settings,'SCALP',ticket,None,0,{'volumeRatio':0.69,'retest':{'ok':False,'ran':None,'now':None}})
+        by={r['key']:r for r in out['rows']}
+        self.assertEqual(out['blocked'],'filterScalpVolume')
+        self.assertEqual(out['reason'],'ENTRY_FILTER_VOLUME')
+        self.assertEqual(by['filterScalpVolume']['state'],'fail')
+        self.assertIn('0.69x',by['filterScalpVolume']['text'])
+        self.assertEqual(by['filterScalpStop']['state'],'pass')
+        self.assertEqual(by['filterScalpRetest']['state'],'off')   # switched off: never blocks
+        self.assertFalse(by['filterScalpRetest']['would'])         # but shows what it would have done
+
+    def test_report_with_nothing_on_never_blocks(self):
+        out=filters.report({},'SCALP',{'underlyingEntry':1,'underlyingStop':1},None,0,{})
+        self.assertIsNone(out['blocked'])
+
+    def test_report_without_a_setup_says_unchecked(self):
+        out=filters.report({'filterScalpStop':True},'SCALP',None,None,0,None)
+        self.assertFalse(out['hasSetup'])
+        self.assertTrue(all(r['state']=='unchecked' or r['state']=='off' for r in out['rows']))
+        self.assertIsNone(out['blocked'])
+
+    def test_report_and_check_agree(self):
+        ticket={'underlyingEntry':25915,'underlyingStop':25924,'scalpAtrAtEntry':20,'scalpBodyRatioAtEntry':0.5}
+        settings={'filterScalpStop':True,'filterScalpCandle':True,'filterScalpVolume':True,'filterScalpRetest':True}
+        ev={'volumeRatio':1.5,'retest':{'ok':True,'ran':3,'now':1}}
+        self.assertEqual(filters.check(settings,'SCALP',ticket,None,0,ev)['reason'],filters.report(settings,'SCALP',ticket,None,0,ev)['reason'])
+
+    def test_13_point_volume_spike_blocks_without_a_reading_and_passes_with_one(self):
+        on={'filterCoreVolume':True}
+        self.assertEqual(filters.check(on,'CORE',{},None,0,{'volumeRatio':None})['reason'],'ENTRY_FILTER_VOLUME')
+        self.assertEqual(filters.check(on,'CORE',{},None,0,{'volumeRatio':0.9})['reason'],'ENTRY_FILTER_VOLUME')
+        self.assertTrue(filters.check(on,'CORE',{},None,0,{'volumeRatio':1.3})['ok'])
+        self.assertTrue(filters.check({'filterCoreVolume':True},'SCALP',{},None,0,{})['ok'])   # 13-point filter never touches Scalp
+        self.assertIn('filterCoreVolume',filters.KEYS)

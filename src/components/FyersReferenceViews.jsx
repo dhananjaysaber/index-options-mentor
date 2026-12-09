@@ -12,6 +12,8 @@ import { tradeFor } from '../services/mainScreenPractice.js';
 import { coreScreenRule } from './CoreQuickActions.jsx';
 import { limitEstimate } from '../services/maxLots.js';
 import MentorWorkflow from './MentorWorkflow.jsx';
+import EntryWhy from './EntryWhy.jsx';
+import { explainEntry } from '../services/entryWhy.js';
 import CoreQuickActions from './CoreQuickActions.jsx';
 import PositionAlertBanner from './PositionAlertBanner.jsx';
 import { chartPosition } from '../services/serverTradeDetails.js';
@@ -114,7 +116,12 @@ function Pnl({ position, quote }) {
 }
 function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMentor, history, liveQuote, onOpen, onExit, server }) {
   const [tab,setTab] = useState('open');
-  const today = countedTrades(dedupeHistory(history)).filter(row=>row.closedAt && new Date(row.closedAt).toDateString()===new Date().toDateString());
+  const todayAll = countedTrades(dedupeHistory(history)).filter(row=>row.closedAt && new Date(row.closedAt).toDateString()===new Date().toDateString());
+  // The same rule as the Positions screen: your own trades are counted; practice versions and the two tests are shown apart,
+  // because they copy the same setup (a test can even save one trade twice) and would be counted twice.
+  const isVersion = row => Boolean(row?.paperVariant), isTest = row => String(totalGroup(row)).startsWith('research');
+  const today = todayAll.filter(row=>!isVersion(row)&&!isTest(row)), versionRows = todayAll.filter(isVersion), testRows = todayAll.filter(isTest);
+  const tradeRow = (row,index)=><div className="fyers-ref-list-row" key={row.id||index}><strong>{row.symbol}</strong><span>{isSpreadRecord(row)?'Spread':isScalpRecord(row)?'Scalp':'13-Point'} · {(typeof row.paperVariant==='string'&&row.paperVariant?row.paperVariant:sourceName(row)).toUpperCase()} · {moneyType(row).toUpperCase()}</span>{resultExclusion(row) ? <span>{resultExclusion(row)} · not counted</span> : <span className={Number(row.pnl)>=0?'positive':'danger'}>{Number(row.pnl)>=0?'+':'−'}{money(Math.abs(Number(row.pnl)||0))}</span>}</div>;
   const alerts = [['13-POINT',corePosition,coreMentor],['SCALP',scalpPosition,scalpMentor]].filter(([,position,mentor])=>position && mentor?.alertLevel && mentor.alertLevel!=='none');
   const core = corePosition, scalp = scalpPosition;
   const rows = [['13-POINT',core,'core'],['SCALP',scalp,'scalp']];
@@ -123,7 +130,11 @@ function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMent
       <div role="tablist" aria-label="Positions, trades and alerts">{[['open','Open positions',Number(Boolean(core)) + Number(Boolean(scalp)) + server.trades.length],['today',"Today's trades",today.length],['alerts','Alerts',alerts.length]].map(([id,text,total])=><button type="button" role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>setTab(id)} key={id}>{text} · {total}</button>)}</div>
       <button type="button" className="fyers-ref-open-all" onClick={onOpen}>All positions ›</button>
     </div>
-    {tab==='today' && (today.length ? today.map((row,index)=><div className="fyers-ref-list-row" key={row.id||index}><strong>{row.symbol}</strong><span>{isSpreadRecord(row)?'Spread':isScalpRecord(row)?'Scalp':'13-Point'} · {sourceName(row).toUpperCase()} · {moneyType(row).toUpperCase()}</span>{resultExclusion(row) ? <span>{resultExclusion(row)} · not counted</span> : <span className={Number(row.pnl)>=0?'positive':'danger'}>{Number(row.pnl)>=0?'+':'−'}{money(Math.abs(Number(row.pnl)||0))}</span>}</div>) : <p className="fyers-ref-list-empty">No completed practice trades today.</p>)}
+    {tab==='today' && <>
+      {today.length ? today.map(tradeRow) : <p className="fyers-ref-list-empty">No completed trades of your own today.</p>}
+      {versionRows.length>0 && <><p className="fyers-ref-list-empty">Practice versions · {versionRows.length} (copies of the same setups, not in your count)</p>{versionRows.map(tradeRow)}</>}
+      {testRows.length>0 && <><p className="fyers-ref-list-empty">Test records · {testRows.length} (Score 60+ and 72+ tests can save the same trade, not in your count)</p>{testRows.map(tradeRow)}</>}
+    </>}
     {tab==='alerts' && (alerts.length ? alerts.map(([name,position,mentor])=><div className="fyers-ref-list-row" key={name}><strong>{mentor.title}</strong><span>{name} · {position.symbol}</span><span>{mentor.reason || mentor.copy || ''}</span></div>) : <p className="fyers-ref-list-empty">No alerts for open practice positions.</p>)}
     {tab==='open' && <><div className="fyers-ref-position-columns"><span>Instrument</span><span>Strategy</span><span>Qty</span><span>Entry</span><span>Fresh LTP</span><span>Est. P&L</span><span></span></div>
     {rows.map(([name,position,strategy])=>{
@@ -162,6 +173,7 @@ export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketData
         <FyersCoreDecision snapshot={snapshot} liveQuote={liveQuote} settings={settings} marketDataReady={marketDataReady} mode={mode} onDetail={()=>onNavigate('detail')} onTicket={()=>onNavigate('ticket')} serverPlan={check.plan}/>
         <FyersMarketContext snapshot={snapshot}/>
         {corePosition && <LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/>}
+        <EntryWhy why={explainEntry({ check, status: server.status, strategy: 'CORE', held: tradeFor(server.trades, 'CORE'), buying: server.pending.CORE === 'buy', screenReason: corePosition ? '' : (screen.manual?.reason || '') })} message={server.messages.CORE}/>
         <div className="fyers-ref-actions">
 
           <CoreQuickActions snapshot={snapshot} marketDataReady={marketDataReady} position={corePosition} onExit={meta=>onExit('core',meta)} server={server}/>
@@ -188,7 +200,7 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
   const buyName = server.real ? 'Real-money buy' : 'Practice buy';
   const ready = !check.blocked && !buying;
   const shown = check.plan ? { lots:check.plan.lots, quantity:check.plan.quantity, premiumCost:check.plan.premiumCost } : limitEstimate(sizing, server.status?.settings?.maxLots, Number(option.lotSize));
-  const message = server.messages.SCALP?.message || (check.blocked && check.why !== check.label ? check.why : '');
+  const why = explainEntry({ check, status: server.status, strategy: 'SCALP', held, buying, screenReason: ev.reason });
   function manual() { server.buy('SCALP', screen); }
   function sell() {
     if (held) server.sell(held);
@@ -212,16 +224,16 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
           <div className="fyers-ref-notice">Stop price is an estimate</div>
           <p className="fyers-ref-mentor"><b>MENTOR SAYS · </b>{ev.reason || 'Waiting for confirmed three-minute scalp structure.'}</p>
         </section>
+        <EntryWhy why={why} message={server.messages.SCALP}/>
         <div className="fyers-ref-actions">
 
-          <div className="fyers-ref-scalp-order-actions">
-            <button type="button" className="fyers-ref-scalp-buy" disabled={!ready} onClick={manual} aria-label={selectedSide ? `${buyName} Mentor-selected ${selectedSide} scalp` : `${buyName}: wait for Mentor scalp direction`}>
+          <div className="fyers-ref-scalp-order-actions iom-fixed">
+            <button type="button" className="fyers-ref-scalp-buy iom-btn" disabled={!ready} onClick={manual} aria-label={selectedSide ? `${buyName} Mentor-selected ${selectedSide} scalp` : `${buyName}: wait for Mentor scalp direction`}>
               <span>{selectedSide ? `${word} BUY ${selectedSide}` : `${word} BUY · WAIT`}</span>
               {ready ? <small className="buy-size"><span>{shown.lots} {shown.lots === 1 ? 'lot' : 'lots'}</span><b>{money(shown.premiumCost)}</b></small> : <small>{buying ? 'Sending…' : check.label}</small>}
             </button>
-            <button className="fyers-ref-scalp-sell" type="button" disabled={held ? held.selling || held.entry == null || server.pending.SCALP === 'sell' : !position} onClick={sell}>{sellWord} SELL</button>
+            <button className="fyers-ref-scalp-sell iom-btn" type="button" disabled={held ? held.selling || held.entry == null || server.pending.SCALP === 'sell' : !position} onClick={sell}>{sellWord} SELL</button>
           </div>
-          {message && <p className={`main-practice-note is-${server.messages.SCALP?.kind || 'hint'}`} role="status">{message}</p>}
         </div>
       </div>
     </div>
@@ -296,7 +308,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       <PageGear title="Positions settings">
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
         <GearRow title="Numbers on the chips" note="Total trades today (open + closed), only open now, or only closed today."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['total','Total'],['open','Open'],['closed','Closed']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
-        <GearRow title="Practice versions in All" note="Show the 8 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
+        <GearRow title="Practice versions in All" note="Show the 9 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
       </PageGear></div>
     {numbers==='total' && <p className="pg-legend">Numbers = trades today (open + closed).</p>}
     <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/>

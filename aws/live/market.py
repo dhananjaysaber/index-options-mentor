@@ -226,7 +226,9 @@ class Market:
         result={'volumeRatio':None,'retest':{'ok':False,'ran':None,'now':None}}
         try:
             with self.lock:rows=list(self.futures)
-            result['volumeRatio']=candle_volume_ratio(rows,ticket.get('scalpLatestCompletedCandleTime'))
+            # 13-point has no 3-minute candle of its own, so it reads the last candle that has finished.
+            stamp=ticket.get('scalpLatestCompletedCandleTime') or (int(self.clock()//180)*180-180)
+            result['volumeRatio']=candle_volume_ratio(rows,stamp)
         except Exception:
             pass
         try:
