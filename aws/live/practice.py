@@ -25,6 +25,7 @@ from orders import Orders, TERMINAL, encoded
 from planner import EntryPlanner, decimal
 from execution import Execution
 from manager import Manager
+import filters
 from runtime import Runtime
 
 TZ = ZoneInfo('Asia/Kolkata')
@@ -32,8 +33,9 @@ ACCOUNT = 'SERVER-PRACTICE'
 NOTE = 'Server practice: pretend money. No order was sent to FYERS. Result is before charges.'
 CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not closed on the day it was opened. '
               'No sale price or profit and loss is recorded.')
+# Every entry filter is a Practice setting too. Built from the filter list so a new filter cannot be left out.
 SETTINGS = {'tradeAmount', 'maxLots', 'minLots', 'mentorAutoOpen', 'scalpAutoOpen', 'spreadAutoOpen',
-            'filterScalpStop', 'filterScalpCandle', 'filterCoreRoom', 'filterCoreTime', 'paperVariants'}
+            'paperVariants'} | set(filters.KEYS)
 
 
 def day(stamp):

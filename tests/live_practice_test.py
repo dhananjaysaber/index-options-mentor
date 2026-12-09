@@ -233,6 +233,12 @@ class SameRulesTests(Case):
         self.feed.at(240)
         self.assertEqual(again.request_exit(id)['state'], 'CLOSED')
 
+    def test_every_entry_filter_can_be_switched_on_for_practice(self):
+        import filters
+        for key in filters.KEYS:
+            self.practice.set_settings({key: True})
+            self.assertIs(self.practice.status()['settings'][key], True, key)
+
     def test_automatic_practice_buys_are_off_until_switched_on_and_only_practice_settings_exist(self):
         self.tick(); self.assertEqual(self.rows(), [])
         with self.assertRaisesRegex(ValueError, 'INVALID_SETTINGS'): self.practice.set_settings({'controlledResearch': False})
