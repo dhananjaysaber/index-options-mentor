@@ -76,3 +76,47 @@ test('risk and reward in rupees; locked button wording', () => {
   assert.equal(lockedWord({ label: 'Waiting' }), 'Locked · see reasons');
   assert.equal(lockedWord({ label: 'Real is locked' }), 'Real is locked');
 });
+
+import { openTrade } from '../src/services/approval.js';
+const clean = value => JSON.parse(JSON.stringify(value).replace(/\u2060/g, ''));
+const heldPE = { strategy: 'SCALP', real: false, entry: 240.85, lastPrice: 243.52, quantity: 195, stop: 231.7,
+  details: { peakUnrealizedPnl: 1072.5, optionTrailingArmAtGrossPnl: 1409, optionTrailingActive: false } };
+
+test('open trade: shows buy, now, stop with the rupee loss, best so far, and that protection has not started', () => {
+  const a = clean(scalpApproval({ ev: {}, status, held: heldPE, check: ok, marketDataReady: true }));
+  assert.equal(a.state, 'open');
+  assert.equal(a.chip, 'TRADE OPEN');
+  assert.match(a.headline, /Trade open · now \+₹521 \(\+1\.1%\)/);
+  assert.match(a.sub, /Bought ₹240\.85\. Best so far \+₹1,073 \(\+2\.3%\)\./);
+  const row = a.reasons.find(r => r.name === 'Profit protection');
+  assert.equal(row.kind, 'wait');
+  assert.match(row.text, /Not started\. Starts at \+3% \(₹1,409\)\. ₹337 more to go\./);
+  const by = Object.fromEntries(a.grid.map(c => [c.label, c.value]));
+  assert.equal(by.Buy, '₹240.85'); assert.equal(by.Now, '₹243.52');
+  assert.match(by.Stop, /₹231\.70 · −₹1,784/);
+  assert.match(by['Best so far'], /\+₹1,073/);
+});
+
+test('open trade: when protection is on it says where it sells', () => {
+  const held = { ...heldPE, lastPrice: 248.85, details: { peakUnrealizedPnl: 1560, optionTrailingArmAtGrossPnl: 1409, optionTrailingActive: true, optionTrailingFloorPnl: 780 } };
+  const a = clean(openTrade(held));
+  assert.match(a.sub, /Protection is on\. It sells if profit falls to \+₹780\./);
+  assert.equal(a.reasons[0].kind, 'ok');
+  assert.equal(a.grid.find(c => c.label === 'Sells at').value, '₹244.85 · +₹780');
+});
+
+test('open trade: the early-lock version shows its own stop; the normal row stays not started', () => {
+  const held = { ...heldPE, details: { ...heldPE.details, trailStyle: 'EARLY_LOCK', optionTrailingActive: true, optionTrailingFloorPnl: -235 } };
+  const a = openTrade(held);
+  assert.equal(a.reasons.find(r => r.name === 'Profit protection').kind, 'wait');
+  const lock = a.reasons.find(r => r.name === 'Early lock (this version)');
+  assert.equal(lock.kind, 'ok');
+  assert.match(lock.text, /0\.5% below the buy price/);
+  assert.equal(a.grid.find(c => c.label === 'Sells at').danger, true);
+});
+
+test('open trade: without prices the old plain wording is kept', () => {
+  const a = scalpApproval({ ev: {}, status, held: { strategy: 'SCALP', real: false }, check: ok, marketDataReady: true });
+  assert.equal(a.state, 'open');
+  assert.match(a.headline, /trade is open/);
+});

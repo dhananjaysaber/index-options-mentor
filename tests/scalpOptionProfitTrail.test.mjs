@@ -134,3 +134,27 @@ test('looser profit rule arms at +6% and keeps 70% of the best profit; the stand
   assert.equal(later.optionTrailingFloorPnl, 700);
   assert.match(later.optionTrailPolicy, /looser profit rule/);
 });
+
+test('early profit lock: at +1.5% the stop moves to 0.5% below the buy price; +3% hands over to the normal rule; other trades are unchanged', async () => {
+  const { updateLivePosition } = await import('../src/engine/managedPosition.js');
+  const { computeEarlyLockFloor, isScalpOptionTrailBreached } = await import('../src/engine/scalpOptionTrail.js');
+  assert.equal(computeEarlyLockFloor({ entryPrice: 100, quantity: 100, peakGrossPnl: 100 }).active, false, '+1% is below the 1.5% start');
+  const armed = computeEarlyLockFloor({ entryPrice: 100, quantity: 100, peakGrossPnl: 150 });
+  assert.equal(armed.active, true);
+  assert.equal(armed.floorPnl, -50, '0.5% of 10,000 below the buy price');
+  const position = { strategyFamily: 'SCALP', side: 'CE', entry: 100, quantity: 100, currentPrice: 100,
+    underlyingEntry: 26000, underlyingStop: 25900, peakUnrealizedPnl: 0, trailStyle: 'EARLY_LOCK' };
+  const now = new Date().toISOString();
+  const early = updateLivePosition(position, 101.6, 26001, null, now);
+  assert.equal(early.optionTrailingActive, true);
+  assert.equal(Math.round(early.optionTrailingFloorPnl), -50);
+  assert.match(early.optionTrailPolicy, /early profit lock/);
+  const fell = updateLivePosition({ ...early, lastOptionQuoteAt: now }, 99.4, 26000, null, now);
+  assert.equal(Math.round(fell.optionTrailingFloorPnl), -50, 'the floor never goes down');
+  assert.equal(isScalpOptionTrailBreached({ ...fell, lastOptionQuoteAt: now, currentUnrealizedPnl: -60 }), true);
+  assert.equal(isScalpOptionTrailBreached({ ...fell, lastOptionQuoteAt: now, currentUnrealizedPnl: -40 }), false);
+  const handed = updateLivePosition({ ...early, lastOptionQuoteAt: now }, 104, 26001, null, now);
+  assert.equal(Math.round(handed.optionTrailingFloorPnl), 200, 'from +3% the normal 50% rule takes over');
+  const plain = updateLivePosition({ ...position, trailStyle: undefined }, 101.6, 26001, null, now);
+  assert.equal(plain.optionTrailingActive, false, 'the standard rule does not start before +3%');
+});

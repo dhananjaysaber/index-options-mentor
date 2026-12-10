@@ -19,6 +19,10 @@ export const SCALP_OPTION_QUOTE_FRESH_MS = 6000;
 export const SCALP_LOOSE_TRAIL_ARM_PCT = 0.06;
 export const SCALP_LOOSE_TRAIL_KEEP_RATIO = 0.7;
 
+// Practice-only "early profit lock" version: once the option is up 1.5% the stop moves to 0.5% below the buy price.
+export const SCALP_EARLY_LOCK_ARM_PCT = 0.015;
+export const SCALP_EARLY_LOCK_FLOOR_PCT = -0.005;
+
 const valid = value => Number.isFinite(Number(value)) ? Number(value) : null;
 
 export function computeScalpOptionTrail({
@@ -69,4 +73,17 @@ export function isScalpOptionTrailBreached(position, nowMs = Date.now()) {
   const pnl = valid(position?.currentUnrealizedPnl);
   const qty = valid(position?.quantity);
   return floor != null && pnl != null && qty != null && qty > 0 && pnl <= floor;
+}
+
+export function computeEarlyLockFloor({ entryPrice, quantity, peakGrossPnl, previousFloorPnl = null }) {
+  const entry = valid(entryPrice);
+  const qty = valid(quantity);
+  const peak = valid(peakGrossPnl);
+  if (entry == null || qty == null || peak == null || entry <= 0 || qty <= 0) return { active: false, floorPnl: null };
+  const investment = entry * qty;
+  const previous = previousFloorPnl == null || previousFloorPnl === '' ? null : valid(previousFloorPnl);
+  const armed = peak >= investment * SCALP_EARLY_LOCK_ARM_PCT || previous != null;
+  if (!armed) return { active: false, floorPnl: null };
+  const floor = investment * SCALP_EARLY_LOCK_FLOOR_PCT;
+  return { active: true, floorPnl: previous == null ? floor : Math.max(previous, floor) };
 }

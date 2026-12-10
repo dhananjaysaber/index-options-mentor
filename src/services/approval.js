@@ -23,9 +23,47 @@ function context(status, held) {
   return held?.real || status?.money?.mode === 'REAL' ? 'Real money' : 'Practice';
 }
 
+const signed = value => (Number(value) < 0 ? '−' : '+') + '\u2060' + rupees(Math.abs(Number(value)));
+const price = value => '₹' + Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pctText = value => (Number(value) < 0 ? '−' : '+') + Math.abs(Number(value)).toLocaleString('en-IN', { maximumFractionDigits: 1 }) + '%';
+
+/** What an open trade shows: where it stands, the stop, the best profit so far, and whether profit protection has started. */
+export function openTrade(held) {
+  const entry = num(held?.entry), last = num(held?.lastPrice), qty = num(held?.quantity);
+  if (entry === null || last === null || qty === null || !(entry > 0) || !(qty > 0)) return null;
+  const d = held.details || {};
+  const invest = entry * qty, now = (last - entry) * qty;
+  const peak = num(d.peakUnrealizedPnl), arm = num(d.optionTrailingArmAtGrossPnl), floor = num(d.optionTrailingFloorPnl), stop = num(held.stop);
+  const early = d.trailStyle === 'EARLY_LOCK';
+  const protectionOn = d.optionTrailingActive === true && floor !== null && !(early && floor < 0);
+  const lockOn = early && d.optionTrailingActive === true && floor !== null && floor < 0;
+  const reasons = [];
+  if (protectionOn) reasons.push({ name: 'Profit protection', text: `On. Sells if profit falls to ${signed(floor)}.`, kind: 'ok' });
+  else if (arm !== null) reasons.push({ name: 'Profit protection', text: `Not started. Starts at +${Math.round((arm / invest) * 1000) / 10}% (${rupees(arm)}).${peak !== null && arm > peak ? ` ${rupees(arm - Math.max(0, peak))} more to go.` : ''}`, kind: 'wait' });
+  if (early) {
+    const at = invest * 0.015;
+    reasons.push(lockOn
+      ? { name: 'Early lock (this version)', text: `On. Stop is at ${price(entry + floor / qty)}, 0.5% below the buy price.`, kind: 'ok' }
+      : { name: 'Early lock (this version)', text: `Starts at +1.5% (${rupees(at)}).${peak !== null && at > peak ? ` ${rupees(at - Math.max(0, peak))} more to go.` : ''}`, kind: 'wait' });
+  }
+  const sellsAt = (protectionOn || lockOn) ? { label: 'Sells at', value: `${price(entry + floor / qty)} · ${signed(floor)}`, danger: floor < 0 } : null;
+  const grid = [
+    { label: 'Buy', value: price(entry) }, { label: 'Now', value: price(last) },
+    sellsAt || (stop !== null ? { label: 'Stop', value: `${price(stop)} · ${signed((stop - entry) * qty)}`, danger: true } : null),
+    peak !== null ? { label: 'Best so far', value: signed(peak) } : null
+  ].filter(Boolean);
+  return {
+    headline: `Trade open · now ${signed(now)} (${pctText((now / invest) * 100)})`,
+    sub: protectionOn ? `Protection is on. It sells if profit falls to ${signed(floor)}.` : `Bought ${price(entry)}.${peak !== null ? ` Best so far ${signed(peak)} (${pctText((peak / invest) * 100)}).` : ''}`,
+    reasons, grid
+  };
+}
+
 function shell({ strategy, status, held, check, buying }) {
   const ctx = `${context(status, held)} · ${strategy === 'CORE' ? '13-point' : 'Scalp'}`;
   if (buying) return { state: 'sending', tone: 'info', chip: 'SENDING', headline: 'Sending your buy…', sub: 'Wait for the server to confirm.', reasons: [], context: ctx };
+  const detail = held ? openTrade(held) : null;
+  if (held && detail) return { state: 'open', tone: 'info', chip: 'TRADE OPEN', ...detail, context: ctx };
   if (held) return { state: 'open', tone: 'info', chip: 'TRADE OPEN', headline: `A ${strategyName(held.strategy)} ${held.real ? 'real-money' : 'practice'} trade is open`, sub: 'Only one trade at a time. Sell it before a new buy.', reasons: [], context: ctx };
   if (check?.label === 'Trade already open') return { state: 'open', tone: 'info', chip: 'TRADE OPEN', headline: String(check.why || 'A trade is open').split('. ')[0].replace(/\.$/, ''), sub: 'Only one trade at a time. Sell it before a new buy.', reasons: [], context: ctx };
   return null;

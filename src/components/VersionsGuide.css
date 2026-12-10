@@ -1,0 +1,5 @@
+.vg-page .vg-row { display: block !important; }
+.vg-page .vg-row .ef-text { max-width: none !important; width: auto !important; }
+.vg-page .vg-row .tm-help { margin: 4px 0; font-size: 12.5px; line-height: 1.4; }
+.vg-page .vg-row b { color: #d9b779; }
+.vg-new { font: 700 10px sans-serif; background: #2ECC8F; color: #06210f; border-radius: 6px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; }

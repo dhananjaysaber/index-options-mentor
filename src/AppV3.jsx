@@ -19,6 +19,7 @@ import MentorFooter from './components/MentorFooter.jsx';
 import SettingsPanel from './components/SettingsPanel.jsx';
 import PhoneMenu from './components/PhoneMenu.jsx';
 import StrategiesScreen from './components/StrategiesScreen.jsx';
+import VersionsGuide from './components/VersionsGuide.jsx';
 import SettingsMoneySwitch from './components/SettingsMoneySwitch.jsx';
 import { openSettingsSection, takeSettingsSection } from './services/settingsSection.js';
 import ModeSettingsModal from './components/ModeSettingsModal.jsx';
@@ -488,6 +489,12 @@ export default function AppV3() {
     }
   }
 
+  useEffect(() => {
+    const open = event => { if (event.detail === 'versions-guide') navigate('versions-guide'); };
+    window.addEventListener('iom-go-view', open);
+    return () => window.removeEventListener('iom-go-view', open);
+  });
+
   function navigate(next) {
     setView(next);
     setMobileMenuOpen(false);
@@ -599,6 +606,7 @@ export default function AppV3() {
           history={history} snapshot={snapshot} coreMentor={coreMentor} scalpMentor={scalpMentor}
           alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} onExit={exitStrategy} server={server}/>}
         {view === 'strategies' && <StrategiesScreen/>}
+        {view === 'versions-guide' && <VersionsGuide/>}
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {(view === 'analysis' || view === 'archive-analysis') && <div className="fyers-ref-page fyers-ref-analysis">
@@ -671,6 +679,7 @@ function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, set
       <NavButton active={view === 'analysis'} onClick={() => navigate('analysis')} icon="◫" label="Analysis" />
       <NavButton active={view === 'archive' || view === 'archive-analysis'} onClick={() => navigate('archive')} icon="↺" label="Trade Archive" />
       <NavButton active={view === 'settings'} onClick={() => navigate('settings')} icon="⚙" label="Settings" />
+      <NavButton active={view === 'versions-guide'} onClick={() => navigate('versions-guide')} icon="📖" label="Versions guide" />
       <div className="sidebar-divider" />
       <div className="sidebar-section-label">AUTOMATION</div>
       {[['13-point', 'mentorAutoOpen', 'CORE'], ['Scalp', 'scalpAutoOpen', 'SCALP']].map(([name, key, strategy]) => {
@@ -702,7 +711,7 @@ function MobileDrawer({ view, navigate, positionCount, onClose, brokerStatus, mo
 }
 
 function NavButton({ active, onClick, icon, label }) {
-  return <button type="button" className={`sidebar-nav-button ${active ? 'active' : ''}`} onClick={onClick}><span><UiIcon name={label === 'Scalp' ? 'scalp' : label === 'Strategies' ? 'strategies' : label === 'Trade journal' || label === 'Trade Archive' ? 'journal' : label === 'Analysis' ? 'analysis' : label === 'Settings' ? 'settings' : 'trade'} /></span><strong>{label}</strong></button>;
+  return <button type="button" className={`sidebar-nav-button ${active ? 'active' : ''}`} onClick={onClick}><span><UiIcon name={label === 'Scalp' ? 'scalp' : label === 'Strategies' ? 'strategies' : label === 'Trade journal' || label === 'Trade Archive' || label === 'Versions guide' ? 'journal' : label === 'Analysis' ? 'analysis' : label === 'Settings' ? 'settings' : 'trade'} /></span><strong>{label}</strong></button>;
 }
 
 // Keep browser-completed exits when an older Google Sheets sync returns later.

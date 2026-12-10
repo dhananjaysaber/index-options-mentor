@@ -29,7 +29,7 @@ REASON=re.compile(r'[A-Z_]{3,60}')
 DETAILS=('side','openedAt','underlyingEntry','underlyingStop','underlyingTarget','scalpMaxHoldMinutes',
          'scalpTrailingActive','scalpTrailingFloorR','optionTrailingActive','optionTrailingFloorPnl',
          'coreOptionTrailingActive','coreOptionTrailingFloorPnl','coreTargetIndexTrailActive',
-         'coreTargetIndexTrailStop')
+         'coreTargetIndexTrailStop','peakUnrealizedPnl','optionTrailingArmAtGrossPnl','trailStyle','bestR')
 CLOSED_SHOWN=6
 NOT_STRATEGY_EXITS={'USER_EXIT','END_OF_DAY','PROTECTION_FAILED','PROTECTION_LOST','STOP_NOT_FILLED','STOP_PART_FILLED','CLOSED_OUTSIDE_APP'}
 
@@ -48,6 +48,7 @@ class Runtime:
         self.analysis_scalp=False
         # Practice-only looser profit rule for Scalp (later trail start, more profit kept). Never set on the real runtime.
         self.loose_trail=False
+        self.early_lock=False
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
         self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None;self.attention_detail=None;self.timings={}
@@ -197,8 +198,9 @@ class Runtime:
             if not verdict['ok']:raise ValueError(verdict['reason'] or 'ENTRY_FILTER_BLOCKED')
             if automatic or verdict['tags'] and not verdict['tags'][0].endswith('standard'):
                 ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
-            if automatic and analysis_pick:ticket=self._analysis_mark(ticket)
+            if automatic and analysis_pick:ticket=self._analysis_mark(ticket,[t for t in verdict['tags'] if not t.endswith('standard')])
             if self.loose_trail and strategy=='SCALP':ticket={**ticket,'trailStyle':'LOOSE'}
+            if self.early_lock and strategy=='SCALP':ticket={**ticket,'trailStyle':'EARLY_LOCK'}
             plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get(),self.lot_limit.get_min())
             plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
             with self.orders.transaction() as db:
@@ -216,7 +218,7 @@ class Runtime:
         except (TypeError,ValueError):return None
         return ticket if score>=self.ANALYSIS_MIN_SCORE else None
     @staticmethod
-    def _analysis_mark(ticket):
+    def _analysis_mark(ticket,extra_tags=()):
         evaluation=ticket.get('scalpEntryEvaluation') or {}
         readings={}
         stop=evaluation.get('riskPoints');atr=evaluation.get('atr');spot=evaluation.get('spot');trigger=evaluation.get('trigger')
@@ -226,7 +228,7 @@ class Runtime:
         why=ticket.get('scalpAutoRejectReason')
         readings['autoSkipReason']=why if isinstance(why,str) and why else 'Automatic Scalp rules were met.'
         return {**ticket,'initiatedBy':'MENTOR','openedByMentor':True,'entryMethod':'AUTO','manualResearch':False,'scalpManualOverride':False,
-                'entryFilters':['Scalp · every setup'],'entryFilterReadings':readings}
+                'entryFilters':['Scalp · every setup',*extra_tags],'entryFilterReadings':{**readings,**(ticket.get('entryFilterReadings') or {})}}
     def _initial_stop(self,ticket):
         tick=decimal(self.execution.planner.validate_contract(ticket['symbol'])['tick_size'])
         return tick,(decimal(ticket.get('hardOptionStop'))/tick).to_integral_value(rounding=ROUND_FLOOR)*tick

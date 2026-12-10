@@ -31,6 +31,8 @@ export const REASONS = {
   ENTRY_FILTER_CANDLE: 'Buy refused: the Strong candle check is on and the signal candle is too weak.',
   ENTRY_FILTER_VOLUME: 'Buy refused: the Volume spike check is on and this breakout candle did not trade on extra volume (or the volume could not be read).',
   ENTRY_FILTER_RETEST: 'Buy refused: the Retest first check is on. Wait for the price to run past the break level and come back close to it.',
+  ENTRY_FILTER_MIN_STOP: 'Buy refused: the Minimum stop check is on and the Nifty stop is under 10 points away.',
+  ENTRY_FILTER_CUTOFF: 'Buy refused: the Late-day cutoff check is on and new Scalp trades are paused from 2:30 pm.',
   ENTRY_FILTER_ROOM: 'Buy refused: the Room check is on and there is too little room before the next barrier.',
   ENTRY_FILTER_TIME: 'Buy refused: the Time blocks check is on and new 13-point trades are paused at this time.',
   ENTRY_SESSION_CLOSED: 'The market is closed for new buys.',

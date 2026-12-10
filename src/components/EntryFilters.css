@@ -38,3 +38,5 @@ html[data-theme] #root .entry-filters .ef-sw input:checked + i::after{transform:
 html[data-theme] #root .entry-filters .ef-sw input:disabled + i{opacity:.5}
 html[data-theme] #root .entry-filters .ef-sw input:focus-visible + i{outline:2px solid #5b8cff;outline-offset:2px}
 @media(max-width:700px){html[data-theme] #root .entry-filters .ef-cols,html[data-theme] #root .entry-filters .ef-card .ef-row{grid-template-columns:minmax(0,1fr) 64px 64px}html[data-theme] #root .entry-filters .ef-card .ef-row.ef-one{grid-template-columns:minmax(0,1fr) 64px}}
+
+.entry-filters .ef-link { background: none; border: 0; padding: 0; color: #2ECC8F; font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }

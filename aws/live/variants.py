@@ -13,7 +13,7 @@ from pathlib import Path
 
 from practice import Practice
 
-# key, plain name, strategy, the one filter this variant has switched on (None = standard)
+# key, plain name, strategy, the filter (or the filters, all of which must pass) this variant has switched on (None = standard)
 VARIANTS = (
     ('scalp-standard', 'Scalp · standard', 'SCALP', None),
     ('scalp-stop', 'Scalp · bigger stop', 'SCALP', 'filterScalpStop'),
@@ -22,12 +22,18 @@ VARIANTS = (
     ('scalp-retest', 'Scalp · retest first', 'SCALP', 'filterScalpRetest'),
     ('scalp-every', 'Scalp · every setup', 'SCALP', None),
     ('scalp-loose', 'Scalp · looser profit rule', 'SCALP', None),
+    ('scalp-minstop', 'Scalp · minimum stop', 'SCALP', 'filterScalpMinStop'),
+    ('scalp-cutoff', 'Scalp · late-day cutoff', 'SCALP', 'filterScalpCutoff'),
+    ('scalp-earlylock', 'Scalp · early profit lock', 'SCALP', None),
+    ('scalp-light', 'Scalp · light stack', 'SCALP', ('filterScalpCutoff', 'filterScalpMinStop')),
+    ('scalp-full', 'Scalp · full stack', 'SCALP', ('filterScalpCutoff', 'filterScalpMinStop', 'filterScalpRetest', 'filterScalpVolume')),
     ('core-standard', '13-point · standard', 'CORE', None),
     ('core-room', '13-point · room check', 'CORE', 'filterCoreRoom'),
     ('core-time', '13-point · time blocks', 'CORE', 'filterCoreTime'),
     ('core-volume', '13-point · volume spike', 'CORE', 'filterCoreVolume'),
+    ('core-all', '13-point · all filters', 'CORE', ('filterCoreRoom', 'filterCoreTime', 'filterCoreVolume')),
 )
-FILTERS = ('filterScalpStop', 'filterScalpCandle', 'filterScalpVolume', 'filterScalpRetest', 'filterCoreRoom', 'filterCoreTime', 'filterCoreVolume')
+from filters import KEYS as FILTERS
 AUTO = {'CORE': 'mentorAutoOpen', 'SCALP': 'scalpAutoOpen'}
 
 
@@ -45,10 +51,12 @@ class Variants:
                                   account='SERVER-PRACTICE-' + key, variant=label, **clocks)
             except Exception:
                 continue  # One variant that cannot start never stops the others or real trading.
-            if key == 'scalp-every':
+            if key in ('scalp-every', 'scalp-light', 'scalp-full'):
                 member.runtime.analysis_scalp = True  # Pretend money only: this version never reaches the real runtime.
             if key == 'scalp-loose':
                 member.runtime.loose_trail = True  # Pretend money only: later trail start, more profit kept.
+            if key == 'scalp-earlylock':
+                member.runtime.early_lock = True  # Pretend money only: lock a small profit early.
             self.members.append({'key': key, 'label': label, 'strategy': strategy, 'switch': switch,
                                  'practice': member, 'applied': None})
 
@@ -79,8 +87,8 @@ class Variants:
             return
         runtime = item['practice'].runtime
         settings = {key: False for key in FILTERS}
-        if item['switch']:
-            settings[item['switch']] = True
+        for name in (item['switch'] if isinstance(item['switch'], tuple) else (item['switch'],) if item['switch'] else ()):
+            settings[name] = True
         settings.update({AUTO['CORE']: False, AUTO['SCALP']: False, AUTO[item['strategy']]: on, 'tradeAmount': float(amount)})
         runtime.set_settings(settings)
         item['applied'] = wanted

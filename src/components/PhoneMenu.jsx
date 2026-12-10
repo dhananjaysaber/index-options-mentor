@@ -13,7 +13,8 @@ const ICON = {
   wallet: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l11-4v4M16 14h2',
   practice: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v4l3 2',
   filter: 'M3 5h18l-7 8v6l-4-2v-4z',
-  more: 'M5 12h.01M12 12h.01M19 12h.01'
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  guide: 'M4 5a2 2 0 012-2h6v18H6a2 2 0 01-2-2zM20 5a2 2 0 00-2-2h-6v18h6a2 2 0 002-2z'
 };
 function Icon({ name }) { return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICON[name]} /></svg>; }
 
@@ -34,6 +35,8 @@ export default function PhoneMenu({ view, section, strategyMode, onGo, onClose, 
       {item('history', 'journal', 'Trade Journal', view === 'history', () => onGo({ view: 'history' }))}
       {item('analysis', 'analysis', 'Analysis', view === 'analysis' || view === 'archive-analysis', () => onGo({ view: 'analysis' }))}
       {item('archive', 'archive', 'Trade Archive', view === 'archive', () => onGo({ view: 'archive' }))}
+      <h2>Learn</h2>
+      {item('versions-guide', 'guide', 'Practice versions guide', view === 'versions-guide', () => onGo({ view: 'versions-guide' }))}
       <h2>Settings</h2>
       {setting('settings-amount', 'wallet', 'Lots and amount')}
       {setting('settings-more', 'more', 'More settings')}

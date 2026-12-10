@@ -30,6 +30,34 @@ class FilterUnit(unittest.TestCase):
             self.assertEqual(filters.check(on,'CORE',{},None,at(h,m))['ok'],ok,(h,m))
     def test_switch_only_affects_its_strategy(self):
         self.assertEqual(filters.check({'filterCoreTime':True},'SCALP',{},None,at(15,30))['tags'],['Scalp · standard'])
+class NewScalpFilters(unittest.TestCase):
+    def test_min_stop_ten_points(self):
+        on={'filterScalpMinStop':True}
+        self.assertTrue(filters.check(on,'SCALP',{'underlyingEntry':25000,'underlyingStop':25010},None,0)['ok'])
+        self.assertTrue(filters.check(on,'SCALP',{'underlyingEntry':25000,'underlyingStop':24990},None,0)['ok'])
+        r=filters.check(on,'SCALP',{'underlyingEntry':25000,'underlyingStop':25009.9},None,0)
+        self.assertFalse(r['ok']);self.assertEqual(r['reason'],'ENTRY_FILTER_MIN_STOP');self.assertEqual(r['tags'],['Scalp · minimum stop'])
+        self.assertEqual(filters.check(on,'SCALP',{},None,0)['reason'],'ENTRY_FILTER_MIN_STOP')   # no reading is a fail
+    def test_cutoff_from_two_thirty(self):
+        on={'filterScalpCutoff':True}
+        for h,m,ok in [(9,30,True),(14,29,True),(14,30,False),(14,31,False),(15,10,False)]:
+            self.assertEqual(filters.check(on,'SCALP',{},None,at(h,m))['ok'],ok,(h,m))
+        self.assertEqual(filters.check(on,'SCALP',{},None,at(14,45))['reason'],'ENTRY_FILTER_CUTOFF')
+    def test_switched_off_never_counts(self):
+        late_and_tiny={'underlyingEntry':25000,'underlyingStop':25003}
+        for off in ({},{'filterScalpMinStop':False,'filterScalpCutoff':False}):
+            r=filters.check(off,'SCALP',late_and_tiny,None,at(15,0));self.assertTrue(r['ok']);self.assertEqual(r['tags'],['Scalp · standard'])
+        r=filters.check({'filterScalpMinStop':True},'SCALP',{'underlyingEntry':25000,'underlyingStop':25012},None,at(15,0))
+        self.assertTrue(r['ok'])   # cutoff is off, so 3 pm does not block
+        r=filters.check({'filterScalpCutoff':True},'SCALP',late_and_tiny,None,at(11,0))
+        self.assertTrue(r['ok'])   # minimum stop is off, so a 3-point stop does not block
+    def test_only_scalp(self):
+        self.assertTrue(filters.check({'filterScalpCutoff':True,'filterScalpMinStop':True},'CORE',{},None,at(15,0))['ok'])
+    def test_report_shows_off_state(self):
+        rep=filters.report({},'SCALP',{'underlyingEntry':25000,'underlyingStop':25003},None,at(15,0))
+        by={r['key']:r for r in rep['rows']}
+        self.assertEqual(by['filterScalpMinStop']['state'],'off');self.assertFalse(by['filterScalpMinStop']['would'])
+        self.assertEqual(by['filterScalpCutoff']['state'],'off');self.assertIsNone(rep['blocked'])
 class VolumeAndRetest(unittest.TestCase):
     def test_volume_filter(self):
         on={'filterScalpVolume':True}
@@ -82,7 +110,7 @@ class CoreVolumeReading(unittest.TestCase):
 class FilterRuntime(Base):
     def test_status_reports_every_filter_for_both_strategies(self):
         out=self.runtime.status()['filterWhy']
-        self.assertEqual({r['key'] for r in out['SCALP']['rows']},{'filterScalpStop','filterScalpCandle','filterScalpVolume','filterScalpRetest'})
+        self.assertEqual({r['key'] for r in out['SCALP']['rows']},{'filterScalpStop','filterScalpCandle','filterScalpVolume','filterScalpRetest','filterScalpMinStop','filterScalpCutoff'})
         self.assertEqual({r['key'] for r in out['CORE']['rows']},{'filterCoreRoom','filterCoreTime','filterCoreVolume'})
         self.assertTrue(all(r['on'] is False for r in out['SCALP']['rows']))
 

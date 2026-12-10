@@ -1,6 +1,6 @@
 import './SetupCard.css';
 
-const MARK = { fail: '✕', wait: '…' };
+const MARK = { fail: '✕', wait: '…', ok: '✓' };
 
 /**
  * The one decision card. The Mentor's answer comes first (approved, awaiting or not approved with each reason),
@@ -19,6 +19,7 @@ export default function SetupCard({ approval, action, contract, score, onDetail,
     <h3>{approval.headline}</h3>
     <p>{approval.sub}</p>
     {approval.reasons.length > 0 && <ul className="dc-reasons">{approval.reasons.slice(0, 4).map(row => <li key={row.name} className={`f ${row.kind}`}><i aria-hidden="true">{MARK[row.kind] || '✕'}</i><b>{row.name}</b><span>{row.text}</span></li>)}</ul>}
+    {open && approval.grid?.length > 0 && <div className="fyers-ref-price-grid">{approval.grid.map(cell => <div key={cell.label} className={`fyers-ref-value ${cell.danger ? 'danger' : ''}`}><span>{cell.label}</span><strong>{cell.value}</strong></div>)}</div>}
     {!open && children}
     {!open && moneyRow && <div className="fyers-ref-price-grid">{moneyRow}</div>}
     {!open && line && <div className="fyers-ref-invalidation">{line}</div>}

@@ -7,18 +7,20 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 TZ=ZoneInfo('Asia/Kolkata')
-KEYS=('filterScalpStop','filterScalpCandle','filterScalpVolume','filterScalpRetest','filterCoreRoom','filterCoreTime','filterCoreVolume')
+KEYS=('filterScalpStop','filterScalpCandle','filterScalpVolume','filterScalpRetest','filterScalpMinStop','filterScalpCutoff','filterCoreRoom','filterCoreTime','filterCoreVolume')
 DEFAULTS={k:False for k in KEYS}
 MIN_STOP_ATR=0.5
 MIN_BODY_RATIO=0.6
 MIN_ROOM_POINTS=75
+MIN_STOP_POINTS=10
+CUTOFF_MINUTE=14*60+30   # no new Scalp trade from 2:30 pm India time
 MIN_VOLUME_RATIO=1.2
 # Retest: the price must first have run this far past the broken level, then come back within the band.
 RETEST_RAN_ATR=0.12
 RETEST_BAND_ATR=0.10
 QUIET=((12*60+30,13*60),(15*60,24*60))
-NAMES={'filterScalpStop':'bigger stop','filterScalpCandle':'strong candle','filterScalpVolume':'volume spike','filterScalpRetest':'retest first','filterCoreRoom':'room check','filterCoreTime':'time blocks','filterCoreVolume':'volume spike'}
-OWNER={'filterScalpStop':'SCALP','filterScalpCandle':'SCALP','filterScalpVolume':'SCALP','filterScalpRetest':'SCALP','filterCoreRoom':'CORE','filterCoreTime':'CORE','filterCoreVolume':'CORE'}
+NAMES={'filterScalpStop':'bigger stop','filterScalpCandle':'strong candle','filterScalpVolume':'volume spike','filterScalpRetest':'retest first','filterScalpMinStop':'minimum stop','filterScalpCutoff':'late-day cutoff','filterCoreRoom':'room check','filterCoreTime':'time blocks','filterCoreVolume':'volume spike'}
+OWNER={'filterScalpStop':'SCALP','filterScalpCandle':'SCALP','filterScalpVolume':'SCALP','filterScalpRetest':'SCALP','filterScalpMinStop':'SCALP','filterScalpCutoff':'SCALP','filterCoreRoom':'CORE','filterCoreTime':'CORE','filterCoreVolume':'CORE'}
 
 def _num(value):
     try:
@@ -56,15 +58,24 @@ def _evaluate(key,ticket,snapshot,now,evidence):
         ok=retest.get('ok') is True
         words='retest done' if ok else 'first break, no retest yet' if not retest.get('ran') else 'ran %s pts, now %s pts · waiting to come back'%(retest.get('ran'),retest.get('now'))
         return ok,{'retestRanPoints':retest.get('ran'),'retestNowPoints':retest.get('now')},words
+    if key=='filterScalpMinStop':
+        entry=_num(ticket.get('underlyingEntry'));stop=_num(ticket.get('underlyingStop'))
+        distance=abs(entry-stop) if entry is not None and stop is not None else None
+        ok=distance is not None and distance>=MIN_STOP_POINTS
+        return ok,{'stopPoints':None if distance is None else round(distance,2),'minStopPoints':MIN_STOP_POINTS},('no reading' if distance is None else 'stop %.1f pts · needs %d'%(distance,MIN_STOP_POINTS))
+    if key=='filterScalpCutoff':
+        local=datetime.fromtimestamp(now,TZ);minute=local.hour*60+local.minute
+        ok=minute<CUTOFF_MINUTE
+        return ok,{'entryTime':local.strftime('%H:%M')},'now %s · no new Scalp trades from 2:30 pm'%local.strftime('%H:%M')
     if key=='filterScalpCandle':
         body=_num(ticket.get('scalpBodyRatioAtEntry'))
         ok=body is not None and body>=MIN_BODY_RATIO
         return ok,{'bodyRatio':body,'minBodyRatio':MIN_BODY_RATIO},('no reading' if body is None else 'body %d%% · needs %d%%'%(round(body*100),round(MIN_BODY_RATIO*100)))
     raise KeyError(key)
 
-CODES={'filterCoreTime':'ENTRY_FILTER_TIME','filterCoreRoom':'ENTRY_FILTER_ROOM','filterCoreVolume':'ENTRY_FILTER_VOLUME','filterScalpStop':'ENTRY_FILTER_STOP','filterScalpVolume':'ENTRY_FILTER_VOLUME','filterScalpRetest':'ENTRY_FILTER_RETEST','filterScalpCandle':'ENTRY_FILTER_CANDLE'}
+CODES={'filterCoreTime':'ENTRY_FILTER_TIME','filterCoreRoom':'ENTRY_FILTER_ROOM','filterCoreVolume':'ENTRY_FILTER_VOLUME','filterScalpStop':'ENTRY_FILTER_STOP','filterScalpVolume':'ENTRY_FILTER_VOLUME','filterScalpRetest':'ENTRY_FILTER_RETEST','filterScalpMinStop':'ENTRY_FILTER_MIN_STOP','filterScalpCutoff':'ENTRY_FILTER_CUTOFF','filterScalpCandle':'ENTRY_FILTER_CANDLE'}
 # The order the filters are read in; the first one that fails gives the reason.
-ORDER=('filterCoreTime','filterCoreRoom','filterCoreVolume','filterScalpStop','filterScalpVolume','filterScalpRetest','filterScalpCandle')
+ORDER=('filterCoreTime','filterCoreRoom','filterCoreVolume','filterScalpStop','filterScalpVolume','filterScalpRetest','filterScalpCandle','filterScalpMinStop','filterScalpCutoff')
 
 def check(settings,strategy,ticket,snapshot,now,evidence=None):
     """Returns {'ok','tags','readings','reason'}. `now` is epoch seconds.
