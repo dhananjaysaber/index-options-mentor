@@ -48,10 +48,21 @@ test('call OI still building at the level vetoes the trade', () => {
   assert.equal(result.rules.oiVeto, false); assert.equal(result.eligible, false);
   assert.match(result.reasons.join(' '), /still building/);
 });
-test('missing OI change cannot pass the veto', () => {
+test('missing OI change is unknown, not a veto', () => {
   const rows = chain().map(({ oich, ...rest }) => rest);
   const result = evaluateSpreadSetup(base({ chainRows: rows }));
-  assert.equal(result.eligible, false); assert.match(result.reasons.join(' '), /not available/);
+  assert.equal(result.rules.oiVeto, true); assert.equal(result.eligible, true);
+});
+test('volume is read from the futures candles, last forming candle left out', () => {
+  const fut = n => [...Array.from({ length: n }, (_, i) => [i, 1, 1, 1, 1, i === n - 1 ? 300 : 100]), [n, 1, 1, 1, 1, 1]];
+  const flat = Array.from({ length: 25 }, (_, i) => [i, 1, 1, 1, 1, 100]);
+  assert.equal(evaluateSpreadSetup({ ...base(), futuresCandles: fut(25) }).rules.confirmation, true);
+  const low = evaluateSpreadSetup({ ...base(), futuresCandles: [...flat, [25, 1, 1, 1, 1, 1]] });
+  assert.equal(low.rules.confirmation, false); assert.match(low.reasons.join(' '), /needs 2x/);
+});
+test('volume that cannot be read at all is not held against the setup', () => {
+  const none = Array.from({ length: 25 }, (_, i) => [i, 1, 1, 1, 1, 0]);
+  assert.equal(evaluateSpreadSetup(base({ candles5: none })).rules.confirmation, true);
 });
 test('volume needs 2x the average', () => {
   assert.equal(volumeRatio(candles(25)), 3);

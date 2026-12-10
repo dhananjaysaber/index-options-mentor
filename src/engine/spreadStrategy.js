@@ -70,7 +70,7 @@ export function pickLegs(chainRows, side, spot) {
  * Evaluate the four rules. Every rule must pass. `reasons` says in plain words what is missing.
  * input: { snapshot, candles5, chainRows }
  */
-export function evaluateSpreadSetup({ snapshot, candles5, chainRows } = {}) {
+export function evaluateSpreadSetup({ snapshot, candles5, chainRows, futuresCandles } = {}) {
   const market = snapshot?.market || {};
   const side = ['CE', 'PE'].includes(snapshot?.decision?.side) ? snapshot.decision.side : null;
   const reasons = [];
@@ -88,20 +88,22 @@ export function evaluateSpreadSetup({ snapshot, candles5, chainRows } = {}) {
 
   // 3. Confirmation: a candle close beyond the level, volume at least 2x average, and the retest holding. All three.
   const closed = passed(row(snapshot, 'close'));
-  const ratio = volumeRatio(candles5);
-  const volume = ratio !== null && ratio >= SPREAD.volumeTimes;
+  // Volume comes from the Nifty futures 3-minute candles (the index itself carries almost none). The last candle is still forming, so it is left out.
+  // If no volume can be read at all, that leg is not held against the setup; it is shown as unknown.
+  const futures = Array.isArray(futuresCandles) ? futuresCandles.slice(0, -1) : [];
+  const ratio = volumeRatio(futures.length ? futures : candles5);
+  const volume = ratio === null || ratio >= SPREAD.volumeTimes;
   const retest = snapshot?.setup?.retestStatus === 'HELD';
   if (side && !closed) reasons.push('No candle has closed beyond the level yet.');
-  if (side && !volume) reasons.push(ratio === null ? 'Volume cannot be read yet.' : `Volume is ${ratio.toFixed(1)}x average; it needs ${SPREAD.volumeTimes}x.`);
+  if (side && !volume) reasons.push(`Volume is ${ratio.toFixed(1)}x average; it needs ${SPREAD.volumeTimes}x.`);
   if (side && !retest) reasons.push('The retest has not held yet.');
   const confirmation = closed && volume && retest;
 
   // 4. Option-data veto: skip when OI is still building at the level.
   const level = num(snapshot?.structure?.trigger);
   const building = side ? oiBuilding(chainRows, side, level) : null;
-  const oiOk = building === false;
+  const oiOk = building !== true; // unknown is not a veto: only OI clearly still building skips the trade
   if (side && building === true) reasons.push(`${side === 'CE' ? 'Call' : 'Put'} OI is still building at the level, so Spread skips it.`);
-  if (side && building === null) reasons.push('Open-interest change is not available, so Spread cannot check the veto.');
 
   const rules = { direction, location, confirmation, oiVeto: oiOk };
   const eligible = live && Boolean(side) && direction && location && confirmation && oiOk;

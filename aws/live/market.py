@@ -183,7 +183,7 @@ class Market:
                     self.futures=[]
                 self.history,self.history_at=histories,asked_at
             market={'quoteResponse':self.client.market('/quotes',{'symbols':'NSE:NIFTY50-INDEX'}),
-                    'historyResponse':self.history['5'],
+                    'historyResponse':self.history['5'],'futuresCandles':list(self.futures),
                     'chainResponse':self.client.market('/options-chain-v3',{'symbol':'NSE:NIFTY50-INDEX','strikecount':12,'greeks':'1'})}
             read_at=self.clock()
             # Research only: saves the option chain. It can never raise or change anything.

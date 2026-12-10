@@ -69,7 +69,7 @@ export async function signals(input) {
   // Spread is practice only and is read apart from the tickets, so the real order code never sees it.
   let spread=null;
   try{
-    spread=evaluateSpreadSetup({snapshot,candles5:input.market?.historyResponse?.candles||[],
+    spread=evaluateSpreadSetup({snapshot,candles5:input.market?.historyResponse?.candles||[],futuresCandles:input.market?.futuresCandles||[],
       chainRows:input.market?.chainResponse?.data?.optionsChain||input.market?.chainResponse?.optionsChain||[]});
   }catch{spread=null;}
   // Plain reasons, so the app and the server log can say why Scalp is not buying instead of just "waiting".
