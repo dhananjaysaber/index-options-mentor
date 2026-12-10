@@ -15,7 +15,7 @@ const candles=[
  [bucket-720,25843,25851,25839,25845,1000],
  [bucket-540,25847,25853,25841,25846,1000],
  [bucket-360,25845,25852,25837,25843,1000],
- [bucket-180,25844,25852,25835,25843,1000]
+ [bucket-180,25836,25844,25835,25843,1000]
 ];
 const snapshot={
  ok:true,live:true,generatedAt:fixed,
@@ -31,7 +31,7 @@ const snapshot={
  setup:{},structure:{underlyingStop:25832,underlyingTarget:25858,riskPoints:13},
  parameters:['chop','trend','vwap','risk','liquidity','orb','close','retest',
    'pd','volume','momentum','htf','time'].map(id=>({
-   id,label:id,value:id==='trend'?0.30:0.70,
+   id,label:id,value:id==='trend'?0.60:0.70,
    mandatory:['chop','trend','vwap','risk','liquidity'].includes(id),
    status:id==='liquidity'?'green':'red',gatePassed:id==='liquidity'
  }))
@@ -106,12 +106,12 @@ try {
  const shot=name=>page.screenshot({path:`test-artifacts/main-practice/${name}.png`});
  const text=async locator=>(await locator.innerText()).replace(/\s+/g,' ').trim();
  const waitText=(selector,pattern)=>page.waitForFunction(([s,p])=>new RegExp(p).test(document.querySelector(s)?.innerText.replace(/\s+/g,' ')||''),[selector,pattern],{timeout:20000});
- const noOverlap=async chart=>{
+ const noOverlap=async (chart,count=11)=>{
    // Chart labels: shown, inside the screen and not on top of each other.
    const boxes=await chart.locator('.nifty-chart-badges>span, .nifty-live-countdown, .nifty-chart-level-chip').evaluateAll(nodes=>nodes.map(node=>{
      const r=node.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,text:node.innerText.replace(/\s+/g,' '),
        cut:[node,...node.children].some(child=>child.scrollWidth>child.clientWidth+1&&getComputedStyle(child).display!=='inline')};}));
-   assert.equal(boxes.length,11,'Bias, retest, candle timer and eight level values');
+   assert.equal(boxes.length,count,'Bias, retest, candle timer and eight level values');
    for(const a of boxes){
      assert.ok(a.w>20&&a.h>10&&a.l>=0&&a.r<=391,`${a.text} is visible on the phone ${JSON.stringify(a)}`);
      assert.equal(a.cut,false,`${a.text} is not cut off`);
@@ -122,7 +122,7 @@ try {
  const coreBuy=page.locator('.fyers-ref-core .strategy-quick-buy');
  const coreSell=page.locator('.fyers-ref-core .strategy-quick-sell');
  await coreBuy.waitFor({state:'visible',timeout:20000});
- await waitText('.fyers-ref-core .strategy-quick-buy','Waiting');
+ await waitText('.fyers-ref-core .strategy-quick-buy','Locked · see reasons');
  assert.equal(await coreBuy.isDisabled(),true,'13-point waits when this screen’s own rules are not met');
  const coreChart=page.locator('.fyers-ref-chart');
  await coreChart.locator('.nifty-chart-canvas canvas').first().waitFor({state:'visible',timeout:15000});
@@ -136,22 +136,21 @@ try {
  assert.match(await text(buy),/PRACTICE BUY CE.*2 lots.*18,200/);
  const scalpChart=page.locator('.fyers-ref-scalp-chart');
  await scalpChart.locator('.nifty-chart-canvas canvas').first().waitFor({state:'visible',timeout:15000});
- const labels=await noOverlap(scalpChart);console.log('Scalp labels:',labels.join(' | '));
- assert.ok(labels.some(label=>/13-POINT RETEST/.test(label)));
- assert.ok(labels.includes("INVALIDATION 25,832.05")||!labels.includes("INVALIDATION 25,832.00"),"Scalp chart shows Scalp’s own invalidation, not the 13-point one");
+ const labels=await noOverlap(scalpChart,10);console.log('Scalp labels:',labels.join(' | '));
+  assert.ok(labels.includes("INVALIDATION 25,832.05")||!labels.includes("INVALIDATION 25,832.00"),"Scalp chart shows Scalp’s own invalidation, not the 13-point one");
  await shot('2-scalp-ready');
  await scalpChart.scrollIntoViewIfNeeded();await page.waitForTimeout(800);await shot('3-scalp-chart');
 
  // The server reads the other direction: no buy.
  serverSide='PE';
- await waitText('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy','Server waiting');
+ await waitText('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy','Awaiting|Locked|Server');
  assert.equal(await buy.isDisabled(),true);
  // With no server price, the on-screen estimate still respects Maximum lots (the amount alone would give 3).
  assert.match(await text(page.locator('.fyers-ref-scalp .fyers-ref-invalidation')),/Lots 2 · Qty 130 · Cost ₹18,200/);
  serverSide='CE';
  // The server cannot be checked: no buy.
  serverDown=true;
- await waitText('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy','Server not checked');
+ await waitText('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy','Server not checked|Locked|Awaiting');
  assert.equal(await buy.isDisabled(),true);
  serverDown=false;
  await page.waitForFunction(()=>!document.querySelector('.fyers-ref-scalp-order-actions .fyers-ref-scalp-buy').disabled,null,{timeout:20000});

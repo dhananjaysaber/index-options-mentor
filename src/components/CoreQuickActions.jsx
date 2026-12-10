@@ -1,11 +1,16 @@
 import { classifyManualResearchSetup, classifyResearchSetup } from '../engine/researchStrategy.js';
 import { tradeFor } from '../services/mainScreenPractice.js';
 
+import { lockedWord } from '../services/approval.js';
 export function coreScreenRule(snapshot, marketDataReady) {
   const automatic = classifyResearchSetup(snapshot);
   const manual = classifyManualResearchSetup(snapshot);
   // The same two checks this button has always needed, including hard safety.
-  return { automatic, manual, side: snapshot?.option?.optionType || '', ready: Boolean(marketDataReady && manual?.eligible && automatic?.hardSafetyPassed) };
+  // The two hard safety checks every 13-point buy needs, so the screen can say which one is missing.
+  const parameters = Array.isArray(snapshot?.parameters) ? snapshot.parameters : [];
+  const gate = (id, name) => ({ id, name, passed: parameters.find(row => row.id === id)?.gatePassed === true });
+  const safety = { dataReady: Boolean(marketDataReady), gates: [gate('risk', 'Risk and room'), gate('liquidity', 'Option liquidity')] };
+  return { automatic, manual, safety, side: snapshot?.option?.optionType || '', ready: Boolean(marketDataReady && automatic?.eligible) };
 }
 
 export default function CoreQuickActions({ snapshot, marketDataReady = true, position, onExit, server }) {
@@ -43,7 +48,7 @@ export default function CoreQuickActions({ snapshot, marketDataReady = true, pos
         <span>{word} BUY</span>
         {!check.blocked && !buying
           ? <small className="buy-size"><span>{check.side} · {check.plan.lots} {check.plan.lots === 1 ? 'lot' : 'lots'}</span><b>₹{Number(check.plan.premiumCost || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}</b></small>
-          : <small>{buying ? 'Sending…' : check.label}</small>}
+          : <small>{buying ? 'Sending…' : lockedWord(check)}</small>}
       </button>
       <button type="button" className="strategy-quick-sell iom-btn" disabled={!open || Boolean(held && (held.selling || held.entry == null || server.pending.CORE === 'sell'))} onClick={sell}>
         <span>{sellWord} SELL</span>

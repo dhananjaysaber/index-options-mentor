@@ -9,7 +9,7 @@ export default function EntryWhy({ why, message }) {
     <div className="iom-why-top"><span className={`iom-chip ${why.tone}`}>{why.chip}</span><span className="iom-ctx">{why.context}</span></div>
     <h3>{why.headline}</h3>
     <p>{why.detail}</p>
-    <ul>{why.rows.map(row => <li key={row.key} className={`f ${row.state}`}><i aria-hidden="true">{MARK[row.state] || '–'}</i><b>{row.name}</b><em>{row.on ? 'ON' : 'OFF'}</em><span>{rowText(row)}</span></li>)}</ul>
+    <ul>{why.rows.map(row => <li key={row.key} className={`f ${row.state}`}><i aria-hidden="true">{MARK[row.state] || '–'}</i><b>{row.name}</b><em>{row.tag || (row.on ? 'ON' : 'OFF')}</em><span>{rowText(row)}</span></li>)}</ul>
     <div className={`iom-msg ${message?.kind || ''}`}>{message?.message || why.foot}</div>
   </section>;
 }

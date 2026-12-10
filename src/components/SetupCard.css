@@ -1,0 +1,32 @@
+/* The one decision card. Same look as the approved picture. */
+html[data-theme] #root .premium-design-shell .dc{border-radius:14px;padding:14px;border:1px solid #2a3344;border-left:6px solid #888;background:#121a2a;box-sizing:border-box}
+html[data-theme] #root .premium-design-shell .dc.bad{border-left-color:#ff5c6c;background:#2a1519;border-color:#5a2a30}
+html[data-theme] #root .premium-design-shell .dc.wait{border-left-color:#f0b24a;background:#2a2314;border-color:#5a4a20}
+html[data-theme] #root .premium-design-shell .dc.good{border-left-color:#2ecc8f;background:#10261f;border-color:#1f5a44}
+html[data-theme] #root .premium-design-shell .dc.info{border-left-color:#5aa9ff;background:#13233a;border-color:#27456e}
+html[data-theme] #root .premium-design-shell .dc .dc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+html[data-theme] #root .premium-design-shell .dc .iom-chip{font:800 12px sans-serif;letter-spacing:.08em;padding:4px 10px;border-radius:999px;color:#171017}
+html[data-theme] #root .premium-design-shell .dc .iom-chip.bad{background:#ff5c6c}
+html[data-theme] #root .premium-design-shell .dc .iom-chip.wait{background:#f0b24a}
+html[data-theme] #root .premium-design-shell .dc .iom-chip.good{background:#2ecc8f}
+html[data-theme] #root .premium-design-shell .dc .iom-chip.info{background:#5aa9ff}
+html[data-theme] #root .premium-design-shell .dc .iom-ctx{font:600 11px sans-serif;color:#9aa3b2}
+html[data-theme] #root .premium-design-shell .dc .sc{background:none;border:0;padding:0;text-align:right;color:inherit;font-family:inherit}
+html[data-theme] #root .premium-design-shell .dc .sc b{font:800 34px sans-serif}
+html[data-theme] #root .premium-design-shell .dc .sc b.bad{color:#ff7b88}
+html[data-theme] #root .premium-design-shell .dc .sc b.wait{color:#f0b24a}
+html[data-theme] #root .premium-design-shell .dc .sc b.good{color:#2ecc8f}
+html[data-theme] #root .premium-design-shell .dc .sc b.info{color:#8ec5ff}
+html[data-theme] #root .premium-design-shell .dc .sc small{color:#9aa3b2;font:600 12px sans-serif}
+html[data-theme] #root .premium-design-shell .dc .sc span{display:block;color:#d9b36a;font:600 12px sans-serif}
+html[data-theme] #root .premium-design-shell .dc h3{margin:8px 0 2px;font:800 17px/1.25 sans-serif;color:#fff}
+html[data-theme] #root .premium-design-shell .dc p{margin:0 0 10px;font:500 13px/1.4 sans-serif;color:#d5dbe6}
+html[data-theme] #root .premium-design-shell .dc .dc-reasons{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:4px}
+html[data-theme] #root .premium-design-shell .dc .dc-reasons li{display:grid;grid-template-columns:18px 104px 1fr;gap:6px;align-items:start;font:600 12px sans-serif;color:#cfd6e2;padding:6px 8px;border-radius:6px;background:rgba(255,255,255,.05)}
+html[data-theme] #root .premium-design-shell .dc .dc-reasons li.fail{background:rgba(255,92,108,.16);color:#fff}
+html[data-theme] #root .premium-design-shell .dc .dc-reasons li.fail i{color:#ff5c6c}
+html[data-theme] #root .premium-design-shell .dc .dc-reasons li.wait i{color:#f0b24a}
+html[data-theme] #root .premium-design-shell .dc .dc-reasons li span{font-weight:500;color:#e2e7f0}
+html[data-theme] #root .premium-design-shell .dc .dc-msg{margin-top:10px;font:500 11px/1.35 sans-serif;color:#9aa3b2}
+html[data-theme] #root .premium-design-shell .dc .dc-msg.refused,html[data-theme] #root .premium-design-shell .dc .dc-msg.unclear{color:#ffd0d0;font-weight:700}
+html[data-theme] #root .premium-design-shell .dc .dc-msg.done{color:#bff3da;font-weight:700}

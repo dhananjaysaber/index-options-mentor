@@ -55,3 +55,23 @@ test('a filter that is off never blocks, even if it would fail', () => {
   const offOnly = { ...base, status: { ...base.status, filterWhy: { SCALP: { hasSetup: true, rows: [rows[2]], blocked: null } } } };
   assert.equal(buyBlock(offOnly).blocked, false);
 });
+
+test('13-point with a manual setup but a failing safety check names the check and shows both safety rows', () => {
+  const why = explainEntry({ check: { blocked: true, label: 'Waiting', why: 'Waiting' }, status: base.status, strategy: 'CORE', screenReason: 'Manual research is ready. The current 13-point snapshot will be frozen at entry for later comparison.',
+    safety: { dataReady: true, gates: [{ id: 'risk', name: 'Risk and room', passed: false }, { id: 'liquidity', name: 'Option liquidity', passed: true }] } });
+  assert.equal(why.tone, 'wait');
+  assert.equal(why.headline, 'Waiting for the safety checks');
+  assert.match(why.detail, /Risk and room has not\./);
+  assert.deepEqual(why.rows.slice(0, 2).map(row => [row.name, row.state, row.tag]), [['Risk and room', 'fail', 'SAFETY'], ['Option liquidity', 'pass', 'SAFETY']]);
+});
+
+test('13-point with stale market data says so', () => {
+  const why = explainEntry({ check: { blocked: true, label: 'Waiting', why: 'Waiting' }, status: base.status, strategy: 'CORE', screenReason: 'Manual research is ready.', safety: { dataReady: false, gates: [] } });
+  assert.equal(why.headline, 'Waiting for fresh market data');
+});
+
+test('13-point with no manual setup keeps the strategy reason', () => {
+  const why = explainEntry({ check: { blocked: true, label: 'Waiting', why: 'Waiting' }, status: base.status, strategy: 'CORE', screenReason: 'Wait until all 13 strategy checks are available.', safety: null });
+  assert.equal(why.headline, 'No setup to buy yet');
+  assert.match(why.detail, /13 strategy checks/);
+});

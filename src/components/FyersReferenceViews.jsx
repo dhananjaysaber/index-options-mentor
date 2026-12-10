@@ -12,8 +12,8 @@ import { tradeFor } from '../services/mainScreenPractice.js';
 import { coreScreenRule } from './CoreQuickActions.jsx';
 import { limitEstimate } from '../services/maxLots.js';
 import MentorWorkflow from './MentorWorkflow.jsx';
-import EntryWhy from './EntryWhy.jsx';
-import { explainEntry } from '../services/entryWhy.js';
+import SetupCard from './SetupCard.jsx';
+import { scalpApproval, coreApproval, moneyRow, stopOnRightSide, lockedWord } from '../services/approval.js';
 import CoreQuickActions from './CoreQuickActions.jsx';
 import PositionAlertBanner from './PositionAlertBanner.jsx';
 import { chartPosition } from '../services/serverTradeDetails.js';
@@ -71,7 +71,7 @@ export function FyersMarketContext({ snapshot }) {
     <div className="fyers-ref-context-grid bottom">{levels.map(([label,value])=><Value key={label} label={label} value={fmt(value)}/>)}</div>
   </section>;
 }
-function FyersCoreDecision({ snapshot, liveQuote, settings, onDetail, onTicket, marketDataReady, mode, serverPlan }) {
+function FyersCoreDecision({ snapshot, liveQuote, settings, onDetail, onTicket, marketDataReady, mode, serverPlan, server, check, corePosition }) {
   const s = snapshot || {};
   const classification = classifyResearchSetup(snapshot);
   const mandatory = (s.parameters || []).filter(row => row.mandatory);
@@ -84,27 +84,21 @@ function FyersCoreDecision({ snapshot, liveQuote, settings, onDetail, onTicket, 
   const qualified = Boolean(classification.eligible && marketDataReady);
   const direction = option.optionType || decision.side || '—';
   const action = direction === 'PE' ? 'BUY PE' : direction === 'CE' ? 'BUY CE' : 'WATCH';
-  return <section className="fyers-ref-card fyers-ref-decision" aria-label="13-point decision">
-    <div className="fyers-ref-decision-top">
-      <div><div className="fyers-ref-verdict"><strong>{action}</strong><span className={qualified ? 'fyers-ref-tag good' : 'fyers-ref-tag wait'}>{qualified ? 'QUALIFIED' : 'WAITING'}</span><span className="fyers-ref-tag blue">{classification.tier || 'RESEARCH'}</span></div>
-        <div className="fyers-ref-contract">{option.symbol || 'Waiting for FYERS option'} · Lots {sizing?.lots || '—'} · Qty {sizing?.quantity || '—'}</div>
-      </div>
-      <button className="fyers-ref-score" type="button" onClick={onDetail} aria-label="Open 13-point Advanced detail"><b>{Number.isFinite(Number(decision.score)) && decision.score != null ? decision.score : '—'}</b><small>/100</small><span>Advanced ›</span></button>
-    </div>
+  const held = tradeFor(server.trades, 'CORE') || (corePosition ? { strategy: 'CORE', real: false } : null);
+  const approval = coreApproval({ snapshot, classification, status: server.status, held, buying: server.pending.CORE === 'buy', check, marketDataReady, entry, stopPremium: option.estimatedPremiumStop, targetPremium: option.estimatedPremiumTarget, quantity: sizing?.quantity });
+  const risk = moneyRow({ entry, stop: option.estimatedPremiumStop, target: option.estimatedPremiumTarget, quantity: sizing?.quantity });
+  const rupees = value => (value === null || value === undefined ? '—' : '₹' + Math.round(Math.abs(value)).toLocaleString('en-IN'));
+  const rr = Number.isFinite(Number(decision.rr)) && decision.rr != null ? Number(decision.rr) : (risk?.rr ?? null);
+  return <SetupCard approval={approval} label="13-point decision" action={action} score={Number.isFinite(Number(decision.score)) && decision.score != null ? decision.score : '—'} onDetail={onDetail} message={corePosition ? null : server.messages.CORE}
+    contract={`${option.symbol || 'Waiting for FYERS option'} · Lots ${sizing?.lots || '—'} · Qty ${sizing?.quantity || '—'}`}
+    moneyRow={<><Value label="Entry" value={money(entry)} /><Value label="Risk" value={risk ? '−' + rupees(risk.risk) : '—'} tone="danger" /><Value label="Reward" value={risk && risk.reward !== null ? '+' + rupees(risk.reward) : '—'} tone="positive" /><Value label="R:R" value={rr === null ? '—' : rr.toFixed(1) + (rr < 1 ? ' · needs 1.0' : '')} tone={rr !== null && rr < 1 ? 'danger' : ''} /></>}
+    line={`Stop ${money(option.estimatedPremiumStop)} · Target ${money(option.estimatedPremiumTarget)} · NIFTY invalidation ${fmt(s.structure?.underlyingStop)} · NIFTY target ${fmt(s.structure?.underlyingTarget)} · Premium cost ${money(sizing?.premiumCost)}`}>
     {mode === 'advanced' && <><SectionHead title="MANDATORY · HARD SAFETY" aside={String(classification.mandatoryPassCount ?? 0) + '/5'} />
     <Dots rows={mandatory}/>
     <SectionHead title="CONFIRMATIONS" aside={String(classification.confirmationPassCount ?? 0) + '/8'} />
     <Dots rows={confirms} compact /></>}
-    <div className="fyers-ref-price-grid">
-      <Value label="Entry" value={money(entry)} />
-      <Value label="Stop" value={money(option.estimatedPremiumStop)} tone="danger" />
-      <Value label="Target" value={money(option.estimatedPremiumTarget)} tone="positive" />
-      <Value label="R:R" value={Number.isFinite(Number(decision.rr)) && decision.rr != null ? Number(decision.rr).toFixed(1) : '—'} />
-    </div>
-    <div className="fyers-ref-invalidation">NIFTY invalidation {fmt(s.structure?.underlyingStop)} · Target {fmt(s.structure?.underlyingTarget)} · Premium cost {money(sizing?.premiumCost)}</div>
-    <p className="fyers-ref-mentor"><b>MENTOR SAYS · </b>{decision.reasons?.join(' · ') || classification.reason || 'Waiting for confirmed market research.'}</p>
     <div className="fyers-ref-review-link"><button type="button" onClick={onTicket} disabled={!option?.symbol}>Review trade ticket · text only</button></div>
-  </section>;
+  </SetupCard>;
 }
 function Pnl({ position, quote }) {
   if (!position) return <span className="fyers-ref-muted">No position · watching</span>;
@@ -170,10 +164,9 @@ export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketData
       <div className="fyers-ref-decision-column">
         {server.trades.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
         {corePosition && <PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/>}
-        <FyersCoreDecision snapshot={snapshot} liveQuote={liveQuote} settings={settings} marketDataReady={marketDataReady} mode={mode} onDetail={()=>onNavigate('detail')} onTicket={()=>onNavigate('ticket')} serverPlan={check.plan}/>
+        <FyersCoreDecision snapshot={snapshot} liveQuote={liveQuote} settings={settings} marketDataReady={marketDataReady} mode={mode} onDetail={()=>onNavigate('detail')} onTicket={()=>onNavigate('ticket')} serverPlan={check.plan} server={server} check={check} corePosition={corePosition}/>
         <FyersMarketContext snapshot={snapshot}/>
         {corePosition && <LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/>}
-        <EntryWhy why={explainEntry({ check, status: server.status, strategy: 'CORE', held: tradeFor(server.trades, 'CORE'), buying: server.pending.CORE === 'buy', screenReason: corePosition ? '' : (screen.manual?.reason || '') })} message={server.messages.CORE}/>
         <div className="fyers-ref-actions">
 
           <CoreQuickActions snapshot={snapshot} marketDataReady={marketDataReady} position={corePosition} onExit={meta=>onExit('core',meta)} server={server}/>
@@ -191,7 +184,8 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
   const selectedSide = ['CE', 'PE'].includes(ev.side) ? ev.side : null;
   const scalpStop = scalpScreenStop({ price, niftySpot: ev.spot, niftyStop: ev.stop, option });
   // This screen's own Scalp rule is unchanged; the server then checks the price and size.
-  const screen = { ready: Boolean(marketDataReady && ev.manualEligible && selectedSide), side: selectedSide };
+  // The buy unlocks only when the Mentor approves: the automatic Scalp rule, with the stop on the right side of the price.
+  const screen = { ready: Boolean(marketDataReady && ev.eligible && selectedSide && stopOnRightSide(selectedSide, ev.spot, ev.stop)), side: selectedSide };
   const check = server.check('SCALP', screen);
   const held = tradeFor(server.trades, 'SCALP');
   const buying = server.pending.SCALP === 'buy';
@@ -200,7 +194,9 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
   const buyName = server.real ? 'Real-money buy' : 'Practice buy';
   const ready = !check.blocked && !buying;
   const shown = check.plan ? { lots:check.plan.lots, quantity:check.plan.quantity, premiumCost:check.plan.premiumCost } : limitEstimate(sizing, server.status?.settings?.maxLots, Number(option.lotSize));
-  const why = explainEntry({ check, status: server.status, strategy: 'SCALP', held, buying, screenReason: ev.reason });
+  const approval = scalpApproval({ ev, status: server.status, held, buying, check, marketDataReady });
+  const risk = moneyRow({ entry: price, stop: scalpStop, quantity: shown.quantity, oneR: true });
+  const rupees = value => (value === null || value === undefined ? '—' : '₹' + Math.round(value).toLocaleString('en-IN'));
   function manual() { server.buy('SCALP', screen); }
   function sell() {
     if (held) server.sell(held);
@@ -215,22 +211,18 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
       <div className="fyers-ref-decision-column">
         {server.trades.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
         {position && <><PositionAlertBanner position={position} mentor={positionMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={position} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></>}
-        <section className="fyers-ref-card fyers-ref-scalp-decision">
-          <div className="fyers-ref-decision-top"><div><div className="fyers-ref-verdict"><strong>{selectedSide ? `BUY ${selectedSide}` : 'WATCH'}</strong><span className={ev.eligible && marketDataReady ? 'fyers-ref-tag good' : 'fyers-ref-tag wait'}>{ev.eligible && marketDataReady ? 'SCALP READY' : 'WAITING'}</span></div><div className="fyers-ref-contract">{option.symbol || 'Waiting for candidate'}</div></div><div className="fyers-ref-score"><b>{Number.isFinite(ev.score) ? ev.score : '—'}</b><small>/100</small></div></div>
+        <SetupCard approval={approval} label="Scalp decision" action={selectedSide ? `BUY ${selectedSide}` : 'WATCH'} contract={option.symbol || 'Waiting for candidate'} score={Number.isFinite(ev.score) ? ev.score : '—'} message={server.messages.SCALP}
+          moneyRow={<><Value label="Entry" value={money(price)}/><Value label="Est. stop" value={money(scalpStop)} tone="danger"/><Value label="NIFTY target 1R" value={fmt(ev.target)} tone="positive"/><Value label="Max hold" value="12 min"/><Value label="Risk (est.)" value={risk ? '−' + rupees(risk.risk) : '—'} tone="danger"/><Value label="Reward 1R (est.)" value={risk ? '+' + rupees(risk.reward) : '—'} tone="positive"/><Value label="R:R" value="1.0"/><Value label="Cost" value={money(shown.premiumCost)}/></>}
+          line={`Lots ${shown.lots || '—'} · Qty ${shown.quantity || '—'} · Cost ${money(shown.premiumCost)} · NIFTY trigger ${fmt(ev.trigger)} · NIFTY stop ${fmt(ev.stop)} · Stop price is an estimate`}>
           <SectionHead title="CHECKLIST" aside={count(checks,row=>row.pass) + '/' + checks.length}/>
           <div className="fyers-ref-dots scalp">{checks.map(c=><div key={c.id} title={c.detail} className={'fyers-ref-dot ' + (c.pass ? 'pass' : 'fail')}><span>{c.label}</span><strong>{c.pass?'PASS':'WAIT'}</strong></div>)}</div>
-          <div className="fyers-ref-price-grid"><Value label="Entry" value={money(price)}/><Value label="Est. stop" value={money(scalpStop)} tone="danger"/><Value label="NIFTY target 1R" value={fmt(ev.target)} tone="positive"/><Value label="Max hold" value="12 min"/></div>
-          <div className="fyers-ref-invalidation">Lots {shown.lots || '—'} · Qty {shown.quantity || '—'} · Cost {money(shown.premiumCost)} · NIFTY trigger {fmt(ev.trigger)} · NIFTY stop {fmt(ev.stop)}</div>
-          <div className="fyers-ref-notice">Stop price is an estimate</div>
-          <p className="fyers-ref-mentor"><b>MENTOR SAYS · </b>{ev.reason || 'Waiting for confirmed three-minute scalp structure.'}</p>
-        </section>
-        <EntryWhy why={why} message={server.messages.SCALP}/>
+        </SetupCard>
         <div className="fyers-ref-actions">
 
           <div className="fyers-ref-scalp-order-actions iom-fixed">
             <button type="button" className="fyers-ref-scalp-buy iom-btn" disabled={!ready} onClick={manual} aria-label={selectedSide ? `${buyName} Mentor-selected ${selectedSide} scalp` : `${buyName}: wait for Mentor scalp direction`}>
               <span>{selectedSide ? `${word} BUY ${selectedSide}` : `${word} BUY · WAIT`}</span>
-              {ready ? <small className="buy-size"><span>{shown.lots} {shown.lots === 1 ? 'lot' : 'lots'}</span><b>{money(shown.premiumCost)}</b></small> : <small>{buying ? 'Sending…' : check.label}</small>}
+              {ready ? <small className="buy-size"><span>{shown.lots} {shown.lots === 1 ? 'lot' : 'lots'}</span><b>{money(shown.premiumCost)}</b></small> : <small>{buying ? 'Sending…' : approval.state === 'awaiting' ? 'Awaiting' : lockedWord(check)}</small>}
             </button>
             <button className="fyers-ref-scalp-sell iom-btn" type="button" disabled={held ? held.selling || held.entry == null || server.pending.SCALP === 'sell' : !position} onClick={sell}>{sellWord} SELL</button>
           </div>

@@ -55,9 +55,9 @@ test('an unread or locked switch buys nothing, and one open trade of either mone
   }
 });
 
-test('the 13-point screen keeps its must-pass safety check', () => {
+test('the 13-point buy unlocks only when the Mentor approves (the automatic rule, which includes the hard safety gates)', () => {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-  assert.match(read('src/components/CoreQuickActions.jsx'), /manual\?\.eligible && automatic\?\.hardSafetyPassed/);
+  assert.match(read('src/components/CoreQuickActions.jsx'), /marketDataReady && automatic\?\.eligible/);
 });
 
 test('when the server has no trade ready, the button says the reason the server measured', () => {
