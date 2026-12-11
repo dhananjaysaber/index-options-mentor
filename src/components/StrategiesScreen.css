@@ -26,3 +26,17 @@
 .strat-reasons{margin:8px 0;padding-left:18px;color:#9aa3b2;font-size:13px}
 .strat-auto{display:flex;gap:10px;align-items:flex-start;margin-top:12px;color:#e8ecf4}
 .strat-auto span{display:flex;flex-direction:column;gap:2px}.strat-auto small{color:#9aa3b2}
+
+.strat-main,.strat-side{display:grid;gap:10px;align-content:start}
+/* Desktop: rules sit in a grid beside a status panel, so nothing is stretched across the whole width. */
+@media (min-width:1100px){
+  .strat-card{grid-template-columns:minmax(0,1fr) 400px;column-gap:18px;align-items:start;padding:18px}
+  .strat-head{grid-column:1 / -1}
+  .strat-legs{grid-template-columns:repeat(3,1fr)}
+  .strat-rules{grid-template-columns:1fr 1fr}
+  .strat-rules li{border:1px solid rgba(138,148,166,.28);border-radius:11px;padding:11px 12px;align-items:center}
+  .strat-rules li.strat-pass{border-color:rgba(46,204,143,.45)}
+  .strat-rules li.strat-wait{border-color:rgba(240,194,90,.35)}
+  .strat-rules li em{font-size:18px;padding-left:10px}
+  .strat-side{border:1px solid rgba(138,148,166,.22);border-radius:12px;padding:14px;background:rgba(255,255,255,.02)}
+}

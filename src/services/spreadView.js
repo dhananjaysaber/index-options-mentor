@@ -24,7 +24,7 @@ export function spreadFrom(practiceStatus) {
 }
 
 const RULE_NAMES = [['direction', 'Direction', 'Trend and VWAP agree'], ['location', 'Location', 'At previous day high or low, or the opening range'],
-  ['confirmation', 'Confirmation', 'Close beyond the level, volume 2x, retest holds'], ['oiVeto', 'Option-data veto', 'Call OI is not still building']];
+  ['confirmation', 'Confirmation', 'Close beyond the level, volume 2x, retest holds'], ['oiVeto', 'Option-data veto', 'Open interest on the side we sell into is not still building']];
 export const ruleRows = signal => RULE_NAMES.map(([key, name, text]) => ({ key, name, text, state: signal?.rules?.[key] === true ? 'pass' : signal?.rules?.[key] === false ? 'wait' : 'unknown' }));
 
 export function headline(signal, open) {
