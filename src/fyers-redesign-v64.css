@@ -154,11 +154,11 @@ html[data-theme] #root .premium-design-shell .nifty-chart-score{display:none}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="entry"]{border-left-color:#4C7DFF!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="stop"]{border-left-color:#F0616D!important}
  html[data-theme] #root .premium-design-shell .nifty-strategy-chart .nifty-chart-level-chip[data-line="target"]{border-left-color:#2ECC8F!important}
+}
  /* The Scalp Buy button puts its two lines one under the other, so they never overlap. */
  html[data-theme] #root .premium-design-shell .fyers-ref-actions .fyers-ref-scalp-order-actions button.fyers-ref-scalp-buy:not([hidden]){flex-direction:column!important;align-items:center!important;justify-content:center!important;line-height:1.25!important}
  html[data-theme] #root .premium-design-shell .fyers-ref-actions .fyers-ref-scalp-order-actions button.fyers-ref-scalp-buy>:is(span,small){position:static!important;display:block}
  html[data-theme] #root .premium-design-shell .fyers-ref-actions .fyers-ref-scalp-order-actions button.fyers-ref-scalp-buy>small.buy-size{display:flex}
-}
 
 /* Maximum lots: shown under Amount per trade, with its own save button. */
 html[data-theme] #root .premium-design-shell .settings-field.max-lots-field{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
