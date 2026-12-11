@@ -12,7 +12,7 @@ export default function SetupCard({ approval, action, contract, score, onDetail,
     ? (onDetail
       ? <button className="fyers-ref-score sc" type="button" onClick={onDetail} aria-label="Open 13-point Advanced detail"><b className={approval.tone}>{score}</b><small>/100</small><span>Advanced ›</span></button>
       : <div className="sc"><b className={approval.tone}>{score}</b><small>/100</small></div>)
-    : null;
+    : <div className="sc sc-none" title="The Mentor gives a score only after it sees a clear CE or PE direction"><b>—</b><small>/100</small><span>No score yet · direction unclear</span></div>;
   return <section className={`fyers-ref-card fyers-ref-decision dc ${approval.tone}`} role="status" aria-live="polite" aria-label={label || 'Mentor decision'}>
     <div className="dc-top"><span className={`iom-chip ${approval.tone}`}>{approval.chip}</span><span className="iom-ctx">{approval.context}</span></div>
     <div className="fyers-ref-decision-top"><div><div className="fyers-ref-verdict"><strong>{action}</strong></div><div className="fyers-ref-contract">{contract}</div></div>{scoreEl}</div>

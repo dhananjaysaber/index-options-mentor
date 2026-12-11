@@ -30,3 +30,6 @@ html[data-theme] #root .premium-design-shell .dc .dc-reasons li span{font-weight
 html[data-theme] #root .premium-design-shell .dc .dc-msg{margin-top:10px;font:500 11px/1.35 sans-serif;color:#9aa3b2}
 html[data-theme] #root .premium-design-shell .dc .dc-msg.refused,html[data-theme] #root .premium-design-shell .dc .dc-msg.unclear{color:#ffd0d0;font-weight:700}
 html[data-theme] #root .premium-design-shell .dc .dc-msg.done{color:#bff3da;font-weight:700}
+
+html[data-theme] #root .premium-design-shell .dc .sc.sc-none b{color:#6f7a8c}
+html[data-theme] #root .premium-design-shell .dc .sc.sc-none span{color:#8a93a3;font-weight:500;font-size:11px;max-width:150px;margin-left:auto}
