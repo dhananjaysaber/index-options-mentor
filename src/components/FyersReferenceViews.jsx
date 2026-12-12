@@ -19,7 +19,7 @@ import PositionAlertBanner from './PositionAlertBanner.jsx';
 import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
-import History, { dedupeHistory, TradeCard } from './History.jsx';
+import History, { dedupeHistory, TradeRows } from './History.jsx';
 import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import DesktopJournal from './DesktopJournal.jsx';
@@ -329,7 +329,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     {showLocal && slot!=='spread' && Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
     <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread'} aria-label={`${slotName} trades closed today`}>
       <h2>{slotName} trades closed today · {inSlot.length}</h2>
-      {inSlot.length ? <div className="history-panel history-panel-v2"><div className="history-list history-list-v2">{inSlot.map((trade,index)=><TradeCard key={trade.id||index} trade={trade} everything={everyRecord}/>)}</div></div>
+      {inSlot.length ? <div className="history-panel history-panel-v2"><TradeRows trades={inSlot} everything={everyRecord}/></div>
         : <p className="main-practice-note">{moneyFilter==='versions'?'No practice-version trade has closed today.':`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed today.`}</p>}
     </section>
   </div>;

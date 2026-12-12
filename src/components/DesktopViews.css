@@ -88,3 +88,9 @@ html[data-theme] #root .premium-design-shell .dv-section[data-section="settings-
 #root .dv-section .settings-fold>summary::-webkit-details-marker{display:none}
 html[data-theme] #root .premium-design-shell .dv-detail .history-card-details{padding:0!important;border:0!important}
 }
+.dvg-head{cursor:pointer;background:rgba(224,180,76,.07)}
+.dvg-head small{color:#e0b44c}
+.dvg-child td:first-child{padding-left:22px}
+.dvg-child{background:rgba(255,255,255,.025)}
+html[data-theme='light'] .dvg-head{background:rgba(180,130,20,.09)}
+html[data-theme='light'] .dvg-child{background:rgba(0,0,0,.03)}

@@ -9,6 +9,7 @@ and closed. They never touch the real runtime, the Paper/Real switch or the real
 """
 import json
 import threading
+from decimal import Decimal
 from pathlib import Path
 
 from practice import Practice
@@ -27,6 +28,9 @@ VARIANTS = (
     ('scalp-earlylock', 'Scalp · early profit lock', 'SCALP', None),
     ('scalp-light', 'Scalp · light stack', 'SCALP', ('filterScalpCutoff', 'filterScalpMinStop')),
     ('scalp-full', 'Scalp · full stack', 'SCALP', ('filterScalpCutoff', 'filterScalpMinStop', 'filterScalpRetest', 'filterScalpVolume')),
+    ('scalp-widegap', 'Scalp · wider stop gap', 'SCALP', None),
+    ('scalp-quickexit', 'Scalp · quicker stop fallback', 'SCALP', None),
+    ('scalp-widequick', 'Scalp · wider gap + quicker fallback', 'SCALP', None),
     ('core-standard', '13-point · standard', 'CORE', None),
     ('core-room', '13-point · room check', 'CORE', 'filterCoreRoom'),
     ('core-time', '13-point · time blocks', 'CORE', 'filterCoreTime'),
@@ -57,6 +61,11 @@ class Variants:
                 member.runtime.loose_trail = True  # Pretend money only: later trail start, more profit kept.
             if key == 'scalp-earlylock':
                 member.runtime.early_lock = True  # Pretend money only: lock a small profit early.
+            # Pretend money only: tests of how a stop is placed and how soon the fallback sale starts.
+            if key in ('scalp-widegap', 'scalp-widequick'):
+                member.runtime.manager.stop_gap_pct = Decimal('0.02')
+            if key in ('scalp-quickexit', 'scalp-widequick'):
+                member.runtime.manager.stop_wait = 1
             self.members.append({'key': key, 'label': label, 'strategy': strategy, 'switch': switch,
                                  'practice': member, 'applied': None})
 

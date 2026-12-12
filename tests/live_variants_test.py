@@ -42,16 +42,16 @@ class VariantTests(VariantCase):
         self.variants.set_enabled(True)
         for _ in range(6):
             self.tick(230)
-        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-cutoff', 'scalp-earlylock', 'scalp-every', 'scalp-light', 'scalp-loose', 'scalp-minstop', 'scalp-standard', 'scalp-stop'])
+        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-cutoff', 'scalp-earlylock', 'scalp-every', 'scalp-light', 'scalp-loose', 'scalp-minstop', 'scalp-quickexit', 'scalp-standard', 'scalp-stop', 'scalp-widegap', 'scalp-widequick'])
         ids = {r['id'] for rows in self.held().values() for r in rows}
-        self.assertEqual(len(ids), 9)   # the full stack waits: it also needs retest and volume readings, which this test market does not give
+        self.assertEqual(len(ids), 12)   # the full stack waits: it also needs retest and volume readings, which this test market does not give
 
     def test_a_filter_variant_skips_what_its_filter_blocks(self):
         self.market.ticket = {**self.market.ticket, 'underlyingStop': 25004, 'scalpBodyRatioAtEntry': .4}
         self.variants.set_enabled(True)
         for _ in range(6):
             self.tick(230)
-        self.assertEqual(self.open_keys(), ['scalp-cutoff', 'scalp-earlylock', 'scalp-every', 'scalp-loose', 'scalp-standard'])   # bigger stop, strong candle, minimum stop and the light stack all refuse a 4-point stop
+        self.assertEqual(self.open_keys(), ['scalp-cutoff', 'scalp-earlylock', 'scalp-every', 'scalp-loose', 'scalp-quickexit', 'scalp-standard', 'scalp-widegap', 'scalp-widequick'])   # bigger stop, strong candle, minimum stop and the light stack all refuse a 4-point stop
 
     def test_tags_name_the_version_followed(self):
         self.variants.set_enabled(True)
@@ -68,7 +68,7 @@ class VariantTests(VariantCase):
             self.tick(230)
         _, result = self.buy('SCALP')
         self.assertEqual(result['state'], 'MANAGING')
-        self.assertEqual(len(self.open_keys()), 9)
+        self.assertEqual(len(self.open_keys()), 12)
 
     def test_sell_closes_only_that_variant(self):
         self.variants.set_enabled(True)
@@ -78,7 +78,7 @@ class VariantTests(VariantCase):
         self.feed.at(231)
         result = self.practice.request_exit(mine)
         self.assertEqual(result['state'], 'CLOSED')
-        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-cutoff', 'scalp-earlylock', 'scalp-every', 'scalp-light', 'scalp-loose', 'scalp-minstop', 'scalp-standard'])
+        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-cutoff', 'scalp-earlylock', 'scalp-every', 'scalp-light', 'scalp-loose', 'scalp-minstop', 'scalp-quickexit', 'scalp-standard', 'scalp-widegap', 'scalp-widequick'])
 
     def test_switching_off_stops_new_entries_but_open_trades_stay_watched(self):
         self.variants.set_enabled(True)
@@ -87,7 +87,7 @@ class VariantTests(VariantCase):
         self.variants.set_enabled(False)
         self.market.ticket = {**self.market.ticket, 'setupId': 'SETUP2'}
         self.tick(230); self.tick(230)
-        self.assertEqual(len(self.open_keys()), 9)
+        self.assertEqual(len(self.open_keys()), 12)
         self.tick(210)  # price falls through every stop
         for _ in range(8):
             self.tick(210, seconds=1.5)
@@ -165,7 +165,7 @@ class VariantTests(VariantCase):
         self.variants.set_enabled(True)
         for _ in range(6):
             self.tick(230)
-        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-earlylock', 'scalp-every', 'scalp-loose', 'scalp-minstop', 'scalp-standard', 'scalp-stop'])   # only the late-day cutoff and the light stack stop
+        self.assertEqual(self.open_keys(), ['scalp-candle', 'scalp-earlylock', 'scalp-every', 'scalp-loose', 'scalp-minstop', 'scalp-quickexit', 'scalp-standard', 'scalp-stop', 'scalp-widegap', 'scalp-widequick'])   # only the late-day cutoff and the light stack stop
 
     def test_full_stack_takes_a_setup_only_when_every_check_passes(self):
         self.market.evidence = lambda ticket, nifty: {'volumeRatio': 1.5, 'retest': {'ok': True}}
@@ -198,7 +198,31 @@ class VariantTests(VariantCase):
         names = {label for _, label, *_ in VARIANTS}
         for name in ('Scalp · minimum stop', 'Scalp · late-day cutoff', 'Scalp · early profit lock', 'Scalp · light stack', 'Scalp · full stack', '13-point · all filters'):
             self.assertIn(name, names)
-        self.assertEqual(len(VARIANTS), 17)
+        self.assertEqual(len(VARIANTS), 20)
+
+    def test_stop_test_versions_change_only_the_stop_gap_and_the_wait(self):
+        from decimal import Decimal
+        from manager import Manager, STOP_PASSED_SECONDS
+        got = {i['key']: (i['practice'].runtime.manager.stop_gap_pct, i['practice'].runtime.manager.stop_wait) for i in self.variants.members}
+        self.assertEqual(got['scalp-widegap'], (Decimal('0.02'), STOP_PASSED_SECONDS))
+        self.assertEqual(got['scalp-quickexit'], (Decimal('0'), 1))
+        self.assertEqual(got['scalp-widequick'], (Decimal('0.02'), 1))
+        for key in ('scalp-standard', 'scalp-every', 'scalp-stop'):
+            self.assertEqual(got[key], (Decimal('0'), STOP_PASSED_SECONDS))
+        # The real runtime and the main Practice are untouched.
+        self.assertEqual((Manager.stop_gap_pct, Manager.stop_wait), (Decimal('0'), STOP_PASSED_SECONDS))
+        self.assertEqual(self.practice.runtime.manager.stop_gap_pct, Decimal('0'))
+
+    def test_the_limit_sits_one_tick_below_unless_a_wider_gap_is_set(self):
+        from decimal import Decimal
+        from manager import Manager
+        tick, stop = Decimal('0.05'), Decimal('215.00')
+        m = Manager.__new__(Manager)
+        self.assertEqual(m._stop_limit(stop, tick), Decimal('214.95'))
+        m.stop_gap_pct = Decimal('0.02')
+        self.assertEqual(m._stop_limit(stop, tick), Decimal('210.70'))
+        m.stop_gap_pct = Decimal('0.02')
+        self.assertEqual(m._stop_limit(Decimal('0.10'), tick), Decimal('0.05'))  # never zero or above the trigger
 
     def test_status_and_setting_are_reported(self):
         self.assertFalse(self.practice.status()['settings']['paperVariants'])

@@ -19,6 +19,11 @@ export const VERSION_GROUPS = [
     { key: "scalp-light", name: "Scalp · light stack", takes: "Starts from \"every setup\" (score 70 or more).", skips: "Skips after 2:30 pm, AND skips if the stop is under 10 points. Both must pass.", exit: "Same as standard.", learn: "Do the two best-supported checks together beat plain \"every setup\"?", isNew: true },
     { key: "scalp-full", name: "Scalp · full stack", takes: "Starts from \"every setup\" (score 70 or more).", skips: "The light stack PLUS retest first PLUS volume spike. Every check must pass.", exit: "Same as standard.", learn: "Does adding more checks help, or just cut the number of trades?", isNew: true },
   ] },
+  { title: "Stop-fill tests (Practice only)", versions: [
+    { key: "scalp-widegap", name: "Scalp · wider stop gap", takes: "Standard setups.", skips: "No extra checks.", exit: "Same as standard, but the stop's sell limit sits 2% below the stop price (not 1 tick). A fast drop is more likely to still fill.", learn: "Does a wider limit cut the \"Stop did not fill\" losses?", isNew: true },
+    { key: "scalp-quickexit", name: "Scalp · quicker stop fallback", takes: "Standard setups.", skips: "No extra checks.", exit: "Same as standard, but if price stays past the stop limit it sells after 1 second (not 3).", learn: "Does selling sooner after a gap lose less?", isNew: true },
+    { key: "scalp-widequick", name: "Scalp · wider gap + quicker fallback", takes: "Standard setups.", skips: "No extra checks.", exit: "Both changes together: 2% limit gap and a 1 second fallback.", learn: "Do the two fixes work better combined?", isNew: true },
+  ] },
   { title: "13-point", versions: [
     { key: "core-standard", name: "13-point · standard", takes: "Setups the 13-point rules accept.", skips: "No extra checks.", exit: "Normal 13-point exits.", learn: "The baseline for 13-point." },
     { key: "core-room", name: "13-point · room check", takes: "Standard setups.", skips: "Skips when there are under 75 points of room before the next barrier.", exit: "Same as standard.", learn: "Does room matter?" },

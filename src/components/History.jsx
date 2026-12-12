@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import './TradeRows.css';
+import { groupPnl, groupSetups, resultPercent } from '../services/setupGroups.js';
 import InfoTip from './InfoTip.jsx';
 import { explainTrade, isServerPractice, researchRecorder } from '../services/researchAnalysis.js';
-import { versionName } from '../services/desktopViews.js';
+import { filterReadings, optionName, versionName } from '../services/desktopViews.js';
 import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sourceName, strategyKey, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
@@ -73,38 +76,160 @@ export default function History({ history, allRecords, showSpread = true, emptyT
 
       {copies > 0 && <p className="history-info-line">{copies} matching test {copies === 1 ? 'copy is' : 'copies are'} not listed again. Nothing was deleted.</p>}
 
-      <div className="premium-history-columns" aria-hidden="true"><span>Strategy / contract</span><span>Entry / exit</span><span>Quantity / source</span><span>Profit / loss</span><span>Details</span></div>
       {displayHistory.length === 0 ? (
         <div className="empty-state"><p>{emptyText}</p></div>
       ) : (
         <>
-          <div className="history-list history-list-v2">
-            {displayHistory.map(trade => <TradeCard key={trade.id || stableHistoryKey(trade)} trade={trade} everything={everything} />)}
-          </div>
+          <TradeRows trades={displayHistory} everything={everything} />
         </>
       )}
     </section>
   );
 }
 
-// One trade card. The Journal and the Positions page show the same one.
-export function TradeCard({ trade, everything }) {
-  return (
-    <details className="history-card-v2 history-card-expandable">
-      <summary className="history-card-summary">
-        <div className="history-card-head">
-          <div><span className={`history-tier tier-${String(trade.strategyTier || 'legacy').toLowerCase()}`}>{tradeLabel(trade)}</span>{trade.paperVariant && <span className="history-version">{versionName(trade)}</span>}<strong>{trade.side} · {trade.symbol}</strong><small>{tradeSource(trade).startsWith('research') ? `Saved by ${sourceName(trade)}` : trade.initiatedBy ? openedBy(trade) : moneyType(trade) === 'Real money' ? 'Real-money trade' : 'Earlier simulation'} · {formatDateTime(trade.openedAt)}</small></div>
-          {resultExclusion(trade)
-            ? <div className="history-pnl excluded"><span>{resultExclusion(trade)}</span><strong>Not counted<CardInfo trade={trade} everything={everything} /></strong></div>
-            : <div className={`history-pnl ${Number(trade.pnl) >= 0 ? 'positive' : 'negative'}`}><span>P&amp;L</span><strong>₹{formatMoney(trade.pnl)}{matchingCopy(trade, everything) && <CardInfo trade={trade} everything={everything} />}</strong><small>{formatR(trade.rAchieved)}</small></div>}
-        </div>
-        <div className="premium-history-prices"><span>₹{formatMoney(trade.entry)}</span><small>→ {resultExclusion(trade) === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}</small></div>
-        <div className="premium-history-quantity"><span>{trade.quantity ?? '—'} qty</span><small>{isServerPractice(trade) ? sourceName(trade).toUpperCase() : `${sourceName(trade).toUpperCase()} · ${moneyType(trade).toUpperCase()}`}</small></div>
-        <div className="history-card-open-hint"><span>View position details</span><i aria-hidden="true" /></div>
-      </summary>
+// One short row per trade (or per setup, when several Practice versions took it). Tapping opens a screen with everything else.
+const rowWhen = (value, withDate = true) => {
+  const d = new Date(value || NaN);
+  if (Number.isNaN(d.getTime())) return '—';
+  const zone = { timeZone: 'Asia/Kolkata' };
+  const time = d.toLocaleString('en-IN', { ...zone, hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase();
+  return withDate ? `${d.toLocaleString('en-IN', { ...zone, day: 'numeric', month: 'short' })} · ${time}` : time;
+};
+const signedMoney = value => {
+  const n = Number(value);
+  return Number.isFinite(n) ? `${n > 0 ? '+' : n < 0 ? '−' : ''}₹${Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—';
+};
+const pctText = trade => { const p = resultPercent(trade); return p == null ? '' : ` (${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)}%)`; };
+const toneOf = value => (Number(value) > 0 ? 'up' : Number(value) < 0 ? 'down' : '');
+const rowTag = trade => (trade.paperVariant || isServerPractice(trade) ? versionName(trade) : tradeLabel(trade));
+const optionText = trade => optionName(trade.symbol).name;
 
-      <TradeDetails trade={trade} />
-    </details>
+function TradeRow({ trade, onOpen }) {
+  const excluded = resultExclusion(trade);
+  return (
+    <button type="button" className="tr-row" onClick={onOpen} aria-label={`${optionText(trade)}, ${rowTag(trade)}. Open details`}>
+      <span className="tr-s">{rowWhen(trade.openedAt || trade.closedAt)}</span>
+      <span className="tr-s tr-r">{rowTag(trade)}</span>
+      <span className="tr-n">{optionText(trade)}</span>
+      {excluded ? <span className="tr-p">Not counted</span> : <span className={`tr-p ${toneOf(trade.pnl)}`}>{signedMoney(trade.pnl)}{pctText(trade)}</span>}
+      <span className="tr-s">{trade.quantity ?? '—'} qty · bought {formatMoney(trade.entry)}</span>
+      <span className="tr-s tr-r">{excluded === 'Missed close' ? 'no exit result' : `sold ${formatMoney(trade.exit)}`}{Number.isFinite(Number(trade.rAchieved)) ? ` · ${formatR(trade.rAchieved).replace('-', '−')}` : ''}</span>
+    </button>
+  );
+}
+
+function GroupRow({ group, onOpen }) {
+  const first = group.items[0];
+  const total = groupPnl(group.items);
+  return (
+    <button type="button" className="tr-row tr-group" onClick={onOpen} aria-label={`${group.items.length} versions took this setup. Show each version`}>
+      <span className="tr-s">{rowWhen(first.openedAt || first.closedAt)}</span>
+      <span className="tr-s tr-r tr-gold">{group.items.length} versions · same setup</span>
+      <span className="tr-n">{optionText(first)}</span>
+      <span className={`tr-p ${toneOf(total)}`}>{signedMoney(total)}</span>
+      <span className="tr-s">all versions together</span>
+      <span className="tr-s tr-r">tap to see each ›</span>
+    </button>
+  );
+}
+
+export function TradeRows({ trades, everything }) {
+  const [stack, setStack] = useState([]);
+  const groups = useMemo(() => groupSetups(trades), [trades]);
+  const push = view => setStack(list => [...list, view]);
+  const back = () => setStack(list => list.slice(0, -1));
+  return (
+    <>
+      <div className="tr-list">
+        {groups.map(group => group.items.length > 1
+          ? <GroupRow key={group.key} group={group} onOpen={() => push({ group })} />
+          : <TradeRow key={group.key} trade={group.items[0]} onOpen={() => push({ trade: group.items[0] })} />)}
+      </div>
+      {stack.length > 0 && <TradeScreen view={stack[stack.length - 1]} onBack={back} onOpen={push} everything={everything} />}
+    </>
+  );
+}
+
+// Kept so any other page that shows one trade still works.
+export function TradeCard({ trade, everything }) {
+  return <TradeRows trades={[trade]} everything={everything} />;
+}
+
+function plainLines(trade) {
+  const lines = [];
+  const pnl = Number(trade.pnl);
+  if (Number.isFinite(pnl)) lines.push(pnl > 0 ? `This trade made ₹${formatMoney(pnl)}.` : pnl < 0 ? `This trade lost ₹${formatMoney(Math.abs(pnl))}.` : 'This trade ended level.');
+  const reason = closeReason(trade);
+  lines.push(reason === 'Not saved' ? 'Why it closed was not saved.' : `Why it closed: ${reason}.`);
+  const r = Number(trade.rAchieved);
+  if (Number.isFinite(r) && r !== 0) lines.push(`${formatR(r).replace('-', '−')} means it ${r > 0 ? 'made' : 'lost'} about ${Math.abs(r).toFixed(2)} times the amount planned to be risked.`);
+  if (Number(trade.peakUnrealizedPnl) > 0) lines.push(`The highest profit seen while it was open was ₹${formatMoney(trade.peakUnrealizedPnl)}.`);
+  return lines;
+}
+
+function TradeScreen({ view, onBack, onOpen, everything }) {
+  useEffect(() => {
+    const key = event => { if (event.key === 'Escape') onBack(); };
+    const before = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = before; };
+  }, [onBack]);
+  if (typeof document === 'undefined') return null;
+  return createPortal(
+    <div className="tr-screen" role="dialog" aria-modal="true" aria-label={view.group ? 'Versions that took this setup' : 'Trade details'}>
+      <div className="tr-screen-in">
+        <button type="button" className="tr-back" onClick={onBack}>‹ Back</button>
+        {view.group ? <GroupBody group={view.group} onOpen={onOpen} /> : <TradeBody trade={view.trade} everything={everything} />}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function GroupBody({ group, onOpen }) {
+  const first = group.items[0];
+  const total = groupPnl(group.items);
+  return (
+    <>
+      <div className="tr-top">
+        <div className="tr-title">{optionText(first)}</div>
+        <div className="tr-meta">{group.items.length} versions took this setup · {rowWhen(first.openedAt)}</div>
+        <div className={`tr-big ${toneOf(total)}`}>{signedMoney(total)}</div>
+        <div className="tr-meta">All versions together. Each version is its own pretend account.</div>
+      </div>
+      <div className="tr-list">{group.items.map(trade => <TradeRow key={trade.id || `${trade.openedAt}|${trade.paperVariant}`} trade={trade} onOpen={() => onOpen({ trade })} />)}</div>
+    </>
+  );
+}
+
+function TradeBody({ trade, everything }) {
+  const excluded = resultExclusion(trade);
+  const readings = filterReadings(trade);
+  const twin = matchingCopy(trade, everything || []);
+  const facts = [
+    ['Bought → Sold', `₹${formatMoney(trade.entry)} → ${excluded === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}`],
+    ['Quantity', trade.quantity ?? '—'],
+    ['Result in R', Number.isFinite(Number(trade.rAchieved)) ? formatR(trade.rAchieved).replace('-', '−') : '—'],
+    ['Held', heldText(trade)],
+    ['Why it closed', closeReason(trade)],
+    ['Rules followed', versionName(trade)],
+    ['Opened', formatDateTime(trade.openedAt)],
+    ['Closed', formatDateTime(trade.closedAt)]
+  ];
+  return (
+    <>
+      <div className="tr-top">
+        <div className="tr-title">{optionText(trade)}</div>
+        <div className="tr-meta">{rowTag(trade)} · {moneyType(trade)} · {rowWhen(trade.openedAt)}</div>
+        {excluded ? <div className="tr-big">Not counted<small>{excluded}</small></div> : <div className={`tr-big ${toneOf(trade.pnl)}`}>{signedMoney(trade.pnl)}{pctText(trade)}</div>}
+      </div>
+      {facts.map(([label, value]) => <div className="tr-kv" key={label}><span>{label}</span><span>{value}</span></div>)}
+      {twin && <p className="tr-note">Likely the same trade as one in {sourceName(twin)}.</p>}
+      {readings.length > 0 && <details className="tr-more"><summary>Filter readings at entry</summary>{readings.map(([label, value]) => <div className="tr-kv" key={label}><span>{label}</span><span>{value}</span></div>)}</details>}
+      <details className="tr-more"><summary>In plain words</summary><ul>{plainLines(trade).map(line => <li key={line}>{line}</li>)}</ul></details>
+      <details className="tr-more"><summary>All saved numbers</summary><div className="history-panel history-panel-v2"><div className="history-card-v2"><TradeDetails trade={trade} /></div></div></details>
+    </>
   );
 }
 

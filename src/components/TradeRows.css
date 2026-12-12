@@ -1,0 +1,28 @@
+.tr-list{display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,.08)}
+.tr-row{display:grid;grid-template-columns:1fr auto;gap:3px 12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.08);color:#e8edf5;padding:12px 4px;font:inherit;cursor:pointer}
+.tr-row:active{background:rgba(255,255,255,.05)}
+.tr-s{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8b97ab}
+.tr-r{text-align:right}
+.tr-gold{color:#e0b44c}
+.tr-n{font-size:15px;font-weight:600}
+.tr-p{font-size:15px;font-weight:700;text-align:right}
+.up{color:#27c07d}.down{color:#f0616d}
+.tr-screen{position:fixed;inset:0;z-index:9999;background:#0b1220;color:#e8edf5;overflow:auto;-webkit-overflow-scrolling:touch}
+.tr-screen-in{max-width:720px;margin:0 auto;padding:12px 16px 40px}
+.tr-back{background:transparent;border:0;color:#8ab4ff;font:inherit;font-size:16px;padding:8px 0;cursor:pointer}
+.tr-top{padding:8px 0 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.tr-title{font-size:20px;font-weight:700}
+.tr-meta{font-size:12px;color:#8b97ab;margin-top:4px}
+.tr-big{font-size:30px;font-weight:800;margin-top:10px}
+.tr-big small{display:block;font-size:12px;font-weight:500;color:#8b97ab}
+.tr-kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+.tr-kv span:first-child{color:#8b97ab}.tr-kv span:last-child{text-align:right}
+.tr-note{font-size:12px;color:#8b97ab;margin:10px 0}
+.tr-more{border-bottom:1px solid rgba(255,255,255,.08)}
+.tr-more summary{padding:13px 0;cursor:pointer;color:#8ab4ff;font-size:14px}
+.tr-more ul{margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.5}
+html[data-theme='light'] .tr-list,html[data-theme='light'] .tr-row,html[data-theme='light'] .tr-kv,html[data-theme='light'] .tr-top,html[data-theme='light'] .tr-more{border-color:rgba(0,0,0,.1)}
+html[data-theme='light'] .tr-row{color:#14202e}
+html[data-theme='light'] .tr-s,html[data-theme='light'] .tr-meta,html[data-theme='light'] .tr-kv span:first-child,html[data-theme='light'] .tr-note{color:#5b6879}
+html[data-theme='light'] .tr-screen{background:#f6f8fb;color:#14202e}
+html[data-theme='light'] .up{color:#0c8a55}html[data-theme='light'] .down{color:#c8323f}

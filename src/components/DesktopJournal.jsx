@@ -4,6 +4,7 @@ import { TradeDetails } from './History.jsx';
 import InfoTip from './InfoTip.jsx';
 import { explainTrade, summariseTrades } from '../services/researchAnalysis.js';
 import { hideTestCopies, matchingCopy, strategyKey, tradeSource } from '../services/journalFilters.js';
+import { groupPnl, groupSetups } from '../services/setupGroups.js';
 import { TESTS, closeReason, inDates, filterReadings, optionName, rowsFor, shownViews, strategyName, versionName, whoBought } from '../services/desktopViews.js';
 import { ExportCsv } from './PageTools.jsx';
 import './DesktopViews.css';
@@ -90,6 +91,7 @@ export default function DesktopJournal({ rows, archive = false }) {
   const [strategy, setStrategy] = useState('all');
   const [dates, setDates] = useState('all');
   const [picked, setPicked] = useState('');
+  const [openGroups, setOpenGroups] = useState({});
   const view = views.some(row => row.id === chosen) ? chosen : (views.find(row => rowsFor(listed, row.id).length)?.id || 'mine');
   const isTest = view === 'tests';
   const inView = rowsFor(listed, view);
@@ -116,11 +118,25 @@ export default function DesktopJournal({ rows, archive = false }) {
       <section className="dv-card dv-table" aria-label="Trades">
         {!list.length ? <p className="dv-empty">{empty}</p>
           : <table><thead><tr><th>{isTest ? 'Setup time' : 'When bought'}</th><th>Option</th><th>Rules followed</th><th>Bought → Sold</th><th>Why it closed</th><th className="dv-right">Result</th></tr></thead><tbody>
-            {list.map(trade => <tr key={keyOf(trade)} className={selected === trade ? 'dv-selected' : ''} onClick={() => setPicked(keyOf(trade))}>
-              <td>{date(trade)}<small>{time(trade)}</small></td>
-              <td><button type="button" className="dv-link" aria-pressed={selected === trade} onClick={() => setPicked(keyOf(trade))}>{optionName(trade.symbol).name} ›</button><small>{optionName(trade.symbol).expiry}</small></td>
-              <td>{versionName(trade)}<small>{isTest ? savedBy(trade) : whoBought(trade)}</small></td>
-              <td>{price(trade.entry)} → {price(trade.exit)}<small>{trade.quantity ?? '—'} qty</small></td><td>{closeReason(trade)}</td><td className={`dv-right dv-money ${tone(trade.pnl)}`}>{result(trade.pnl)}<small>{rText(trade.rAchieved)}</small></td></tr>)}
+            {(view === 'variants' ? groupSetups(list) : list.map(trade => ({ key: keyOf(trade), items: [trade] }))).map(group => {
+              const rowOf = (trade, child) => <tr key={keyOf(trade)} className={`${selected === trade ? 'dv-selected' : ''} ${child ? 'dvg-child' : ''}`} onClick={() => setPicked(keyOf(trade))}>
+                <td>{date(trade)}<small>{time(trade)}</small></td>
+                <td><button type="button" className="dv-link" aria-pressed={selected === trade} onClick={() => setPicked(keyOf(trade))}>{optionName(trade.symbol).name} ›</button><small>{optionName(trade.symbol).expiry}</small></td>
+                <td>{versionName(trade)}<small>{isTest ? savedBy(trade) : whoBought(trade)}</small></td>
+                <td>{price(trade.entry)} → {price(trade.exit)}<small>{trade.quantity ?? '—'} qty</small></td><td>{closeReason(trade)}</td><td className={`dv-right dv-money ${tone(trade.pnl)}`}>{result(trade.pnl)}<small>{rText(trade.rAchieved)}</small></td></tr>;
+              if (group.items.length < 2) return rowOf(group.items[0], false);
+              const open = Boolean(openGroups[group.key]);
+              const total = groupPnl(group.items);
+              const first = group.items[0];
+              return [
+                <tr key={`g-${group.key}`} className="dvg-head" onClick={() => setOpenGroups(v => ({ ...v, [group.key]: !open }))}>
+                  <td>{date(first)}<small>{time(first)}</small></td>
+                  <td><button type="button" className="dv-link" aria-expanded={open} onClick={() => setOpenGroups(v => ({ ...v, [group.key]: !open }))}>{open ? '▾' : '▸'} {optionName(first.symbol).name}</button><small>{optionName(first.symbol).expiry}</small></td>
+                  <td>{group.items.length} versions · same setup<small>click to {open ? 'hide' : 'see each'}</small></td>
+                  <td>—</td><td>—</td><td className={`dv-right dv-money ${tone(total)}`}>{result(total)}<small>all together</small></td></tr>,
+                ...(open ? group.items.map(trade => rowOf(trade, true)) : [])
+              ];
+            })}
           </tbody></table>}
       </section>
     </div>

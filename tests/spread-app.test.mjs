@@ -93,7 +93,7 @@ test('closed practice-version copies stay out of All and Practice, and show unde
   assert.match(source, /const inSlot = \(moneyFilter==='versions' \? closedVersions : closedMine\)/);
   assert.match(source, /isVersion\(x\)===\(moneyFilter==='versions'\)/);
   const card = readFileSync(new URL('../src/components/History.jsx', import.meta.url), 'utf8');
-  assert.match(card, /trade\.paperVariant && <span className="history-version">\{versionName\(trade\)\}/);
+  assert.match(card, /trade\.paperVariant \|\| isServerPractice\(trade\) \? versionName\(trade\)/);
 });
 
 test('the Journal keeps version copies under their own Versions chip, and Positions starts with versions out of All', async () => {

@@ -7,8 +7,8 @@ test('the guide lists exactly the Practice versions the server runs, with the sa
   const py = fs.readFileSync(new URL('../aws/live/variants.py', import.meta.url), 'utf8');
   const server = [...py.matchAll(/^\s+\('([a-z-]+)', '([^']+)', '(?:SCALP|CORE)'/gm)].map(m => [m[1], m[2]]);
   const guide = VERSION_GROUPS.flatMap(g => g.versions).map(v => [v.key, v.name]);
-  assert.equal(server.length, 17);
-  assert.equal(VERSION_COUNT, 17);
+  assert.equal(server.length, 20);
+  assert.equal(VERSION_COUNT, 20);
   assert.deepEqual([...guide].sort(), [...server].sort());
 });
 

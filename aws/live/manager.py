@@ -5,7 +5,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from decimal import ROUND_FLOOR
+from decimal import Decimal,ROUND_FLOOR
 from orders import TERMINAL,encoded
 from planner import decimal
 from outside import OutsideWatch
@@ -29,6 +29,17 @@ STOP_ATTEMPTS = 2
 REARM_HOLD_SECONDS = 5
 
 class Manager:
+    # Pretend-money tests only: how far below the stop's trigger its limit sits (a share of the
+    # price, 0 = one tick as before) and how long the price may sit below it before the fallback sale.
+    stop_gap_pct=Decimal('0')
+    stop_wait=STOP_PASSED_SECONDS
+    def _stop_limit(self,stop,tick):
+        """The lowest price a stop may sell at: one tick below the trigger, or the wider test gap."""
+        stop=decimal(stop);limit=stop-tick
+        if self.stop_gap_pct>0:
+            wide=(stop*(1-self.stop_gap_pct)/tick).to_integral_value(rounding=ROUND_FLOOR)*tick
+            if 0<wide<limit: limit=wide
+        return limit
     def __init__(self,execution,journal,node='node'):
         self.execution,self.orders,self.journal=execution,execution.orders,journal
         self.steps={}
@@ -80,7 +91,7 @@ class Manager:
                 key=self.protection.key(entry_id,attempt);row=self.orders.get(key)
                 if row:row=self.orders.reconcile(key)
                 if not row or row['state'] not in TERMINAL:
-                    result=self.protection.ensure(entry_id,float(stop),float(stop-tick),self._remaining(entry_id),key)
+                    result=self.protection.ensure(entry_id,float(stop),float(self._stop_limit(stop,tick)),self._remaining(entry_id),key)
                     if result['state']=='PROTECTION_CONFIRMED':
                         position['stopConfirmed']=True
                         with self.orders.transaction() as db:db.execute("UPDATE live_managed_positions SET payload=?,state='MANAGING' WHERE id=?",(encoded(position),entry_id))
@@ -153,7 +164,7 @@ class Manager:
                         tick=decimal(self.execution.planner.validate_contract(state['symbol'])['tick_size'])
                         trigger=((decimal(state['entry'])+decimal(floor)/state['quantity'])/tick).to_integral_value(rounding=ROUND_FLOOR)*tick
                         row,book=self.protection.book(managed['stop_intent'])
-                        if trigger>decimal(book.get('stopPrice')) and trigger<decimal(quote['optionPrice']): self.protection.tighten(managed['stop_intent'],float(trigger),float(trigger-tick))
+                        if trigger>decimal(book.get('stopPrice')) and trigger<decimal(quote['optionPrice']): self.protection.tighten(managed['stop_intent'],float(trigger),float(self._stop_limit(trigger,tick)))
                     return {'state':'MANAGING','position':state}
             return self._work_exit(entry_id)
     def _stop_part_waited(self,managed):
@@ -168,12 +179,12 @@ class Manager:
         if unconfirmed:
             # The broker's copy cannot be relied on: use the intended stop.
             tick=decimal(self.execution.planner.validate_contract(state['symbol'])['tick_size'])
-            limit=decimal(state['initialStop'])-tick
+            limit=self._stop_limit(state['initialStop'],tick)
         else:limit=decimal(self.protection.book(managed['stop_intent'])[1].get('limitPrice'))
         if decimal(quote['optionPrice'])>=limit:
             state.pop('stopPassedSince',None);return False
         state.setdefault('stopPassedSince',now)
-        return now-state['stopPassedSince']>=STOP_PASSED_SECONDS
+        return now-state['stopPassedSince']>=self.stop_wait
     def _remaining(self,entry_id):
         with self.orders.transaction() as db:
             sold=sum(r['filled_qty'] for r in db.execute('SELECT filled_qty FROM live_intents WHERE parent_id=?',(entry_id,)))
