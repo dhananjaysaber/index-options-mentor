@@ -22,6 +22,9 @@ import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory, TradeRows } from './History.jsx';
 import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
+import { FiltersPage, FilterButton, ActiveChips } from './FiltersPage.jsx';
+import { VersionBoard } from './VersionBoard.jsx';
+import { DEFAULT_FILTERS, POSITIONS_DEFAULTS, applyFilters, dateRange, istDay, sortTrades } from '../services/filterSheet.js';
 import DesktopJournal from './DesktopJournal.jsx';
 import SettingsScreen from './SettingsScreen.jsx';
 import useDesktop from '../hooks/useDesktop.js';
@@ -259,7 +262,9 @@ export function FyersTicket({ snapshot, settings, liveQuote, onBack }) {
   </div>;
 }
 export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, toggleAlerts, onExit, server }) {
-  const [moneyFilter,setMoneyFilter] = useState('all');
+  const [pf,setPf] = useState(POSITIONS_DEFAULTS);
+  const [sheet,setSheet] = useState(false);
+  const moneyFilter = pf.kind;
   const [numbers,setNumbers] = useState(() => { try { return (['open','closed'].includes(window.localStorage.getItem('iom-pos-numbers')) ? window.localStorage.getItem('iom-pos-numbers') : 'total'); } catch { return 'total'; } });
   const [withVersions,setWithVersions] = useState(() => { try { return window.localStorage.getItem('iom-pos-versions') === '1'; } catch { return false; } });
   const groups = boardGroups(server.status);
@@ -271,7 +276,10 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const [slot,setSlot] = useState(() => (openCore ? (openScalp ? defaultSlot : 'core') : openScalp ? 'scalp' : defaultSlot));
   // Every trade closed today, filed under its strategy. The two tests are not positions.
   const everyRecord = dedupeHistory(history);
-  const closedToday = todaysPositions(everyRecord, Date.now()).filter(trade => !isSpreadRecord(trade));
+  const rangeNow = Date.now();
+  const posRange = dateRange(pf, rangeNow);
+  const rangeLabel = pf.dates==='today' ? 'today' : pf.dates==='yesterday' ? 'yesterday' : pf.dates==='week' ? 'in the last 7 days' : pf.dates==='days30' ? 'in the last 30 days' : 'in this range';
+  const closedToday = (pf.dates==='today' ? todaysPositions(everyRecord, rangeNow) : everyRecord.filter(trade => { const at=Date.parse(trade.closedAt||trade.openedAt||''); return Number.isFinite(at) && posRange && istDay(at)>=posRange[0] && istDay(at)<=posRange[1]; })).filter(trade => !isSpreadRecord(trade));
   // The chips above narrow everything on this page: the open cards, today's totals and the closed list.
   const showLocal = moneyFilter === 'all' || moneyFilter === 'practice';
   const moneyOk = trade => moneyFilter === 'all' || (moneyType(trade) === 'Real money') === (moneyFilter === 'real');
@@ -288,22 +296,27 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const sum = (a,b) => (typeof b === 'number' ? a + b : a);
   const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : sum(openBy[key], closedBy[key]);
   const chipOptions = [['all','All'],['practice','Practice'],['real','Real'],['versions','Versions']].map(([key,label])=>[key,label,shownNumber(key)]);
-  const inSlot = (moneyFilter==='versions' ? closedVersions : closedMine).filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade));
+  const slotRows = (moneyFilter==='versions' ? closedVersions : closedMine).filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade));
+  const inSlot = pf.status==='open' ? [] : sortTrades(applyFilters(filterJournal(slotRows,{strategy:'all',source:pf.source,tag:pf.tag}),{...pf,strategy:'all',dates:'all'}),pf.sort==='most'?'newest':pf.sort);
+  const posCounts = { all: shownNumber('all'), practice: shownNumber('practice'), real: shownNumber('real'), versions: shownNumber('versions') };
   const slotName = slot === 'core' ? '13-point' : 'Scalp';
   // Practice trades only: research (which can be saved twice) and real money are left out.
   const completed = countedTrades(dedupeHistory(history)).filter(x=>x.closedAt && totalGroup(x)===(moneyFilter==='real'?'real':'serverPractice') && isVersion(x)===(moneyFilter==='versions'));
   const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
   const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
-    <div className="pg-tools"><MoneyChips value={moneyFilter} onChange={setMoneyFilter} options={chipOptions}/>
+    <div className="pg-tools" style={{justifyContent:'flex-end'}}>
       <ExportCsv trades={slot==='spread'?[]:inSlot} page="positions" nameBits={[moneyFilter, slotName]}/>
+      <FilterButton value={pf} defaults={POSITIONS_DEFAULTS} onOpen={()=>setSheet(true)}/>
       <PageGear title="Positions settings">
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
         <GearRow title="Numbers on the chips" note="Total trades today (open + closed), only open now, or only closed today."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['total','Total'],['open','Open'],['closed','Closed']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
         <GearRow title="Practice versions in All" note="Show the 9 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
       </PageGear></div>
+    <ActiveChips value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf}/>
+    <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf} page="positions" counts={posCounts} resultCount={inSlot.length}/>
     {numbers==='total' && <p className="pg-legend">Numbers = trades today (open + closed).</p>}
-    <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/>
+    <div hidden={pf.status==='closed'}><PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/></div>
     <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {shownBy('CORE')}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {shownBy('SCALP')}</button><button type="button" className={slot==='spread'?'active':''} onClick={()=>setSlot('spread')}>Spread · {showLocal ? spreadOpen.length + spreadClosed.length : 0}</button></div>
     {slot==='spread' && <section className="fyers-ref-spread" aria-label="Spread positions">
       {!showLocal ? <p className="main-practice-note">Spread is practice only, so it is not in this list.</p> : <>
@@ -316,7 +329,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
         {spreadLive.spread && !spreadClosed.length && <p className="main-practice-note">No Spread trade has closed today.</p>}
       </>}
     </section>}
-    <div className="fyers-ref-position-active" hidden={!showLocal || slot==='spread'}>
+    <div className="fyers-ref-position-active" hidden={!showLocal || slot==='spread' || pf.status==='closed'}>
       {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}
       {!server.status && <p className="main-practice-note" role="status">Your server trades cannot be shown right now. {server.problem}</p>}
       {slot==='core'
@@ -327,18 +340,18 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     <p className="fyers-ref-today-note">{moneyFilter==='real'?'Today · Real money only':moneyFilter==='all'?'Today · totals are server practice. Real money totals are under Real.':moneyFilter==='versions'?'Today · Practice versions only':'Today · Server practice only'}</p>
     <div className="fyers-ref-today"><Value label="Trades today" value={today.length}/><Value label="Wins" value={count(today,t=>Number(t.pnl)>0)} tone="positive"/><Value label="Losses" value={count(today,t=>Number(t.pnl)<0)} tone="danger"/><Value label="Net" value={money(total)} tone={total>=0?'positive':'danger'}/></div>
     {showLocal && slot!=='spread' && Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
-    <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread'} aria-label={`${slotName} trades closed today`}>
-      <h2>{slotName} trades closed today · {inSlot.length}</h2>
+    <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread' || pf.status==='open'} aria-label={`${slotName} trades closed ${rangeLabel}`}>
+      <h2>{slotName} trades closed {rangeLabel} · {inSlot.length}</h2>
       {inSlot.length ? <div className="history-panel history-panel-v2"><TradeRows trades={inSlot} everything={everyRecord}/></div>
-        : <p className="main-practice-note">{moneyFilter==='versions'?'No practice-version trade has closed today.':`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed today.`}</p>}
+        : <p className="main-practice-note">{moneyFilter==='versions'?`No practice-version trade has closed ${rangeLabel}.`:`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed ${rangeLabel}.`}</p>}
     </section>
   </div>;
 }
 // The Journal and Trade Archive are the same screen showing different dates.
 export function FyersJournal({ history, onNavigate, archive = false }) {
-  const [source,setSource]=useState('all');
-  const [strategy,setStrategy]=useState('all');
-  const [tag,setTag]=useState('all');
+  const [f,setF]=useState(DEFAULT_FILTERS);
+  const [sheet,setSheet]=useState(false);
+  const {source,strategy,tag}=f;
   const desktop=useDesktop();
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
   // "Not counted" test trades are hidden from the list only; their saved records stay.
@@ -347,21 +360,27 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   // All and Practice and listed only under Versions. Nothing is deleted.
   const isVersion=r=>Boolean(r?.paperVariant);
   const mineRows=everyRow.filter(r=>!isVersion(r)), versionRows=everyRow.filter(isVersion);
-  const [money,setMoney]=useState('all');
+  const money=archive?'all':f.kind;
   const rows=money==='versions'?versionRows:mineRows;
   const moneyRows=money==='all'||money==='versions'?rows:rows.filter(r=>(moneyType(r)==='Real money')===(money==='real'));
-  const filtered=filterJournal(moneyRows,{strategy,source,tag});
-  const pills=(label,options,value,choose,countKey)=><div role="group" aria-label={label}><b>{label}</b>{options.map(([v,text])=>{
-    const count=filterJournal(rows,{strategy,source,tag,[countKey]:v}).length;
-    if((v==='other'||v==='spread'||v==='researchOther'||v==='serverPractice'||(!archive&&(v==='legacy'||v==='auto'||v==='researchB')))&&!count&&value!==v) return null;
-    return <button type="button" className={value===v?'active':''} aria-pressed={value===v} onClick={()=>choose(v)} key={v}>{text} <small>{count}</small></button>;
-  })}</div>;
+  // Strategy, source and tag use the existing rules; dates, result, version, check and sort come from the Filters page.
+  const base=filterJournal(moneyRows,{strategy,source,tag});
+  const filtered=sortTrades(applyFilters(base,{...f,strategy:'all'}),f.sort==='most'?'newest':f.sort);
+  const boardRows=applyFilters(base,{...f,strategy:'all',version:'all',check:'any'});
+  const range=dateRange(f);
+  const rangeText=range?(range[0]===range[1]?range[0]:`${range[0]} to ${range[1]}`):'all dates';
+  const pickBoard=(by,key)=>setF(v=>by==='version'?{...v,version:v.version===key?'all':key}:by==='filter'?{...v,check:v.check===key?'any':key}:{...v,strategy:v.strategy===({'13-point':'core',Scalp:'scalp',Spread:'spread'}[key]||key)?'all':({'13-point':'core',Scalp:'scalp',Spread:'spread'}[key]||key)});
+  const counts={all:mineRows.length,practice:mineRows.filter(r=>moneyType(r)!=='Real money').length,real:mineRows.filter(r=>moneyType(r)==='Real money').length,versions:versionRows.length};
+
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
-    <div className="pg-tools"><MoneyChips value={money} onChange={setMoney} options={[['all','All',mineRows.length],['practice','Practice',mineRows.filter(r=>moneyType(r)!=='Real money').length],['real','Real',mineRows.filter(r=>moneyType(r)==='Real money').length],['versions','Versions',versionRows.length]]}/>
+    <div className="pg-tools" style={{justifyContent:'flex-end'}}>
       {!desktop && <ExportCsv trades={filtered} page={archive?'trade-archive':'trade-journal'} nameBits={[money, strategy==='all'?'':strategy]}/>}
-      {!desktop && <PageGear title="Journal filters"><div className="fyers-ref-journal-filters">{pills('Strategy',strategyFilters(archive),strategy,setStrategy,'strategy')}{pills('Source',SOURCE_FILTERS,source,setSource,'source')}{pills('Strategy tag',TAG_FILTERS,tag,setTag,'tag')}</div></PageGear>}</div>
-    {desktop ? <DesktopJournal rows={money==='all'?everyRow:money==='versions'?versionRows:moneyRows} archive={archive}/> : <>
-    <div className="fyers-ref-journal-layout"><History showSpread={!archive} history={filtered} allRecords={everyRow} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
+      <FilterButton value={f} onOpen={()=>setSheet(true)}/></div>
+    <ActiveChips value={f} onChange={setF} archive={archive}/>
+    <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={f} onChange={setF} page="journal" archive={archive} counts={counts} resultCount={filtered.length}/>
+    {!archive && money==='versions' && <VersionBoard trades={boardRows} sort={f.sort} minTrades={f.small?7:0} rangeText={rangeText} selected={f.check!=='any'?f.check:f.version!=='all'?f.version:''} onPick={pickBoard}/>}
+    {desktop ? <DesktopJournal rows={sortTrades(applyFilters(filterJournal(money==='all'?everyRow:money==='versions'?versionRows:moneyRows,{strategy,source,tag}),{...f,strategy:'all'}),f.sort==='most'?'newest':f.sort)} archive={archive}/> : <>
+    <div className="fyers-ref-journal-layout"><History showSpread={!archive} order={f.sort==='newest'||f.sort==='most'?'':f.sort} history={filtered} allRecords={everyRow} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>
     </>}
   </div>;
 }

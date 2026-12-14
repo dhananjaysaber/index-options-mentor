@@ -36,7 +36,7 @@ test('the Trade Archive has no Spread filter, the Journal does', () => {
 test('Positions has a third Spread tab and Spread never counts as 13-point or Scalp', () => {
   const views = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
   assert.match(views, /setSlot\('spread'\)\}>Spread · /);
-  assert.match(views, /todaysPositions\(everyRecord, Date\.now\(\)\)\.filter\(trade => !isSpreadRecord\(trade\)\)/);
+  assert.match(views, /todaysPositions\(everyRecord, rangeNow\)/);
   assert.match(readFileSync(new URL('../src/components/SpreadCard.jsx', import.meta.url), 'utf8'), /SELL BOTH LEGS/);
 });
 
@@ -90,7 +90,7 @@ test('closed practice-version copies stay out of All and Practice, and show unde
   const source = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
   assert.match(source, /const isVersion = trade => Boolean\(trade\?\.paperVariant\)/);
   assert.match(source, /closedMine = closedToday\.filter\(trade => !isVersion\(trade\)\)/);
-  assert.match(source, /const inSlot = \(moneyFilter==='versions' \? closedVersions : closedMine\)/);
+  assert.match(source, /const slotRows = \(moneyFilter==='versions' \? closedVersions : closedMine\)/);
   assert.match(source, /isVersion\(x\)===\(moneyFilter==='versions'\)/);
   const card = readFileSync(new URL('../src/components/History.jsx', import.meta.url), 'utf8');
   assert.match(card, /trade\.paperVariant \|\| isServerPractice\(trade\) \? versionName\(trade\)/);
@@ -100,7 +100,7 @@ test('the Journal keeps version copies under their own Versions chip, and Positi
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
   assert.match(source, /mineRows=everyRow\.filter\(r=>!isVersion\(r\)\), versionRows=everyRow\.filter\(isVersion\)/);
-  assert.match(source, /\['versions','Versions',versionRows\.length\]/);
+  assert.match(source, /versions:versionRows\.length/);
   assert.match(source, /getItem\('iom-pos-versions'\) === '1'/);
 });
 

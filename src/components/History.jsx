@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './TradeRows.css';
+import { sortTrades } from '../services/filterSheet.js';
 import { groupPnl, groupSetups, resultPercent } from '../services/setupGroups.js';
 import InfoTip from './InfoTip.jsx';
 import { explainTrade, isServerPractice, researchRecorder } from '../services/researchAnalysis.js';
@@ -19,9 +20,9 @@ const heldText = trade => {
 const notRecorded = trade => (['AWS', 'SERVER_PRACTICE'].includes(trade?.closedBy) ? 'Not recorded by the server' : '—');
 const closedByName = who => ({ AWS: 'Server', SERVER_PRACTICE: 'Server (practice)', USER: 'You', MENTOR: 'Automatic' }[who] || who || 'USER / LEGACY');
 
-export default function History({ history, allRecords, showSpread = true, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
+export default function History({ history, allRecords, order = '', showSpread = true, emptyText = 'No completed trades are available yet. Saved journal history will appear here after it syncs.' }) {
   const [filter, setFilter] = useState('all');
-  const allHistory = dedupeHistory(history);
+  const allHistory = order ? sortTrades(dedupeHistory(history), order) : dedupeHistory(history);
   const chosen = allHistory.filter(trade => filter === 'all' ? true : strategyKey(trade) === filter);
   // A setup saved by both tests has one card. Each test's totals still count its own record.
   const displayHistory = hideTestCopies(chosen);
