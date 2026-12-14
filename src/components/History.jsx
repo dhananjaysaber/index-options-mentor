@@ -57,15 +57,13 @@ export default function History({ history, allRecords, order = '', showSpread = 
       {groups.map(group => {
         const summary = summariseHistory(group.rows);
         return (
-          <section className="history-summary-group" data-group={group.id} key={group.id} aria-label={`${group.label} totals`}>
-            <h3>{group.label}</h3>
-            <div className="history-summary-grid">
-              <SummaryMetric label="Total trades" value={summary.total} />
-              <SummaryMetric label="Net P&L" value={`₹${formatMoney(summary.pnl)}`} tone={summary.pnl >= 0 ? 'positive' : 'negative'} />
-              <SummaryMetric label="Wins" value={summary.wins} tone="positive" />
-              <SummaryMetric label="Losses" value={summary.losses} tone="negative" />
-              <SummaryMetric label="Win rate" value={`${summary.winRate.toFixed(0)}%`} />
-              <SummaryMetric label="Avg R" value={formatR(summary.avgR)} tone={summary.avgR >= 0 ? 'positive' : 'negative'} />
+          <section className="history-summary-group ts" data-group={group.id} key={group.id} aria-label={`${group.label} totals`}>
+            <div className="ts-h"><span>{group.label}</span><span>{summary.wins} won · {summary.losses} lost</span></div>
+            <div className="ts-g">
+              <div><small>Trades</small><b>{summary.total}</b></div>
+              <div><small>Net P&amp;L</small><b className={summary.pnl >= 0 ? 'up' : 'down'}>{summary.pnl < 0 ? '−' : ''}₹{formatMoney(Math.abs(summary.pnl))}</b></div>
+              <div><small>Win rate</small><b>{summary.winRate.toFixed(0)}%</b></div>
+              <div><small>Avg R</small><b className={summary.avgR >= 0 ? 'up' : 'down'}>{formatR(summary.avgR).replace('-', '−')}</b></div>
             </div>
           </section>
         );
