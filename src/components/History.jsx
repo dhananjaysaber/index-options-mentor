@@ -112,8 +112,8 @@ function TradeRow({ trade, onOpen }) {
       <span className="tr-s tr-r">{rowTag(trade)}</span>
       <span className="tr-n">{optionText(trade)}</span>
       {excluded ? <span className="tr-p">Not counted</span> : <span className={`tr-p ${toneOf(trade.pnl)}`}>{signedMoney(trade.pnl)}{pctText(trade)}</span>}
-      <span className="tr-s">{trade.quantity ?? '—'} qty · bought {formatMoney(trade.entry)}</span>
-      <span className="tr-s tr-r">{excluded === 'Missed close' ? 'no exit result' : `sold ${formatMoney(trade.exit)}`}{Number.isFinite(Number(trade.rAchieved)) ? ` · ${formatR(trade.rAchieved).replace('-', '−')}` : ''}</span>
+      <span className="tr-s">{trade.quantity ?? '—'} qty · {formatMoney(trade.entry)} → {excluded === 'Missed close' ? '—' : formatMoney(trade.exit)}</span>
+      <span className="tr-s tr-r">{Number.isFinite(Number(trade.rAchieved)) ? formatR(trade.rAchieved).replace('-', '−') : ''}</span>
     </button>
   );
 }
