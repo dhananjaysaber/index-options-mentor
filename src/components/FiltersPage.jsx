@@ -10,7 +10,7 @@ const POS_DATES = DATES.filter(([k]) => ['today', 'yesterday', 'week', 'days30',
 const QUICK = [['thisweek', 'This week'], ['lastweek', 'Last week'], ['thismonth', 'This month']];
 const RESULTS = [['all', 'All'], ['wins', 'Wins'], ['losses', 'Losses']];
 const STATUS = [['all', 'Open + closed'], ['open', 'Open only'], ['closed', 'Closed only']];
-const NAMES = { kind: 'Trades shown', dates: 'Dates', strategy: 'Strategy', source: 'Source', status: 'Status', result: 'Result', sort: 'Sort by', version: 'Version type', check: 'Filter used', small: 'Small samples' };
+const NAMES = { kind: 'Trades', dates: 'Dates', strategy: 'Strategy', source: 'Source', status: 'Status', result: 'Result', sort: 'Sort by', version: 'Version type', check: 'Filter used', small: 'Small samples' };
 
 function Chips({ options, value, onPick }) {
   return <div className="fp-row">{options.map(([key, text, count]) => <button type="button" key={key} className={`fp-chip${value === key ? ' on' : ''}`} aria-pressed={value === key} onClick={() => onPick(key)}>{text}{count !== undefined && <small>{count}</small>}</button>)}</div>;
@@ -41,7 +41,7 @@ export function FiltersPage({ defaults = DEFAULT_FILTERS, open, onClose, value, 
   const badge = head => (head === 'small' ? (value.small ? 0 : 1) : activeCount(value, head, defaults));
   const nav = head => <button type="button" key={head} className={`fp-nav${current === head ? ' on' : ''}`} onClick={() => setPane(head)} aria-current={current === head}><span>{NAMES[head]}</span>{badge(head) > 0 && <b>{badge(head)}</b>}</button>;
   let body = null;
-  if (current === 'kind') body = <><h4>Trades shown</h4><Chips options={KINDS.map(([k, t]) => [k, t, counts[k]])} value={value.kind} onPick={k => set({ kind: k, version: 'all', check: 'any' })} /></>;
+  if (current === 'kind') body = <><h4>Trades</h4><Chips options={KINDS.map(([k, t]) => [k, t, counts[k]])} value={value.kind} onPick={k => set({ kind: k, version: 'all', check: 'any' })} /></>;
   if (current === 'dates') body = <><h4>Dates</h4><Chips options={page === 'positions' ? POS_DATES : DATES} value={value.dates} onPick={k => set({ dates: k })} />
     <div className="fp-dates"><label>From<input type="date" value={value.from} onChange={e => set({ dates: 'custom', from: e.target.value })} /></label><label>To<input type="date" value={value.to} onChange={e => set({ dates: 'custom', to: e.target.value })} /></label></div>
     {page !== 'positions' && <><div className="fp-gl">Quick picks</div><Chips options={QUICK} value={value.dates} onPick={k => set({ dates: k })} /></>}</>;

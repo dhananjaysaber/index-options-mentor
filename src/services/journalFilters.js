@@ -91,9 +91,10 @@ export function todaysPositions(rows, now) {
 }
 
 // Totals are kept per group and never added across groups.
-const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practice · same rules as real, pretend money'], ['practice', 'App practice trades · not the two tests'], ['researchA', 'Score 60+ Test · practice'], ['researchB', 'Score 72+ Test · practice'], ['researchOther', 'Other test, type not saved · practice']];
+const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practice · pretend money'], ['versions', 'Practice versions · pretend'], ['practice', 'App practice trades'], ['researchA', 'Score 60+ Test · practice'], ['researchB', 'Score 72+ Test · practice'], ['researchOther', 'Other test · practice']];
 export function totalGroup(trade) {
   if (isRealTrade(trade)) return 'real';
+  if (trade?.paperVariant) return 'versions';
   if (isServerPractice(trade) || isSpreadRecord(trade)) return 'serverPractice';
   const source = tradeSource(trade);
   return source.startsWith('research') ? source : 'practice';

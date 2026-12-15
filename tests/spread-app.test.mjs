@@ -85,23 +85,24 @@ test('alerts: the first reading is silent, then a new Spread opening and closing
   const quick = spreadAlerts(new Set(), { open: [], closedToday: [done] }); assert.equal(quick.alerts.length, 1);
 });
 
-test('closed practice-version copies stay out of All and Practice, and show under Versions', async () => {
+test('closed practice-version copies show in All and under Versions, never in Practice', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
   assert.match(source, /const isVersion = trade => Boolean\(trade\?\.paperVariant\)/);
   assert.match(source, /closedMine = closedToday\.filter\(trade => !isVersion\(trade\)\)/);
-  assert.match(source, /const slotRows = \(moneyFilter==='versions' \? closedVersions : closedMine\)/);
+  assert.match(source, /const slotRows = \(moneyFilter==='versions' \? closedVersions : moneyFilter==='all' \? closedToday : closedMine\)/);
   assert.match(source, /isVersion\(x\)===\(moneyFilter==='versions'\)/);
   const card = readFileSync(new URL('../src/components/History.jsx', import.meta.url), 'utf8');
   assert.match(card, /trade\.paperVariant \|\| isServerPractice\(trade\) \? versionName\(trade\)/);
 });
 
-test('the Journal keeps version copies under their own Versions chip, and Positions starts with versions out of All', async () => {
+test('the Journal lists version copies in All and under their own Versions chip; Positions lists them in All too', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
   assert.match(source, /mineRows=everyRow\.filter\(r=>!isVersion\(r\)\), versionRows=everyRow\.filter\(isVersion\)/);
   assert.match(source, /versions:versionRows\.length/);
-  assert.match(source, /getItem\('iom-pos-versions'\) === '1'/);
+  assert.match(source, /const rows=money==='versions'\?versionRows:money==='all'\?everyRow:mineRows/);
+  assert.match(source, /const withVersions = true/);
 });
 
 test('the Positions number counts only the cards the All list shows, so a hidden version trade never leaves a lone 1', async () => {

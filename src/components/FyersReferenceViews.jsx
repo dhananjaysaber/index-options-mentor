@@ -23,6 +23,7 @@ import History, { dedupeHistory, TradeRows } from './History.jsx';
 import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import { FiltersPage, FilterButton, ActiveChips } from './FiltersPage.jsx';
+import { useKeptFilters } from '../services/keptFilters.js';
 import { VersionBoard } from './VersionBoard.jsx';
 import { DEFAULT_FILTERS, POSITIONS_DEFAULTS, applyFilters, dateRange, istDay, sortTrades } from '../services/filterSheet.js';
 import DesktopJournal from './DesktopJournal.jsx';
@@ -262,11 +263,11 @@ export function FyersTicket({ snapshot, settings, liveQuote, onBack }) {
   </div>;
 }
 export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPosition, history, snapshot, coreMentor, scalpMentor, alertsEnabled, toggleAlerts, onExit, server }) {
-  const [pf,setPf] = useState(POSITIONS_DEFAULTS);
+  const [pf,setPf] = useKeptFilters('positions', POSITIONS_DEFAULTS);
   const [sheet,setSheet] = useState(false);
   const moneyFilter = pf.kind;
   const [numbers,setNumbers] = useState(() => { try { return (['open','closed'].includes(window.localStorage.getItem('iom-pos-numbers')) ? window.localStorage.getItem('iom-pos-numbers') : 'total'); } catch { return 'total'; } });
-  const [withVersions,setWithVersions] = useState(() => { try { return window.localStorage.getItem('iom-pos-versions') === '1'; } catch { return false; } });
+  const withVersions = true; // All lists the practice versions too; they have their own chip as well
   const groups = boardGroups(server.status);
   const spreadLive = useSpreadStatus();
   const spreadOpen = spreadLive.spread?.open || [], spreadClosed = spreadLive.spread?.closedToday || [];
@@ -283,20 +284,19 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   // The chips above narrow everything on this page: the open cards, today's totals and the closed list.
   const showLocal = moneyFilter === 'all' || moneyFilter === 'practice';
   const moneyOk = trade => moneyFilter === 'all' || (moneyType(trade) === 'Real money') === (moneyFilter === 'real');
-  // A practice version copies the same setup as your own practice trade. Its closed trades stay out of
-  // All, Practice and today's totals (so nothing is counted twice) and show only under Versions.
+  // A practice version copies the same setup as your own practice trade. All lists them too, Practice does not.
   const isVersion = trade => Boolean(trade?.paperVariant);
   const closedMine = closedToday.filter(trade => !isVersion(trade)), closedVersions = closedToday.filter(isVersion);
   const openBy = { all: groups.real.length+groups.paper.filter(t=>withVersions||!t.variant).length, practice: groups.paper.filter(t=>!t.variant).length, real: groups.real.length, versions: groups.paper.filter(t=>t.variant).length };
-  const closedBy = { all: closedMine.length, practice: closedMine.filter(t=>moneyType(t)!=='Real money').length, real: closedMine.filter(t=>moneyType(t)==='Real money').length, versions: closedVersions.length };
+  const closedBy = { all: closedToday.length, practice: closedMine.filter(t=>moneyType(t)!=='Real money').length, real: closedMine.filter(t=>moneyType(t)==='Real money').length, versions: closedVersions.length };
   // The two strategy tabs count only what the chip above lets through, so every number agrees.
   const chipTrades = [...(moneyFilter==='all'||moneyFilter==='real'?groups.real:[]), ...groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false)];
-  const closedFor = strategy => (moneyFilter==='versions' ? closedVersions : closedMine).filter(t=>moneyOk(t) && isScalpRecord(t)===(strategy==='SCALP')).length;
+  const closedFor = strategy => (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(t=>moneyOk(t) && isScalpRecord(t)===(strategy==='SCALP')).length;
   const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : sum(open, closed); };
   const sum = (a,b) => (typeof b === 'number' ? a + b : a);
   const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : sum(openBy[key], closedBy[key]);
   const chipOptions = [['all','All'],['practice','Practice'],['real','Real'],['versions','Versions']].map(([key,label])=>[key,label,shownNumber(key)]);
-  const slotRows = (moneyFilter==='versions' ? closedVersions : closedMine).filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade));
+  const slotRows = (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade));
   const inSlot = pf.status==='open' ? [] : sortTrades(applyFilters(filterJournal(slotRows,{strategy:'all',source:pf.source,tag:pf.tag}),{...pf,strategy:'all',dates:'all'}),pf.sort==='most'?'newest':pf.sort);
   const posCounts = { all: shownNumber('all'), practice: shownNumber('practice'), real: shownNumber('real'), versions: shownNumber('versions') };
   const slotName = slot === 'core' ? '13-point' : 'Scalp';
@@ -311,7 +311,6 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       <PageGear title="Positions settings">
         <GearRow title="Exit alerts" note="Tells you when a trade should be sold."><GearSwitch label="Exit alerts" on={Boolean(alertsEnabled)} onChange={()=>toggleAlerts?.()}/></GearRow>
         <GearRow title="Numbers on the chips" note="Total trades today (open + closed), only open now, or only closed today."><span className="pg-seg" role="group" aria-label="Numbers on the chips">{[['total','Total'],['open','Open'],['closed','Closed']].map(([v,t])=><button type="button" key={v} className={numbers===v?'active':''} aria-pressed={numbers===v} onClick={()=>{ setNumbers(v); try { window.localStorage.setItem('iom-pos-numbers',v); } catch {} }}>{t}</button>)}</span></GearRow>
-        <GearRow title="Practice versions in All" note="Show the 9 practice versions in the All list. They always show under Versions."><GearSwitch label="Practice versions in All" on={withVersions} onChange={v=>{ setWithVersions(v); try { window.localStorage.setItem('iom-pos-versions', v ? '1' : '0'); } catch {} }}/></GearRow>
       </PageGear></div>
     <ActiveChips value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf}/>
     <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf} page="positions" counts={posCounts} resultCount={inSlot.length}/>
@@ -349,19 +348,19 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
 }
 // The Journal and Trade Archive are the same screen showing different dates.
 export function FyersJournal({ history, onNavigate, archive = false }) {
-  const [f,setF]=useState(DEFAULT_FILTERS);
+  const [f,setF]=useKeptFilters(archive?'archive':'journal', DEFAULT_FILTERS);
   const [sheet,setSheet]=useState(false);
   const {source,strategy,tag}=f;
   const desktop=useDesktop();
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
   // "Not counted" test trades are hidden from the list only; their saved records stay.
   const everyRow=countedTrades(dedupeHistory(journalPeriod(history,archive))).filter(row=>!archive||!isSpreadRecord(row));
-  // A practice version copies the same setup as your own practice trade, so its trades are kept out of
-  // All and Practice and listed only under Versions. Nothing is deleted.
+  // A practice version copies the same setup as your own practice trade. All shows them too, with their own
+  // totals strip so they are never added into Real or Server practice. Practice keeps only your own trades.
   const isVersion=r=>Boolean(r?.paperVariant);
   const mineRows=everyRow.filter(r=>!isVersion(r)), versionRows=everyRow.filter(isVersion);
   const money=archive?'all':f.kind;
-  const rows=money==='versions'?versionRows:mineRows;
+  const rows=money==='versions'?versionRows:money==='all'?everyRow:mineRows;
   const moneyRows=money==='all'||money==='versions'?rows:rows.filter(r=>(moneyType(r)==='Real money')===(money==='real'));
   // Strategy, source and tag use the existing rules; dates, result, version, check and sort come from the Filters page.
   const base=filterJournal(moneyRows,{strategy,source,tag});
@@ -370,7 +369,7 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const range=dateRange(f);
   const rangeText=range?(range[0]===range[1]?range[0]:`${range[0]} to ${range[1]}`):'all dates';
   const pickBoard=(by,key)=>setF(v=>by==='version'?{...v,version:v.version===key?'all':key}:by==='filter'?{...v,check:v.check===key?'any':key}:{...v,strategy:v.strategy===({'13-point':'core',Scalp:'scalp',Spread:'spread'}[key]||key)?'all':({'13-point':'core',Scalp:'scalp',Spread:'spread'}[key]||key)});
-  const counts={all:mineRows.length,practice:mineRows.filter(r=>moneyType(r)!=='Real money').length,real:mineRows.filter(r=>moneyType(r)==='Real money').length,versions:versionRows.length};
+  const counts={all:everyRow.length,practice:mineRows.filter(r=>moneyType(r)!=='Real money').length,real:mineRows.filter(r=>moneyType(r)==='Real money').length,versions:versionRows.length};
 
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
     <div className="pg-tools" style={{justifyContent:'flex-end'}}>

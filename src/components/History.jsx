@@ -61,7 +61,7 @@ export default function History({ history, allRecords, order = '', showSpread = 
             <div className="ts-h"><span>{group.label}</span><span>{summary.wins} won · {summary.losses} lost</span></div>
             <div className="ts-g">
               <div><small>Trades</small><b>{summary.total}</b></div>
-              <div><small>Net P&amp;L</small><b className={summary.pnl >= 0 ? 'up' : 'down'}>{summary.pnl < 0 ? '−' : ''}₹{formatMoney(Math.abs(summary.pnl))}</b></div>
+              <div><small>Net P&amp;L</small><b className={summary.pnl >= 0 ? 'up' : 'down'}>{summary.pnl < 0 ? '−' : summary.pnl > 0 ? '+' : ''}₹{Math.abs(Math.round(summary.pnl)).toLocaleString('en-IN')}</b></div>
               <div><small>Win rate</small><b>{summary.winRate.toFixed(0)}%</b></div>
               <div><small>Avg R</small><b className={summary.avgR >= 0 ? 'up' : 'down'}>{formatR(summary.avgR).replace('-', '−')}</b></div>
             </div>
