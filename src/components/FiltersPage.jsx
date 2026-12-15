@@ -16,10 +16,10 @@ function Chips({ options, value, onPick }) {
   return <div className="fp-row">{options.map(([key, text, count]) => <button type="button" key={key} className={`fp-chip${value === key ? ' on' : ''}`} aria-pressed={value === key} onClick={() => onPick(key)}>{text}{count !== undefined && <small>{count}</small>}</button>)}</div>;
 }
 
-// Headers shown on the left, per page. Version headers appear only while "Versions" is chosen.
+// Headers shown on the left, per page. Version type and Filter used are always there; Small samples only matters on the scoreboard.
 export function headersFor(page, value, archive) {
   const trades = page === 'positions' ? ['kind', 'dates', 'source', 'status', 'result', 'sort'] : archive ? ['dates', 'strategy', 'source', 'result', 'sort'] : ['kind', 'dates', 'strategy', 'source', 'result', 'sort'];
-  const versions = value.kind === 'versions' ? (page === 'positions' ? ['version', 'check'] : ['version', 'check', 'small']) : [];
+  const versions = archive ? [] : page === 'positions' ? ['version', 'check'] : value.kind === 'versions' ? ['version', 'check', 'small'] : ['version', 'check'];
   return { trades: trades.filter(h => !(h === 'source' && value.kind === 'versions')), versions };
 }
 
@@ -50,19 +50,21 @@ export function FiltersPage({ defaults = DEFAULT_FILTERS, open, onClose, value, 
   if (current === 'status') body = <><h4>Status</h4><Chips options={STATUS} value={value.status} onPick={k => set({ status: k })} /></>;
   if (current === 'result') body = <><h4>Result <i>(closed trades)</i></h4><Chips options={RESULTS} value={value.result} onPick={k => set({ result: k })} /></>;
   if (current === 'sort') body = <><h4>Sort by</h4><div role="radiogroup" aria-label="Sort by">{SORTS.filter(([k]) => k !== 'most' || value.kind === 'versions').map(([k, t, note]) => <button type="button" role="radio" aria-checked={value.sort === k} key={k} className={`fp-radio${value.sort === k ? ' on' : ''}`} onClick={() => set({ sort: k })}>{t}{note && <small>{note}</small>}</button>)}</div></>;
-  if (current === 'version') body = <><h4>Version type</h4><Chips options={[['all', 'All versions']]} value={value.version} onPick={k => set({ version: k })} />
-    {VERSION_GROUPS.map(([g, title]) => <div key={g}><div className="fp-gl">{title}</div><Chips options={VERSION_DEFS.filter(v => v.group === g).map(v => [v.key, v.short])} value={value.version} onPick={k => set({ version: k })} /></div>)}</>;
-  if (current === 'check') body = <><h4>Filter used</h4><Chips options={[['any', 'Any']]} value={value.check} onPick={k => set({ check: k })} />
-    {FILTER_GROUPS.map(([g, title]) => <div key={g}><div className="fp-gl">{title}</div><Chips options={FILTER_DEFS.filter(f => f.group === g).map(f => [f.id, f.short])} value={value.check} onPick={k => set({ check: k })} /></div>)}</>;
+  if (current === 'version') body = <><h4>Version type</h4><Chips options={[['all', 'All versions']]} value={value.version} onPick={k => set({ version: k, ...(k !== 'all' && value.kind !== 'versions' ? { kind: 'versions' } : {}) })} />
+    {VERSION_GROUPS.map(([g, title]) => <div key={g}><div className="fp-gl">{title}</div><Chips options={VERSION_DEFS.filter(v => v.group === g).map(v => [v.key, v.short])} value={value.version} onPick={k => set({ version: k, ...(k !== 'all' && value.kind !== 'versions' ? { kind: 'versions' } : {}) })} /></div>)}</>;
+  if (current === 'check') body = <><h4>Filter used</h4><Chips options={[['any', 'Any']]} value={value.check} onPick={k => set({ check: k, ...(k !== 'any' && value.kind !== 'versions' ? { kind: 'versions' } : {}) })} />
+    {FILTER_GROUPS.map(([g, title]) => <div key={g}><div className="fp-gl">{title}</div><Chips options={FILTER_DEFS.filter(f => f.group === g).map(f => [f.id, f.short])} value={value.check} onPick={k => set({ check: k, ...(k !== 'any' && value.kind !== 'versions' ? { kind: 'versions' } : {}) })} /></div>)}</>;
   if (current === 'small') body = <><h4>Small samples</h4><button type="button" role="switch" aria-checked={value.small} className="fp-switch" onClick={() => set({ small: !value.small })}><span>Hide small samples<small>The scoreboard lists only versions with 7 or more trades.</small></span><i className={value.small ? 'on' : ''} /></button></>;
   return createPortal(
-    <div className="fp-screen" role="dialog" aria-modal="true" aria-label="Filters">
+    <div className="fp-screen" role="dialog" aria-modal="true" aria-label="Filters" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="fp-panel">
       <div className="fp-top"><h2>Filters</h2><button type="button" className="fp-x" onClick={onClose} aria-label="Close filters">✕</button></div>
       <div className="fp-body">
         <div className="fp-navs"><div className="fp-sl">TRADES</div>{heads.trades.map(nav)}{heads.versions.length > 0 && <div className="fp-sl">VERSIONS</div>}{heads.versions.map(nav)}</div>
         <div className="fp-pane">{body}</div>
       </div>
       <div className="fp-bar"><button type="button" className="fp-clear" onClick={() => onChange({ ...defaults, small: value.small })} disabled={activeTotal(value, defaults) === 0}>Clear all</button><button type="button" className="fp-show" onClick={onClose}>Show {resultCount} trade{resultCount === 1 ? '' : 's'}</button></div>
+      </div>
     </div>,
     document.body
   );
