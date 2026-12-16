@@ -91,7 +91,7 @@ test('closed practice-version copies show in All and under Versions, never in Pr
   assert.match(source, /const isVersion = trade => Boolean\(trade\?\.paperVariant\)/);
   assert.match(source, /closedMine = closedToday\.filter\(trade => !isVersion\(trade\)\)/);
   assert.match(source, /const slotRows = \(moneyFilter==='versions' \? closedVersions : moneyFilter==='all' \? closedToday : closedMine\)/);
-  assert.match(source, /isVersion\(x\)===\(moneyFilter==='versions'\)/);
+  assert.match(source, /const summary = positionsSummary\(closedToday, pf, spreadClosed\)/);
   const card = readFileSync(new URL('../src/components/History.jsx', import.meta.url), 'utf8');
   assert.match(card, /trade\.paperVariant \|\| isServerPractice\(trade\) \? versionName\(trade\)/);
 });

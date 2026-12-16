@@ -25,7 +25,7 @@ import JournalInsights from './JournalInsights.jsx';
 import { FiltersPage, FilterButton, ActiveChips } from './FiltersPage.jsx';
 import { useKeptFilters } from '../services/keptFilters.js';
 import { VersionBoard } from './VersionBoard.jsx';
-import { DEFAULT_FILTERS, POSITIONS_DEFAULTS, applyFilters, dateRange, istDay, sortTrades } from '../services/filterSheet.js';
+import { DEFAULT_FILTERS, POSITIONS_DEFAULTS, applyFilters, dateRange, istDay, sortTrades, positionsSummary } from '../services/filterSheet.js';
 import DesktopJournal from './DesktopJournal.jsx';
 import SettingsScreen from './SettingsScreen.jsx';
 import useDesktop from '../hooks/useDesktop.js';
@@ -300,10 +300,10 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const inSlot = pf.status==='open' ? [] : sortTrades(applyFilters(filterJournal(slotRows,{strategy:'all',source:pf.source,tag:pf.tag}),{...pf,strategy:'all',dates:'all'}),pf.sort==='most'?'newest':pf.sort);
   const posCounts = { all: shownNumber('all'), practice: shownNumber('practice'), real: shownNumber('real'), versions: shownNumber('versions') };
   const slotName = slot === 'core' ? '13-point' : 'Scalp';
-  // Practice trades only: research (which can be saved twice) and real money are left out.
-  const completed = countedTrades(dedupeHistory(history)).filter(x=>x.closedAt && totalGroup(x)===(moneyFilter==='real'?'real':'serverPractice') && isVersion(x)===(moneyFilter==='versions'));
-  const today = completed.filter(x=>new Date(x.closedAt).toDateString()===new Date().toDateString());
-  const total = today.reduce((sum,x)=>sum+Number(x.pnl||0),0);
+  // The summary card counts exactly what the filters let through, across both strategy tabs: the chip, dates,
+  // source, result and status, for Real, Server practice and the Practice versions alike.
+  const summary = positionsSummary(closedToday, pf, spreadClosed);
+  const summaryScope = { all:'Real, Server practice and Practice versions', practice:'Practice only', real:'Real money only', versions:'Practice versions only' }[moneyFilter];
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
     <div className="pg-tools" style={{justifyContent:'flex-end'}}>
       <ExportCsv trades={slot==='spread'?[]:inSlot} page="positions" nameBits={[moneyFilter, slotName]}/>
@@ -336,8 +336,8 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
         : scalpPosition ? <><PositionAlertBanner position={scalpPosition} mentor={scalpMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={scalpPosition} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></> : null}
       {server.status && !(slot==='core'?openCore:openScalp) && <p className="main-practice-note">No open {slot==='core'?'13-point':'Scalp'} trade.</p>}
     </div>
-    <p className="fyers-ref-today-note">{moneyFilter==='real'?'Today · Real money only':moneyFilter==='all'?'Today · totals are server practice. Real money totals are under Real.':moneyFilter==='versions'?'Today · Practice versions only':'Today · Server practice only'}</p>
-    <div className="fyers-ref-today"><Value label="Trades today" value={today.length}/><Value label="Wins" value={count(today,t=>Number(t.pnl)>0)} tone="positive"/><Value label="Losses" value={count(today,t=>Number(t.pnl)<0)} tone="danger"/><Value label="Net" value={money(total)} tone={total>=0?'positive':'danger'}/></div>
+    <p className="fyers-ref-today-note">{pf.dates==='today'?'Today':rangeLabel.charAt(0).toUpperCase()+rangeLabel.slice(1)} · {summaryScope}{pf.status==='open'?' · open trades are not in these totals':''}</p>
+    <div className="fyers-ref-today"><Value label={pf.dates==='today'?'Trades today':'Trades'} value={summary.count}/><Value label="Wins" value={summary.wins} tone="positive"/><Value label="Losses" value={summary.losses} tone="danger"/><Value label="Net" value={money(summary.net)} tone={summary.net>=0?'positive':'danger'}/></div>
     {showLocal && slot!=='spread' && Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
     <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread' || pf.status==='open'} aria-label={`${slotName} trades closed ${rangeLabel}`}>
       <h2>{slotName} trades closed {rangeLabel} · {inSlot.length}</h2>

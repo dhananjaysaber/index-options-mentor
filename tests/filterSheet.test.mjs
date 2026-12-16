@@ -64,3 +64,22 @@ test('scoreboard by version, filter and strategy; small samples', () => {
   assert.deepEqual(scoreboard(rows, 'strategy').map(r => r.key).sort(), ['13-point', 'Scalp']);
 });
 test('active filter count', () => { assert.equal(activeTotal(DEFAULT_FILTERS), 0); assert.equal(activeTotal({ ...DEFAULT_FILTERS, kind: 'versions', dates: 'today' }), 2); });
+
+test('the Positions summary card counts every kind of trade the filters let through, not only server practice', async () => {
+  const { positionsSummary, POSITIONS_DEFAULTS } = await import('../src/services/filterSheet.js');
+  const t = (pnl, extra) => ({ pnl, closedAt: '2026-12-16T05:00:00Z', openedAt: '2026-12-16T04:50:00Z', strategyTier: 'SCALP', ...extra });
+  const rows = [
+    t(-1200, { executionMode: 'LIVE', mode: 'LIVE' }),
+    t(1500, { executionMode: 'SERVER_PRACTICE', serverPractice: true }),
+    t(-300, { executionMode: 'SERVER_PRACTICE', serverPractice: true }),
+    t(900, { executionMode: 'SERVER_PRACTICE', serverPractice: true, paperVariant: 'Scalp · wide gap' }),
+    t(-400, { executionMode: 'SERVER_PRACTICE', serverPractice: true, paperVariant: 'Scalp · light stack' }),
+  ];
+  const spread = [{ pnl: 250 }];
+  const all = positionsSummary(rows, { ...POSITIONS_DEFAULTS, kind: 'all' }, spread);
+  assert.deepEqual(all, { count: 6, wins: 3, losses: 3, net: 750 });
+  assert.deepEqual(positionsSummary(rows, { ...POSITIONS_DEFAULTS, kind: 'real' }, spread), { count: 1, wins: 0, losses: 1, net: -1200 });
+  assert.deepEqual(positionsSummary(rows, { ...POSITIONS_DEFAULTS, kind: 'practice' }, spread), { count: 3, wins: 2, losses: 1, net: 1450 });
+  assert.deepEqual(positionsSummary(rows, { ...POSITIONS_DEFAULTS, kind: 'versions' }, spread), { count: 2, wins: 1, losses: 1, net: 500 });
+  assert.deepEqual(positionsSummary(rows, { ...POSITIONS_DEFAULTS, kind: 'all', result: 'losses' }, spread), { count: 3, wins: 0, losses: 3, net: -1900 });
+});
