@@ -105,7 +105,7 @@ export default function DesktopJournal({ rows, archive = false }) {
     <div className="dv-main">
       <ViewButtons rows={listed} views={views} value={view} onChoose={id => { setChosen(id); setPicked(''); }} />
       <div className="dv-filters">
-        <label>Strategy<select value={strategy} onChange={event => setStrategy(event.target.value)}><option value="all">All strategies</option><option value="core">13-point</option><option value="scalp">Scalp</option>{!archive && <option value="spread">Spread</option>}</select></label>
+        <label>Strategy<select value={strategy} onChange={event => setStrategy(event.target.value)}><option value="all">All strategies</option><option value="core">13-point</option><option value="scalp">Scalp</option>{!archive && <option value="spread">Spread</option>}{!archive && <option value="j">J Strategy</option>}</select></label>
         <label>Dates<select value={dates} onChange={event => setDates(event.target.value)}><option value="all">{archive ? 'All archived dates' : 'All dates from 30 Nov'}</option>{!archive && <><option value="today">Today</option><option value="week">Last 7 days</option></>}</select></label>
       </div>
       <ExportCsv labelled trades={list} page={archive ? 'trade-archive' : 'trade-journal'} nameBits={[view, strategy === 'all' ? '' : strategy, dates === 'all' ? '' : dates]} />

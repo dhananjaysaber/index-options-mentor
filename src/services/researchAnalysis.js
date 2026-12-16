@@ -7,6 +7,7 @@ export const COHORTS = [
   { id: 'research_other', label: 'Other test · type not saved', short: 'Other test', copy: 'Older test records that do not say which test saved them.' },
   { id: 'server_practice', label: 'Server practice', short: 'Server practice', copy: 'Pretend-money trades run on your server with the same trading rules and limits as real. No order was sent to FYERS. Before charges.' },
   { id: 'spread', label: 'Spread · practice', short: 'Spread', copy: 'Bull call and bear put spreads run on your server with pretend money. Two legs, one combined result. Practice only; never added to the 13-point or Scalp numbers.' },
+  { id: 'j', label: 'J Strategy · practice', short: 'J Strategy', copy: 'Four-indicator Nifty trades (Supertrend, RSI, pivot, Bollinger) run on your server with pretend money. Practice only; never added to the 13-point, Scalp or Spread numbers.' },
   { id: 'real', label: 'Real money', short: 'Real', copy: 'Trades recorded as real money. Kept apart from all practice trades.' },
   { id: 'core_auto', label: '13-point Auto · practice', short: '13-point Auto', copy: 'Current 13-point research positions opened automatically by the Mentor under the active research-tier rules.' },
   { id: 'core_manual', label: '13-point Manual · practice', short: '13-point Manual', copy: 'Current 13-point research positions opened manually by the user and then managed by the Mentor.' },
@@ -20,6 +21,7 @@ export function classifyTradeCohort(trade) {
   const mode = String(trade?.mode || '');
   const initiatedBy = String(trade?.initiatedBy || '').toUpperCase();
   const entryMethod = String(trade?.entryMethod || '').toUpperCase();
+  const jStrategy = trade?.strategyFamily === 'J' || tier === 'J' || /^J Strategy/i.test(label);
   const spread = trade?.strategyFamily === 'SPREAD' || tier === 'SPREAD' || /spread/i.test(label);
   const scalp = trade?.strategyFamily === 'SCALP' || tier === 'SCALP' || /scalp/i.test(label);
 
@@ -30,6 +32,7 @@ export function classifyTradeCohort(trade) {
     initiatedBy === 'RESEARCH_ENGINE'
   ) return 'shadow';
 
+  if (jStrategy) return 'j';
   if (spread) return 'spread';
 
   if (scalp) {
@@ -68,6 +71,7 @@ export function researchRecorder(trade) {
 
 function cohortKey(trade) {
   if (classifyTradeCohort(trade) === 'spread') return 'spread';
+  if (classifyTradeCohort(trade) === 'j') return 'j';
   if (isRealTrade(trade)) return 'real';
   if (isServerPractice(trade)) return 'server_practice';
   const recorder = researchRecorder(trade);
@@ -85,7 +89,7 @@ export function buildCohortAnalysis(history = []) {
       trades,
       stats: summariseTrades(trades)
     };
-  }).filter(row => row.trades.length || !['real', 'research_other', 'server_practice', 'legacy', 'spread'].includes(row.id));
+  }).filter(row => row.trades.length || !['real', 'research_other', 'server_practice', 'legacy', 'spread', 'j'].includes(row.id));
 }
 
 export function summariseTrades(trades = []) {
@@ -130,6 +134,13 @@ export function explainTrade(trade) {
     return { cohort, cohortLabel: cohortName(trade), reasons: [excluded === 'Missed close'
       ? 'No check closed this research trade in time, so it has no result and is left out of totals.'
       : 'This research trade was carried overnight, so its saved profit or loss is left out of totals. The record is not changed.'] };
+  }
+
+  if (cohort === 'j') {
+    return { cohort, cohortLabel: cohortName(trade), reasons: [
+      'J Strategy: bought only when all four readings agreed on a closed 5-minute candle (Supertrend, RSI, pivot, Bollinger band).',
+      'Sold when Supertrend turned against the trade, the stop was touched, or the day ended.',
+      'Practice only: no order was sent to FYERS.'] };
   }
 
   if (cohort === 'spread') {

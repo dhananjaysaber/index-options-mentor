@@ -38,3 +38,6 @@ html[data-theme='dark'] #root :is(.server-trade-notices button,.premium-fintech-
 
 /* A practice version's closed trade names its version on the card. */
 .history-version{display:inline-flex;margin-left:6px;padding:3px 7px;border-radius:999px;background:rgba(217,183,121,.16);color:#d9b779;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+/* Positions has four tabs (13-Point, Scalp, J, Spread) kept in one row. */
+html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-four{grid-template-columns:repeat(4,1fr)}
+html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-four button{padding-left:4px;padding-right:4px;font-size:11.5px;white-space:nowrap}

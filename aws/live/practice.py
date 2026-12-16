@@ -35,7 +35,7 @@ CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not close
               'No sale price or profit and loss is recorded.')
 # Every entry filter is a Practice setting too. Built from the filter list so a new filter cannot be left out.
 SETTINGS = {'tradeAmount', 'maxLots', 'minLots', 'mentorAutoOpen', 'scalpAutoOpen', 'spreadAutoOpen',
-            'paperVariants'} | set(filters.KEYS)
+            'paperVariants', 'jAutoOpen'} | set(filters.KEYS)
 
 
 def day(stamp):
@@ -204,6 +204,7 @@ class Practice:
                  clock=time.time, day_clock=None, lot_limit=None, account=ACCOUNT, variant=None):
         self.variants = None
         self.spread = None   # Spread practice: set by the host; optional
+        self.j = None        # J Strategy practice: set by the host; optional
         self.day_clock = day_clock or clock
         # Pretend funds: always enough for the largest allowed trade.
         self.broker = PretendBroker(file, feed, float(decimal(max_amount) + decimal(fee_reserve)), self.day_clock, account)
@@ -223,8 +224,8 @@ class Practice:
             for row in full['positions']:
                 if row['state'] != 'PREPARED':
                     positions.append(row)
-            settings = {k: full['settings'][k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen')}
-            result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled()), 'spreadAutoOpen': bool(self.spread and self.spread.auto())}, 'positions': positions,
+            settings = {k: full['settings'][k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen', 'jAutoOpen')}
+            result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled()), 'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto())}, 'positions': positions,
                     'closedToday': full['closedToday'],
                     'attentionRequired': full['attentionRequired'], 'strategyReadingStale': full['strategyReadingStale'],
                     'needsChecking': full['needsChecking'], 'entryWhy': full.get('entryWhy'), 'filterWhy': full.get('filterWhy')}
@@ -232,6 +233,8 @@ class Practice:
                 result['variants'] = self.variants.status()
             if self.spread:
                 result['spread'] = self.spread.status()
+            if self.j:
+                result['j'] = self.j.status()
             return result
 
     def set_settings(self, payload):
@@ -246,9 +249,13 @@ class Practice:
             if not self.spread:
                 raise ValueError('INVALID_SETTINGS')
             self.spread.set_settings({'spreadAutoOpen': payload.pop('spreadAutoOpen')})
+        if 'jAutoOpen' in payload:
+            if not self.j:
+                raise ValueError('INVALID_SETTINGS')
+            self.j.set_settings({'jAutoOpen': payload.pop('jAutoOpen')})
         value = self.runtime.set_settings(payload) if payload else self.runtime.shown_settings()
-        return {**{k: value[k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen')}, 'paperVariants': bool(self.variants and self.variants.enabled()),
-                'spreadAutoOpen': bool(self.spread and self.spread.auto())}
+        return {**{k: value[k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen', 'jAutoOpen')}, 'paperVariants': bool(self.variants and self.variants.enabled()),
+                'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto())}
 
     def preview(self, amount):
         return self.runtime.preview(amount)
@@ -259,6 +266,8 @@ class Practice:
     def request_exit(self, entry_id):
         if self.spread and any(t['id'] == entry_id for t in self.spread.open_trades()):
             return self.spread.request_exit(entry_id)
+        if self.j and any(t['id'] == entry_id for t in self.j.open_trades()):
+            return self.j.request_exit(entry_id)
         if self.variants:
             member = self.variants.owner(entry_id)
             if member:
@@ -304,3 +313,8 @@ class Practice:
                 self.spread.cycle()
             except Exception:
                 self.spread.last_problem = 'SPREAD_REQUIRES_ATTENTION'
+        if self.j:
+            try:
+                self.j.cycle()
+            except Exception:
+                self.j.last_problem = 'J_REQUIRES_ATTENTION'

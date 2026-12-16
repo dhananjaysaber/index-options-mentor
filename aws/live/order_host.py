@@ -232,6 +232,18 @@ def build_practice(runtime):
             # Its own price subscription name, so it never replaces the other practice prices.
             practice.spread=SpreadPractice(DATA/'spread.sqlite3',runtime.market,shared.view('spread'),parts['journal'],sizer)
         except Exception:practice.spread=None # Spread is optional; practice and real go on without it.
+        try:
+            from j_practice import JPractice
+            lots_j=parts['lot_limit']
+            def j_sizer():
+                try:minimum=lots_j.get_min()
+                except Exception:minimum=None
+                try:maximum=lots_j.get()
+                except Exception:maximum=None
+                return practice.runtime.settings()['tradeAmount'],minimum,maximum
+            # Its own price subscription name, so it never replaces the other practice prices.
+            practice.j=JPractice(DATA/'j.sqlite3',runtime.market,shared.view('j'),parts['journal'],j_sizer)
+        except Exception:practice.j=None # J is optional; practice and real go on without it.
         return practice
     except Exception:
         import sys

@@ -9,6 +9,7 @@ import { filterReadings, optionName, versionName } from '../services/desktopView
 import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sourceName, strategyKey, tradeLabel, tradeSource } from '../services/journalFilters.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
+import { jReadingRows } from '../services/jView.js';
 
 // The server does not read the Scalp score again at the moment it sells, so say that instead of showing a bare dash.
 // Held time falls back to the open and close times when the record has no figure of its own.
@@ -237,7 +238,15 @@ export function TradeDetails({ trade, showAnalysis = true }) {
   return (
     <div className="history-card-details">
       <div className="history-metrics-v2">
-        {strategyKey(trade) === 'spread' ? (
+        {strategyKey(trade) === 'j' ? (
+          <>
+            <Metric label="Strategy" value={`J Strategy · ${trade.side === 'PE' ? 'Put' : 'Call'}`} />
+            <Metric label="Signal candle" value={trade.signalCandle ? new Date(trade.signalCandle * 1000).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : '—'} />
+            {jReadingRows(trade).map(([label, value]) => <Metric key={label} label={label} value={value} />)}
+            <Metric label="Lots" value={trade.lots ?? '—'} />
+            <Metric label="Exit reason" value={trade.exitReason || '—'} />
+          </>
+        ) : strategyKey(trade) === 'spread' ? (
           <>
             <Metric label="Strategy" value={/BEAR_PUT/.test(String(trade.spreadKind)) ? 'Bear put spread' : 'Bull call spread'} />
             <Metric label="Net cost (max loss)" value={`₹${formatMoney(Number(trade.maxLoss) * Number(trade.quantity))}`} />

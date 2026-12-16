@@ -38,6 +38,8 @@ export default function PhoneMenu({ view, section, strategyMode, onGo, onClose, 
       <h2>Learn</h2>
       {item('versions-guide', 'guide', 'Practice versions guide', view === 'versions-guide', () => onGo({ view: 'versions-guide' }))}
       <h2>Settings</h2>
+      {item('settings-all', 'more', 'All settings', view === 'settings' && section !== 'settings-filters', () => onGo({ view: 'settings' }))}
+      {item('settings-j', 'scalp', 'J Strategy settings', view === 'settings' && section === 'settings-filters', () => onGo({ view: 'settings', section: 'settings-filters' }))}
       {setting('settings-amount', 'wallet', 'Lots and amount')}
       {setting('settings-more', 'more', 'More settings')}
     </nav>

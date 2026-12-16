@@ -1,5 +1,5 @@
 // Wording and grouping for the desktop Journal and Analysis. It only reads saved records.
-import { tradeSource, isScalpRecord, isSpreadRecord } from './journalFilters.js';
+import { tradeSource, isScalpRecord, isSpreadRecord, isJRecord } from './journalFilters.js';
 import { isRealTrade } from './researchAnalysis.js';
 
 // Each box keeps its own totals. Totals are never added across boxes.
@@ -64,7 +64,7 @@ export function optionName(symbol) {
   return { name: text || 'Option not saved', expiry: '' };
 }
 
-export const strategyName = trade => (isSpreadRecord(trade) ? 'Spread' : isScalpRecord(trade) ? 'Scalp' : '13-point');
+export const strategyName = trade => (isJRecord(trade) ? 'J Strategy' : isSpreadRecord(trade) ? 'Spread' : isScalpRecord(trade) ? 'Scalp' : '13-point');
 
 // Which version of the rules a trade followed, in plain words. New trades carry the version
 // saved at entry. Older trades are named from what was saved; nothing is guessed.

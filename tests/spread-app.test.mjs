@@ -29,7 +29,7 @@ test('the Trade Archive has no Spread filter, the Journal does', () => {
   assert.ok(strategyFilters(false).some(([key]) => key === 'spread'));
   assert.ok(!strategyFilters(true).some(([key]) => key === 'spread'));
   const views = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
-  assert.match(views, /filter\(row=>!archive\|\|!isSpreadRecord\(row\)\)/);
+  assert.match(views, /filter\(row=>!archive\|\|\(!isSpreadRecord\(row\)&&!isJRecord\(row\)\)\)/);
   assert.match(readFileSync(new URL('../src/components/DesktopJournal.jsx', import.meta.url), 'utf8'), /!archive && <option value="spread">/);
 });
 

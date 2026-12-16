@@ -84,7 +84,7 @@ export function applyFilters(rows, f, now = Date.now()) {
   const range = dateRange(f, now);
   return rows.filter(trade => {
     if (range) { const at = whenOf(trade); if (!Number.isFinite(at)) return false; const d = istDay(at); if (d < range[0] || d > range[1]) return false; }
-    if (f.strategy !== 'all') { const name = strategyOf(trade); if ((f.strategy === 'core' ? '13-point' : f.strategy === 'scalp' ? 'Scalp' : 'Spread') !== name) return false; }
+    if (f.strategy !== 'all') { const name = strategyOf(trade); if ((f.strategy === 'core' ? '13-point' : f.strategy === 'scalp' ? 'Scalp' : f.strategy === 'j' ? 'J Strategy' : 'Spread') !== name) return false; }
     const pnl = Number(trade.pnl);
     if (f.result === 'wins' && !(pnl > 0)) return false;
     if (f.result === 'losses' && !(pnl < 0)) return false;

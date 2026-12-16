@@ -4,6 +4,7 @@ import { buildMentorSnapshot } from '../../server/mentor.js';
 import { classifyResearchSetup, buildSimulatedTicket, buildManualResearchTicket, tierEnabled } from '../../src/engine/researchStrategy.js';
 import { evaluateScalpSetup, buildScalpTicket } from '../../src/engine/scalpStrategy.js';
 import { evaluateSpreadSetup } from '../../src/engine/spreadStrategy.js';
+import { evaluateJSetup, readTrail } from '../../src/engine/jStrategy.js';
 import { calculateTradeAmountSizing } from '../../src/engine/tradeAmount.js';
 
 // Estimate of the option price when NIFTY reaches Scalp's own stop, using the
@@ -72,12 +73,20 @@ export async function signals(input) {
     spread=evaluateSpreadSetup({snapshot,candles5:input.market?.historyResponse?.candles||[],futuresCandles:input.market?.futuresCandles||[],
       chainRows:input.market?.chainResponse?.data?.optionsChain||input.market?.chainResponse?.optionsChain||[]});
   }catch{spread=null;}
+  // J Strategy is practice only and is read apart from the tickets too. A fault here can never touch Scalp or 13-point.
+  let j=null;
+  try{
+    const candles5=input.market?.historyResponse?.candles||[];
+    const jChain=input.market?.chainResponse?.data?.optionsChain||input.market?.chainResponse?.optionsChain||[];
+    j={...evaluateJSetup({candles5,chainRows:jChain,spot:Number(snapshot?.market?.spot),nowMs,live:snapshot?.market?.phase==='LIVE'}),
+      trail:{CE:readTrail({candles5,nowMs,side:'CE'}),PE:readTrail({candles5,nowMs,side:'PE'})}};
+  }catch{j=null;}
   // Plain reasons, so the app and the server log can say why Scalp is not buying instead of just "waiting".
   const why={};
   why.SCALP_MANUAL=tickets.SCALP_MANUAL?null:(!scalp.manualEligible?(scalp.manualReason||scalp.reason):buildWhy(snapshot,scalp,settings,calculateTradeAmountSizing));
   why.SCALP_AUTO=tickets.SCALP_AUTO?null:(scalp.reason||why.SCALP_MANUAL);
   why.SCALP_NUMBERS={riskPoints:scalp.riskPoints,atr:scalp.atr};
-  return {snapshot,tickets,spread,why,generatedAt:new Date(nowMs).toISOString()};
+  return {snapshot,tickets,spread,j,why,generatedAt:new Date(nowMs).toISOString()};
 }
 if(process.argv[1]&&import.meta.url===new URL(process.argv[1],'file:').href){
   let input='';for await(const chunk of process.stdin){input+=chunk;if(input.length>2000000)throw Error('INPUT_TOO_LARGE');}

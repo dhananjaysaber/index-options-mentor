@@ -20,7 +20,7 @@ import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory, TradeRows } from './History.jsx';
-import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
+import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, isJRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import { FiltersPage, FilterButton, ActiveChips } from './FiltersPage.jsx';
 import { useKeptFilters } from '../services/keptFilters.js';
@@ -31,6 +31,8 @@ import SettingsScreen from './SettingsScreen.jsx';
 import useDesktop from '../hooks/useDesktop.js';
 import useSpreadStatus from '../hooks/useSpreadStatus.js';
 import SpreadCard from './SpreadCard.jsx';
+import useJStatus from '../hooks/useJStatus.js';
+import JCard from './JCard.jsx';
 
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 
@@ -119,7 +121,7 @@ function FyersPositionStrip({ corePosition, scalpPosition, coreMentor, scalpMent
   // because they copy the same setup (a test can even save one trade twice) and would be counted twice.
   const isVersion = row => Boolean(row?.paperVariant), isTest = row => String(totalGroup(row)).startsWith('research');
   const today = todayAll.filter(row=>!isVersion(row)&&!isTest(row)), versionRows = todayAll.filter(isVersion), testRows = todayAll.filter(isTest);
-  const tradeRow = (row,index)=><div className="fyers-ref-list-row" key={row.id||index}><strong>{row.symbol}</strong><span>{isSpreadRecord(row)?'Spread':isScalpRecord(row)?'Scalp':'13-Point'} · {(typeof row.paperVariant==='string'&&row.paperVariant?row.paperVariant:sourceName(row)).toUpperCase()} · {moneyType(row).toUpperCase()}</span>{resultExclusion(row) ? <span>{resultExclusion(row)} · not counted</span> : <span className={Number(row.pnl)>=0?'positive':'danger'}>{Number(row.pnl)>=0?'+':'−'}{money(Math.abs(Number(row.pnl)||0))}</span>}</div>;
+  const tradeRow = (row,index)=><div className="fyers-ref-list-row" key={row.id||index}><strong>{row.symbol}</strong><span>{isJRecord(row)?'J Strategy':isSpreadRecord(row)?'Spread':isScalpRecord(row)?'Scalp':'13-Point'} · {(typeof row.paperVariant==='string'&&row.paperVariant?row.paperVariant:sourceName(row)).toUpperCase()} · {moneyType(row).toUpperCase()}</span>{resultExclusion(row) ? <span>{resultExclusion(row)} · not counted</span> : <span className={Number(row.pnl)>=0?'positive':'danger'}>{Number(row.pnl)>=0?'+':'−'}{money(Math.abs(Number(row.pnl)||0))}</span>}</div>;
   const alerts = [['13-POINT',corePosition,coreMentor],['SCALP',scalpPosition,scalpMentor]].filter(([,position,mentor])=>position && mentor?.alertLevel && mentor.alertLevel!=='none');
   const core = corePosition, scalp = scalpPosition;
   const rows = [['13-POINT',core,'core'],['SCALP',scalp,'scalp']];
@@ -270,6 +272,8 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const withVersions = true; // All lists the practice versions too; they have their own chip as well
   const groups = boardGroups(server.status);
   const spreadLive = useSpreadStatus();
+  const jLive = useJStatus();
+  const jOpen = jLive.j?.open || [];
   const spreadOpen = spreadLive.spread?.open || [], spreadClosed = spreadLive.spread?.closedToday || [];
   const heldCore = tradeFor(server.trades, 'CORE'), heldScalp = tradeFor(server.trades, 'SCALP');
   const openCore = Number(Boolean(corePosition)) + Number(Boolean(heldCore)), openScalp = Number(Boolean(scalpPosition)) + Number(Boolean(heldScalp));
@@ -291,15 +295,17 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const closedBy = { all: closedToday.length, practice: closedMine.filter(t=>moneyType(t)!=='Real money').length, real: closedMine.filter(t=>moneyType(t)==='Real money').length, versions: closedVersions.length };
   // The two strategy tabs count only what the chip above lets through, so every number agrees.
   const chipTrades = [...(moneyFilter==='all'||moneyFilter==='real'?groups.real:[]), ...groups.paper.filter(t=>moneyFilter==='all'?(withVersions||!t.variant):moneyFilter==='practice'?!t.variant:moneyFilter==='versions'?Boolean(t.variant):false)];
-  const closedFor = strategy => (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(t=>moneyOk(t) && isScalpRecord(t)===(strategy==='SCALP')).length;
+  const closedFor = strategy => (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(t=>moneyOk(t) && !isJRecord(t) && isScalpRecord(t)===(strategy==='SCALP')).length;
   const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : sum(open, closed); };
+  const jClosedCount = closedToday.filter(t=>moneyOk(t) && isJRecord(t)).length;
+  const jShown = (numbers==='open' ? (showLocal ? jOpen.length : 0) : numbers==='closed' ? jClosedCount : (showLocal ? jOpen.length : 0) + jClosedCount);
   const sum = (a,b) => (typeof b === 'number' ? a + b : a);
   const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : sum(openBy[key], closedBy[key]);
   const chipOptions = [['all','All'],['practice','Practice'],['real','Real'],['versions','Versions']].map(([key,label])=>[key,label,shownNumber(key)]);
-  const slotRows = (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(trade => isScalpRecord(trade) === (slot === 'scalp') && moneyOk(trade));
+  const slotRows = (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(trade => (slot === 'j' ? isJRecord(trade) : !isJRecord(trade) && isScalpRecord(trade) === (slot === 'scalp')) && moneyOk(trade));
   const inSlot = pf.status==='open' ? [] : sortTrades(applyFilters(filterJournal(slotRows,{strategy:'all',source:pf.source,tag:pf.tag}),{...pf,strategy:'all',dates:'all'}),pf.sort==='most'?'newest':pf.sort);
   const posCounts = { all: shownNumber('all'), practice: shownNumber('practice'), real: shownNumber('real'), versions: shownNumber('versions') };
-  const slotName = slot === 'core' ? '13-point' : 'Scalp';
+  const slotName = slot === 'core' ? '13-point' : slot === 'j' ? 'J Strategy' : 'Scalp';
   // The summary card counts exactly what the filters let through, across both strategy tabs: the chip, dates,
   // source, result and status, for Real, Server practice and the Practice versions alike.
   const summary = positionsSummary(closedToday, pf, spreadClosed);
@@ -316,7 +322,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf} page="positions" counts={posCounts} resultCount={inSlot.length}/>
     {numbers==='total' && <p className="pg-legend">Numbers = trades today (open + closed).</p>}
     <div hidden={pf.status==='closed'}><PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/></div>
-    <div className="fyers-ref-segment"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {shownBy('CORE')}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {shownBy('SCALP')}</button><button type="button" className={slot==='spread'?'active':''} onClick={()=>setSlot('spread')}>Spread · {showLocal ? spreadOpen.length + spreadClosed.length : 0}</button></div>
+    <div className="fyers-ref-segment fyers-ref-segment-four"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {shownBy('CORE')}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {shownBy('SCALP')}</button><button type="button" className={slot==='j'?'active':''} onClick={()=>setSlot('j')}>J · {jShown}</button><button type="button" className={slot==='spread'?'active':''} onClick={()=>setSlot('spread')}>Spread · {showLocal ? spreadOpen.length + spreadClosed.length : 0}</button></div>
     {slot==='spread' && <section className="fyers-ref-spread" aria-label="Spread positions">
       {!showLocal ? <p className="main-practice-note">Spread is practice only, so it is not in this list.</p> : <>
         {spreadLive.problem && !spreadLive.spread && <p className="main-practice-note" role="status">Spread trades cannot be shown right now. {spreadLive.problem}</p>}
@@ -328,7 +334,13 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
         {spreadLive.spread && !spreadClosed.length && <p className="main-practice-note">No Spread trade has closed today.</p>}
       </>}
     </section>}
-    <div className="fyers-ref-position-active" hidden={!showLocal || slot==='spread' || pf.status==='closed'}>
+    {slot==='j' && showLocal && pf.status!=='closed' && <section className="fyers-ref-j" aria-label="J Strategy positions">
+        {jLive.problem && !jLive.j && <p className="main-practice-note" role="status">J trades cannot be shown right now. {jLive.problem}</p>}
+        {jLive.note && <p className="main-practice-note" role="status">{jLive.note}</p>}
+        {jOpen.map(trade=><JCard key={trade.id} trade={trade} onSell={jLive.sell} selling={Boolean(jLive.busy[trade.id])}/>)}
+        {jLive.j && !jOpen.length && <p className="main-practice-note">No open J trade.</p>}
+    </section>}
+    <div className="fyers-ref-position-active" hidden={!showLocal || slot==='spread' || slot==='j' || pf.status==='closed'}>
       {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}
       {!server.status && <p className="main-practice-note" role="status">Your server trades cannot be shown right now. {server.problem}</p>}
       {slot==='core'
@@ -338,7 +350,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     </div>
     <p className="fyers-ref-today-note">{pf.dates==='today'?'Today':rangeLabel.charAt(0).toUpperCase()+rangeLabel.slice(1)} · {summaryScope}{pf.status==='open'?' · open trades are not in these totals':''}</p>
     <div className="fyers-ref-today"><Value label={pf.dates==='today'?'Trades today':'Trades'} value={summary.count}/><Value label="Wins" value={summary.wins} tone="positive"/><Value label="Losses" value={summary.losses} tone="danger"/><Value label="Net" value={money(summary.net)} tone={summary.net>=0?'positive':'danger'}/></div>
-    {showLocal && slot!=='spread' && Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
+    {showLocal && slot!=='spread' && slot!=='j' && Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
     <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread' || pf.status==='open'} aria-label={`${slotName} trades closed ${rangeLabel}`}>
       <h2>{slotName} trades closed {rangeLabel} · {inSlot.length}</h2>
       {inSlot.length ? <div className="history-panel history-panel-v2"><TradeRows trades={inSlot} everything={everyRecord}/></div>
@@ -354,7 +366,7 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const desktop=useDesktop();
   // Remove repeated copies first, then filter, so the filtered counts add up to "All".
   // "Not counted" test trades are hidden from the list only; their saved records stay.
-  const everyRow=countedTrades(dedupeHistory(journalPeriod(history,archive))).filter(row=>!archive||!isSpreadRecord(row));
+  const everyRow=countedTrades(dedupeHistory(journalPeriod(history,archive))).filter(row=>!archive||(!isSpreadRecord(row)&&!isJRecord(row)));
   // A practice version copies the same setup as your own practice trade. All shows them too, with their own
   // totals strip so they are never added into Real or Server practice. Practice keeps only your own trades.
   const isVersion=r=>Boolean(r?.paperVariant);
@@ -368,7 +380,7 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const boardRows=applyFilters(base,{...f,strategy:'all',version:'all',check:'any'});
   const range=dateRange(f);
   const rangeText=range?(range[0]===range[1]?range[0]:`${range[0]} to ${range[1]}`):'all dates';
-  const pickBoard=(by,key)=>setF(v=>by==='version'?{...v,version:v.version===key?'all':key}:by==='filter'?{...v,check:v.check===key?'any':key}:{...v,strategy:v.strategy===({'13-point':'core',Scalp:'scalp',Spread:'spread'}[key]||key)?'all':({'13-point':'core',Scalp:'scalp',Spread:'spread'}[key]||key)});
+  const pickBoard=(by,key)=>setF(v=>by==='version'?{...v,version:v.version===key?'all':key}:by==='filter'?{...v,check:v.check===key?'any':key}:{...v,strategy:v.strategy===({'13-point':'core',Scalp:'scalp',Spread:'spread','J Strategy':'j'}[key]||key)?'all':({'13-point':'core',Scalp:'scalp',Spread:'spread','J Strategy':'j'}[key]||key)});
   const counts={all:everyRow.length,practice:mineRows.filter(r=>moneyType(r)!=='Real money').length,real:mineRows.filter(r=>moneyType(r)==='Real money').length,versions:versionRows.length};
 
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>

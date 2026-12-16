@@ -18,6 +18,8 @@ import PositionAlertBanner from './components/PositionAlertBanner.jsx';
 import MentorFooter from './components/MentorFooter.jsx';
 import SettingsPanel from './components/SettingsPanel.jsx';
 import PhoneMenu from './components/PhoneMenu.jsx';
+import JTradePage from './components/JTradePage.jsx';
+import useJStatus from './hooks/useJStatus.js';
 import StrategiesScreen from './components/StrategiesScreen.jsx';
 import VersionsGuide from './components/VersionsGuide.jsx';
 import SettingsMoneySwitch from './components/SettingsMoneySwitch.jsx';
@@ -606,6 +608,7 @@ export default function AppV3() {
           history={history} snapshot={snapshot} coreMentor={coreMentor} scalpMentor={scalpMentor}
           alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} onExit={exitStrategy} server={server}/>}
         {view === 'strategies' && <StrategiesScreen/>}
+        {view === 'jtrade' && <JTradePage/>}
         {view === 'versions-guide' && <VersionsGuide/>}
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
@@ -631,13 +634,13 @@ export default function AppV3() {
           aria-current={view === 'strategies' ? 'page' : undefined} onClick={() => navigate('strategies')}>
           <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="strategies" /></span><span>Strategies</span>
         </button>
+        <button type="button" className={view === 'jtrade' ? 'active' : ''}
+          aria-current={view === 'jtrade' ? 'page' : undefined} onClick={() => navigate('jtrade')}>
+          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="trade" /></span><span>J Trade</span>
+        </button>
         <button type="button" className={view === 'position' ? 'active' : ''}
           aria-current={view === 'position' ? 'page' : undefined} onClick={() => navigate('position')}>
           <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{openCards ? ` · ${openCards}` : ''}</span>
-        </button>
-        <button type="button" className={view === 'settings' ? 'active' : ''}
-          aria-current={view === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="settings" /></span><span>Settings</span>
         </button>
       </nav>
 
@@ -667,6 +670,7 @@ function ResearchStatus({ classification, position, settings, manualReady }) {
 }
 
 function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, settings, setup, positionCount, corePosition, scalpPosition }) {
+  const jLive = useJStatus();
   return (
     <aside className="mentor-sidebar-v2" aria-label="Desktop navigation">
       <div className="premium-rail-brand" role="img" aria-label="Index Options Mentor"><svg viewBox="0 0 140 140" width="100%" height="100%" aria-hidden="true"><path d="M98 92A42 42 0 1 1 104 50" fill="none" stroke="#d9b779" strokeWidth="5" strokeLinecap="round" /><path d="M50 84L72 62L84 72L116 34" fill="none" stroke="#f3ead6" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="116" cy="34" r="6" fill="#d9b779" /></svg></div>
@@ -674,6 +678,7 @@ function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, set
       <NavButton active={view === 'dashboard' && strategyMode === 'core'} onClick={() => { setStrategyMode('core'); navigate('dashboard'); }} icon="⌁" label="13-Point" />
       <NavButton active={view === 'dashboard' && strategyMode === 'scalp'} onClick={() => { setStrategyMode('scalp'); navigate('dashboard'); }} icon="ϟ" label="Scalp" />
       <NavButton active={view === 'strategies'} onClick={() => navigate('strategies')} icon="▦" label="Strategies" />
+      <NavButton active={view === 'jtrade'} onClick={() => navigate('jtrade')} icon="◈" label="J Trade" />
       <button type="button" className={`sidebar-nav-button ${view === 'position' ? 'active' : ''}`} onClick={() => navigate('position')}><span><UiIcon name="positions" /></span><strong>Positions {positionCount ? `(${positionCount})` : ''}</strong></button>
       <NavButton active={view === 'history'} onClick={() => navigate('history')} icon="↺" label="Trade journal" />
       <NavButton active={view === 'analysis'} onClick={() => navigate('analysis')} icon="◫" label="Analysis" />
@@ -686,6 +691,7 @@ function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, set
         const on = server.status?.settings?.[key];
         return <div className={`sidebar-auto-card ${on ? 'active' : ''}`} key={key}><span>{name} server auto {server.real ? 'REAL' : 'practice'}</span><strong>{on == null ? '—' : on ? 'ON' : 'OFF'}</strong><small>{server.trades.some(trade => trade.strategy === strategy) ? 'Trade open' : server.real ? 'Change in Settings → Real money' : 'Change in Settings → Practice'}</small></div>;
       })}
+      <div className={`sidebar-auto-card ${jLive.j?.settings?.jAutoOpen ? 'active' : ''}`}><span>J Strategy server auto practice</span><strong>{jLive.j ? (jLive.j.settings.jAutoOpen ? 'ON' : 'OFF') : '—'}</strong><small>{jLive.j?.open?.length ? 'Trade open' : 'Change on the J Trade page'}</small></div>
       <div className="sidebar-mini-grid"><div><span>Capital</span><strong>₹{Number(settings.capital).toLocaleString('en-IN')}</strong></div><div><span>Per trade</span><strong>₹{Number(settings.tradeAmount).toLocaleString('en-IN')}</strong></div></div>
       <button className="sidebar-settings-link" onClick={() => navigate('settings')}>Adjust research settings</button>
     </aside>
