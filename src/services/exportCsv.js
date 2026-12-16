@@ -1,6 +1,7 @@
 // Turns the trades a screen is showing into a CSV file. Nothing is sent anywhere: the file is made in the browser.
 import { moneyType, tradeLabel } from './journalFilters.js';
 import { closeReason, strategyName, versionName } from './desktopViews.js';
+import { versionOf, VERSION_GROUPS } from './filterSheet.js';
 
 const ZONE = 'Asia/Kolkata';
 const parts = (value, options) => {
@@ -10,6 +11,16 @@ const parts = (value, options) => {
 const day = value => { const [d, m, y] = parts(value, { day: '2-digit', month: '2-digit', year: 'numeric' }).split('/'); return y ? `${y}-${m}-${d}` : ''; };
 const clock = value => parts(value, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const number = value => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? '' : Number(value));
+// The version a trade belonged to, by its saved version name. Trades with no version are the main plan itself.
+const versionLabel = t => {
+  const known = versionOf(t);
+  if (known) return known.label;
+  if (typeof t.paperVariant === 'string' && t.paperVariant) return t.paperVariant;
+  if (moneyType(t) === 'Real money') return 'Main plan · Real money';
+  return t.initiatedBy === 'MENTOR' ? 'Main plan · Practice' : '';
+};
+const versionGroup = t => { const known = versionOf(t); const group = known && VERSION_GROUPS.find(([key]) => key === known.group); return group ? group[1] : ''; };
+const heldMinutes = t => { const a = Date.parse(t.openedAt || ''), b = Date.parse(t.closedAt || ''); return Number.isFinite(a) && Number.isFinite(b) && b >= a ? Math.round((b - a) / 600) / 100 : ''; };
 const rounded = (value, places = 2) => (number(value) === '' ? '' : Math.round(number(value) * 10 ** places) / 10 ** places);
 
 export const CSV_COLUMNS = [
@@ -35,7 +46,11 @@ export const CSV_COLUMNS = [
   ['Score at entry', t => number(t.scalpScoreAtEntry ?? t.score)],
   ['Nifty at entry', t => rounded(t.underlyingEntry)],
   ['Nifty stop', t => rounded(t.underlyingStop)],
-  ['Stop distance (Nifty points)', t => (number(t.underlyingEntry) === '' || number(t.underlyingStop) === '' ? '' : rounded(Math.abs(number(t.underlyingEntry) - number(t.underlyingStop)), 1))]
+  ['Stop distance (Nifty points)', t => (number(t.underlyingEntry) === '' || number(t.underlyingStop) === '' ? '' : rounded(Math.abs(number(t.underlyingEntry) - number(t.underlyingStop)), 1))],
+  // Added at the end so older exports keep the same column order.
+  ['Version', versionLabel],
+  ['Version type', versionGroup],
+  ['Held (minutes)', heldMinutes]
 ];
 
 // A cell that starts with = + - or @ is made text, so a spreadsheet never runs it as a formula.

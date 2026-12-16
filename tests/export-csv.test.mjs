@@ -47,3 +47,16 @@ test('a stop that sold at a profit is labelled as locked profit, a losing stop s
   assert.equal(closeReason({ exitReason: 'BROKER_PROTECTIVE_STOP', pnl: -3861 }), 'Stop loss');
   assert.equal(closeReason({ exitReason: 'SCALP_TARGET', pnl: 500 }), 'Target reached');
 });
+
+test('the export names the version each trade belonged to, and the main plan when there is none', () => {
+  const header = tradesToCsv([]).trim().split(',');
+  const at = (trade, name) => tradesToCsv([trade]).trim().split('\r\n')[1].split(',')[header.indexOf(name)];
+  const practice = { ...real, executionMode: 'SERVER_PRACTICE', mode: 'PRACTICE', initiatedBy: 'MENTOR' };
+  assert.equal(at({ ...practice, paperVariant: 'scalp-widegap' }, 'Version'), 'Scalp · wider stop gap');
+  assert.equal(at({ ...practice, paperVariant: 'scalp-widegap' }, 'Version type'), 'Stop-fill tests');
+  assert.equal(at({ ...practice, paperVariant: 'Scalp · light stack' }, 'Version'), 'Scalp · light stack');
+  assert.equal(at(practice, 'Version'), 'Main plan · Practice');
+  assert.equal(at(real, 'Version'), 'Main plan · Real money');
+  assert.equal(at(real, 'Held (minutes)'), '8.12');
+  assert.equal(header[header.indexOf('Stop distance (Nifty points)') + 1], 'Version');
+});
