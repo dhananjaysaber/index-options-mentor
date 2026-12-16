@@ -83,7 +83,7 @@ def check(settings,strategy,ticket,snapshot,now,evidence=None):
     `evidence` carries readings the server measured itself: volumeRatio and retest. A reading that
     is missing counts as a fail, so a filter that is on never lets a buy through unchecked."""
     on=[k for k in ORDER if OWNER[k]==strategy and settings.get(k) is True]
-    base='Scalp' if strategy=='SCALP' else '13-point'
+    base='Scalp' if strategy=='SCALP' else 'J Strategy' if strategy=='J' else '13-point'
     if not on:return {'ok':True,'tags':[base+' · standard'],'readings':{},'reason':None}
     readings={};tags=[];reason=None
     for key in on:

@@ -53,11 +53,7 @@ export default function EntryFilters() {
       <div className="ef-cell">{sw(practice, 'practice-settings', 'spreadAutoOpen', 'Spread Automatic buying for Practice')}</div>
       <div className="ef-cell"><small className="tm-help">Practice only</small></div>
     </section>;
-  const jRow = <section className="ef-row" key="jAutoOpen">
-      <div className="ef-text"><h3>J Strategy</h3><p className="tm-help">Lets J Strategy buy by itself when all four indicators agree on a closed 5-minute candle. Practice only, with pretend money. Off by default.</p></div>
-      <div className="ef-cell">{sw(practice, 'practice-settings', 'jAutoOpen', 'J Strategy Automatic buying for Practice')}</div>
-      <div className="ef-cell"><small className="tm-help">Practice only</small></div>
-    </section>;
+  const jRow = row(['jAutoOpen', 'J Strategy', 'Automatic buying', 'Lets J Strategy buy by itself when all four indicators agree on a closed 5-minute candle. Starts off. Real money still needs the Real switch and today’s Allow real money.']);
   const cols = <div className="ef-cols" aria-hidden="true"><span /><span>Practice</span><span className="is-red">Real money</span></div>;
   const card = (icon, title, sub, children) => <article className="ef-card"><header className="ef-head"><span className="ef-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg></span><div><h3>{title}</h3><p>{sub}</p></div></header>{children}</article>;
 

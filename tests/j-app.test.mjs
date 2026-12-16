@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { isJRecord, strategyKey, strategyFilters, tradeSource, totalGroup, tradeLabel, filterJournal, moneyType } from '../src/services/journalFilters.js';
 import { strategyName } from '../src/services/desktopViews.js';
 import { classifyTradeCohort } from '../src/services/researchAnalysis.js';
+import { strategyName as strategyNameFor } from '../src/services/mainScreenPractice.js';
 import { jFrom, meterRows, headline, ageText, jReadingRows, sideName } from '../src/services/jView.js';
 
 const read = path => readFileSync(new URL('../src/' + path, import.meta.url), 'utf8');
@@ -72,7 +73,7 @@ test('a saved J trade shows its four readings at entry', () => {
 
 test('J is wired into every page: nav, menu, positions, settings, journal, desktop', () => {
   const app = read('AppV3.jsx');
-  assert.match(app, /view === 'jtrade' && <JTradePage\/>/);
+  assert.match(app, /view === 'jtrade' && <JTradePage server={server}\/>/);
   assert.match(app, /label="J Trade"/);
   assert.match(app, /<span>J Trade<\/span>/);
   assert.ok(app.indexOf('label="J Trade"') > app.indexOf('label="Strategies"') && app.indexOf('label="J Trade"') < app.indexOf('Positions {positionCount'));
@@ -87,9 +88,38 @@ test('J is wired into every page: nav, menu, positions, settings, journal, deskt
   assert.match(read('components/History.jsx'), /strategyKey\(trade\) === 'j'/);
 });
 
-test('J can never place a real order: it sells and switches practice auto only', () => {
+test('J uses only the same server paths as 13-point and Scalp: the one-tap buy, the sell, and the auto switch', () => {
   const hook = read('hooks/useJStatus.js');
   const actions = [...hook.matchAll(/practiceCall\(fetcher, '([^']+)'/g)].map(match => match[1]);
   assert.deepEqual(actions.sort(), ['practice-exit', 'practice-settings', 'practice-status']);
-  assert.doesNotMatch(hook + read('components/JTradePage.jsx') + read('components/JCard.jsx'), /serverCall|'buy'|practice-buy|real-money/);
+  const page = read('components/JTradePage.jsx');
+  assert.deepEqual([...page.matchAll(/serverCall\(.*?, '([^']+)', \{/g)].map(match => match[1]), ['settings']);
+  assert.match(page, /server\.buy\('J', screen\)/);
+  assert.match(page, /server\.check\('J', screen\)/);
+  assert.match(page, /server\.sell\(serverHeld\)/);
+  assert.doesNotMatch(page, /'exit'|'buy'|real-money-allow|money-mode/);
+});
+
+test('J real trades are named and filed as J everywhere a server trade is shown', () => {
+  assert.equal(strategyNameFor('J'), 'J Strategy');
+  assert.equal(strategyNameFor('CORE'), '13-point');
+  assert.equal(strategyNameFor('SCALP'), 'Scalp');
+  const real = { strategyFamily: 'J', mode: 'LIVE', executionMode: 'REAL' };
+  assert.equal(strategyKey(real), 'j');
+  assert.equal(moneyType(real), 'Real money');
+  assert.equal(tradeLabel(real), 'J Strategy · Real trade');
+  assert.match(read('hooks/useServerPractice.js'), /\['CORE', 'SCALP', 'J'\]/);
+  assert.match(read('components/MoneySwitch.jsx'), /'J Strategy'/);
+  assert.match(read('components/FyersReferenceViews.jsx'), /jReal\.map\(trade=><ServerTradeCard/);
+});
+
+test('a real J trade is Real money, auto or manual, never server practice, and never in the J practice analysis row', async () => {
+  const { buildCohortAnalysis } = await import('../src/services/researchAnalysis.js');
+  const auto = { id: 'r1', strategyFamily: 'J', mode: 'LIVE', executionMode: 'REAL', entryMethod: 'AUTO', status: 'CLOSED', pnl: 100, closedAt: '2026-12-17T05:00:00Z' };
+  const hand = { ...auto, id: 'r2', entryMethod: 'MANUAL' };
+  assert.equal(tradeSource(auto), 'auto'); assert.equal(tradeSource(hand), 'manual');
+  assert.equal(totalGroup(auto), 'real');
+  const rows = buildCohortAnalysis([auto, hand, jTrade]);
+  assert.equal(rows.find(row => row.id === 'j').trades.length, 1);
+  assert.equal(rows.find(row => row.id === 'real').trades.length, 2);
 });

@@ -121,4 +121,29 @@ class JTests(unittest.TestCase):
         self.market.data = None; self.jp.set_settings({'jAutoOpen': True}); self.jp.cycle(); self.assertEqual(self.jp.open_trades(), [])
         self.assertIsNone(self.jp.status()['signal'])
 
+    # ---- manual buy (same tap rules as the other strategies) ---------------------------------
+    def tap(self, **over):
+        import uuid
+        args = dict(intent_id=str(uuid.uuid4()), symbol=PE, quantity=65, max_price=251.0, amount=30000)
+        args.update(over); return self.jp.manual_buy(args['intent_id'], args['symbol'], args['quantity'], args['max_price'], args['amount'])
+    def test_preview_matches_what_a_tap_will_buy(self):
+        self.jp.cycle(); p = self.jp.preview(30000); self.assertTrue(p['available']); self.assertEqual((p['symbol'], p['quantity'], p['buyPrice']), (PE, 65, 251.0))
+        self.market.open = False; self.assertEqual(self.jp.preview(30000), {'available': False, 'reason': 'ENTRY_SESSION_CLOSED'})
+    def test_manual_buy_works_with_auto_off_and_is_marked_manual(self):
+        self.jp.cycle(); self.assertEqual(self.tap()['state'], 'MANAGING')
+        trade, = self.jp.open_trades(); self.assertTrue(trade['manual']); self.jp.cycle()
+        self.assertEqual(self.journal.events[-1]['trade']['entryMethod'], 'MANUAL'); self.assertEqual(self.journal.events[-1]['trade']['initiatedBy'], 'USER')
+    def test_manual_buy_refusals_send_nothing(self):
+        self.jp.cycle()
+        for over, code in [(dict(symbol='NSE:OTHER'), 'TRADE_CHANGED_LOOK_AGAIN'), (dict(quantity=130), 'TRADE_CHANGED_LOOK_AGAIN'), (dict(max_price=200.0), 'PRICE_MOVED_REFRESH_PLAN')]:
+            with self.assertRaisesRegex(ValueError, code): self.tap(**over)
+        self.set(j(eligible=False)); self.jp.cycle()
+        with self.assertRaisesRegex(ValueError, 'MENTOR_ENTRY_NOT_READY'): self.tap()
+        self.assertEqual(self.jp.open_trades(), [])
+    def test_manual_buy_twice_with_the_same_tap_buys_once_and_second_trade_is_refused(self):
+        import uuid
+        self.jp.cycle(); i = str(uuid.uuid4()); self.tap(intent_id=i); again = self.tap(intent_id=i)
+        self.assertTrue(again['duplicate']); self.assertEqual(len(self.jp.open_trades()), 1)
+        with self.assertRaisesRegex(ValueError, 'STRATEGY_POSITION_ALREADY_ACTIVE'): self.tap()
+
 if __name__ == '__main__': unittest.main()

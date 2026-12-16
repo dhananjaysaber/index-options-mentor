@@ -4,7 +4,7 @@ import { buildMentorSnapshot } from '../../server/mentor.js';
 import { classifyResearchSetup, buildSimulatedTicket, buildManualResearchTicket, tierEnabled } from '../../src/engine/researchStrategy.js';
 import { evaluateScalpSetup, buildScalpTicket } from '../../src/engine/scalpStrategy.js';
 import { evaluateSpreadSetup } from '../../src/engine/spreadStrategy.js';
-import { evaluateJSetup, readTrail } from '../../src/engine/jStrategy.js';
+import { evaluateJSetup, readTrail, buildJTicket } from '../../src/engine/jStrategy.js';
 import { calculateTradeAmountSizing } from '../../src/engine/tradeAmount.js';
 
 // Estimate of the option price when NIFTY reaches Scalp's own stop, using the
@@ -81,6 +81,15 @@ export async function signals(input) {
     j={...evaluateJSetup({candles5,chainRows:jChain,spot:Number(snapshot?.market?.spot),nowMs,live:snapshot?.market?.phase==='LIVE'}),
       trail:{CE:readTrail({candles5,nowMs,side:'CE'}),PE:readTrail({candles5,nowMs,side:'PE'})}};
   }catch{j=null;}
+  // The J tickets are added after the loop above, so they are never given the Scalp or 13-point settings.
+  try{
+    const spotNow=Number(snapshot?.market?.spot);
+    // Added only when a J setup is ready, so the other tickets and their saved comparisons never change.
+    for(const [key,automatic] of [['J_MANUAL',false],['J_AUTO',true]]){
+      const ticket=buildJTicket(j,{automatic,spot:spotNow});
+      if(ticket){ticket.mode='LIVE';ticket.executionMode='REAL';tickets[key]=ticket;}
+    }
+  }catch{delete tickets.J_MANUAL;delete tickets.J_AUTO;}
   // Plain reasons, so the app and the server log can say why Scalp is not buying instead of just "waiting".
   const why={};
   why.SCALP_MANUAL=tickets.SCALP_MANUAL?null:(!scalp.manualEligible?(scalp.manualReason||scalp.reason):buildWhy(snapshot,scalp,settings,calculateTradeAmountSizing));

@@ -274,6 +274,8 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const spreadLive = useSpreadStatus();
   const jLive = useJStatus();
   const jOpen = jLive.j?.open || [];
+  const jReal = (server?.trades || []).filter(t => t.strategy === 'J' && t.real);
+  const jPaper = (server?.trades || []).filter(t => t.strategy === 'J' && !t.real);
   const spreadOpen = spreadLive.spread?.open || [], spreadClosed = spreadLive.spread?.closedToday || [];
   const heldCore = tradeFor(server.trades, 'CORE'), heldScalp = tradeFor(server.trades, 'SCALP');
   const openCore = Number(Boolean(corePosition)) + Number(Boolean(heldCore)), openScalp = Number(Boolean(scalpPosition)) + Number(Boolean(heldScalp));
@@ -298,7 +300,8 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const closedFor = strategy => (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(t=>moneyOk(t) && !isJRecord(t) && isScalpRecord(t)===(strategy==='SCALP')).length;
   const shownBy = strategy => { const open = chipTrades.filter(t=>t.strategy===strategy).length; const closed = closedFor(strategy); return numbers==='open' ? open : numbers==='closed' ? closed : sum(open, closed); };
   const jClosedCount = closedToday.filter(t=>moneyOk(t) && isJRecord(t)).length;
-  const jShown = (numbers==='open' ? (showLocal ? jOpen.length : 0) : numbers==='closed' ? jClosedCount : (showLocal ? jOpen.length : 0) + jClosedCount);
+  const jOpenCount = (showLocal ? jOpen.length + jPaper.length : 0) + (moneyFilter==='all'||moneyFilter==='real' ? jReal.length : 0);
+  const jShown = (numbers==='open' ? jOpenCount : numbers==='closed' ? jClosedCount : jOpenCount + jClosedCount);
   const sum = (a,b) => (typeof b === 'number' ? a + b : a);
   const shownNumber = key => numbers==='open' ? openBy[key] : numbers==='closed' ? closedBy[key] : sum(openBy[key], closedBy[key]);
   const chipOptions = [['all','All'],['practice','Practice'],['real','Real'],['versions','Versions']].map(([key,label])=>[key,label,shownNumber(key)]);
@@ -334,11 +337,13 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
         {spreadLive.spread && !spreadClosed.length && <p className="main-practice-note">No Spread trade has closed today.</p>}
       </>}
     </section>}
+    {slot==='j' && pf.status!=='closed' && (moneyFilter==='all'||moneyFilter==='real') && jReal.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
     {slot==='j' && showLocal && pf.status!=='closed' && <section className="fyers-ref-j" aria-label="J Strategy positions">
         {jLive.problem && !jLive.j && <p className="main-practice-note" role="status">J trades cannot be shown right now. {jLive.problem}</p>}
         {jLive.note && <p className="main-practice-note" role="status">{jLive.note}</p>}
+        {jPaper.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
         {jOpen.map(trade=><JCard key={trade.id} trade={trade} onSell={jLive.sell} selling={Boolean(jLive.busy[trade.id])}/>)}
-        {jLive.j && !jOpen.length && <p className="main-practice-note">No open J trade.</p>}
+        {jLive.j && !jOpen.length && !jPaper.length && !jReal.length && <p className="main-practice-note">No open J trade.</p>}
     </section>}
     <div className="fyers-ref-position-active" hidden={!showLocal || slot==='spread' || slot==='j' || pf.status==='closed'}>
       {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}

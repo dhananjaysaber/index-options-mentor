@@ -7,7 +7,7 @@ const STATUS_FRESH_MS = 15000;
 
 export const openTrades = status => (Array.isArray(status?.positions) ? status.positions : []);
 export const tradeFor = (trades, strategy) => trades.find(trade => trade.strategy === strategy) || null;
-export const strategyName = strategy => (strategy === 'CORE' ? '13-point' : 'Scalp');
+export const strategyName = strategy => (strategy === 'CORE' ? '13-point' : strategy === 'J' ? 'J Strategy' : 'Scalp');
 
 const no = (label, why = label) => ({ blocked: true, label, why, plan: null });
 

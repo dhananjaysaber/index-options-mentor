@@ -180,3 +180,38 @@ export function readTrail({ candles5, nowMs = Date.now(), side } = {}) {
   const against = side === 'CE' ? st.dir === -1 : st.dir === 1;
   return { line: round1(st.line), dir: st.dir, flipped: against, candleTime: closed[closed.length - 1].time };
 }
+
+/**
+ * Broker safety-net stop for the option. The real J exit is on the Nifty index (the Supertrend line), checked by the server.
+ * This option price is only the stop order FYERS holds in case the server or its feed is down, so it is deliberately WIDE:
+ * the option is assumed to move about 0.4 per Nifty point, and the estimate is made 1.5 times wider than that, and never
+ * tighter than keeping 35% of the buy price. It is an estimate, not a measured delta.
+ */
+export const J_OPTION_DELTA = 0.4;
+export const J_STOP_WIDENING = 1.5;
+export const J_MIN_KEEP = 0.35;
+export function jOptionStop({ entry, spot, stop } = {}) {
+  const e = Number(entry), risk = Math.abs(Number(spot) - Number(stop));
+  if (!(e > 0) || !Number.isFinite(risk) || !(risk > 0)) return NaN;
+  const loss = Math.min(J_OPTION_DELTA * J_STOP_WIDENING * risk, e * (1 - J_MIN_KEEP));
+  return Math.round((e - loss) * 100) / 100;
+}
+
+/**
+ * The ticket the real-money (and practice) order code needs, built only from a READY J signal.
+ * Auto and manual use the same ticket; they differ only in who started the buy.
+ */
+export function buildJTicket(j, { automatic = false, spot } = {}) {
+  if (!j || j.state !== 'READY' || !j.eligible || !j.plan?.option) return null;
+  const { plan } = j, option = plan.option, entry = Number(option.ask);
+  const hardOptionStop = jOptionStop({ entry, spot, stop: plan.stop });
+  if (!Number.isFinite(hardOptionStop)) return null;
+  return {
+    setupId: `J:${plan.signalCandle}:${plan.side}`,
+    symbol: option.symbol, side: plan.side, optionType: plan.side, strike: option.strike,
+    entry, underlyingEntry: Number(spot), underlyingStop: plan.stop, hardOptionStop,
+    strategyFamily: 'J', strategyTier: 'J', strategyTierLabel: 'J Strategy', signalCandle: plan.signalCandle,
+    initiatedBy: automatic ? 'MENTOR' : 'USER', entryMethod: automatic ? 'AUTO' : 'MANUAL', openedByMentor: automatic, manualResearch: !automatic,
+    rulesFollowed: 'J Strategy · 4 conditions', jReadings: j.readings, jStop: plan.stop
+  };
+}

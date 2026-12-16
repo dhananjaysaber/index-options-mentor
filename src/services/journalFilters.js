@@ -11,7 +11,8 @@ export const TAG_FILTERS = [['all', 'Any tag'], ['5of5', '5/5'], ['4of5', '4/5']
 const COHORT_SOURCE = { shadow: 'shadow', core_auto: 'auto', scalp_auto: 'auto', core_manual: 'manual', scalp_manual: 'manual', legacy: 'legacy' };
 
 export function tradeSource(trade) {
-  if (isServerPractice(trade) || isSpreadRecord(trade) || isJRecord(trade)) return 'serverPractice';
+  if (isJRecord(trade) && isRealTrade(trade)) return String(trade?.entryMethod || '').toUpperCase() === 'AUTO' ? 'auto' : 'manual';
+  if (isServerPractice(trade) || isSpreadRecord(trade) || (isJRecord(trade) && !isRealTrade(trade))) return 'serverPractice';
   const recorder = researchRecorder(trade);
   if (recorder) return recorder === 'OTHER' ? 'researchOther' : `research${recorder}`;
   const source = COHORT_SOURCE[classifyTradeCohort(trade)];
@@ -38,7 +39,7 @@ export const moneyType = trade => (isRealTrade(trade) ? 'Real money' : 'Practice
 
 // One wording for the pill, so the two recorders cannot be mistaken for two scores.
 export function tradeLabel(trade) {
-  if (isServerPractice(trade) || isSpreadRecord(trade) || isJRecord(trade)) {
+  if (isServerPractice(trade) || isSpreadRecord(trade) || (isJRecord(trade) && !isRealTrade(trade))) {
     const tag = tradeTag(trade);
     const kind = /^[345]of5$/.test(tag) ? tag.replace('of', '/') : tag === 'spread' ? 'Spread' : tag === 'j' ? 'J Strategy' : tag === 'scalp' ? 'Scalp' : tag === 'manual' ? 'Manual' : '';
     return [kind, 'Server practice'].filter(Boolean).join(' · ');
@@ -47,7 +48,7 @@ export function tradeLabel(trade) {
     // Saved wording calls ordinary practice trades "research"; on screen they are practice.
     // A real-money trade whose setup details never reached the journal is still a real trade of a known strategy.
     const saved = trade?.strategyTierLabel || trade?.strategyTier
-      || (isRealTrade(trade) && trade?.strategyFamily ? `${isScalpRecord(trade) ? 'Scalp' : '13-Point'} · Real trade` : 'Legacy trade');
+      || (isRealTrade(trade) && trade?.strategyFamily ? `${isJRecord(trade) ? 'J Strategy' : isScalpRecord(trade) ? 'Scalp' : '13-Point'} · Real trade` : 'Legacy trade');
     return saved.replace(/\bresearch\b/i, isRealTrade(trade) ? '' : 'practice').replace(/\s{2,}/g, ' ').trim();
   }
   const tag = tradeTag(trade);
@@ -95,7 +96,7 @@ const TOTAL_GROUPS = [['real', 'Real money'], ['serverPractice', 'Server practic
 export function totalGroup(trade) {
   if (isRealTrade(trade)) return 'real';
   if (trade?.paperVariant) return 'versions';
-  if (isServerPractice(trade) || isSpreadRecord(trade) || isJRecord(trade)) return 'serverPractice';
+  if (isServerPractice(trade) || isSpreadRecord(trade) || (isJRecord(trade) && !isRealTrade(trade))) return 'serverPractice';
   const source = tradeSource(trade);
   return source.startsWith('research') ? source : 'practice';
 }

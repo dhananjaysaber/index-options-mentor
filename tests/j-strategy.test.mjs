@@ -115,3 +115,52 @@ test('readTrail says when the closed-candle Supertrend has turned against the tr
   assert.equal(readTrail({ candles5: rows, nowMs: now, side: 'CE' }).flipped, true);
   assert.equal(readTrail({ candles5: rows.slice(0, 5), nowMs: now, side: 'PE' }), null);
 });
+
+import { buildJTicket, jOptionStop } from '../src/engine/jStrategy.js';
+import { evaluateJExit, evaluateExit } from '../aws/live/exitSignals.mjs';
+
+const readyPut = { state: 'READY', eligible: true, readings: { rsi: 27 }, plan: { side: 'PE', stop: 24688, signalCandle: 1000, option: { symbol: 'NSE:NIFTY2512324550PE', strike: 24550, optionType: 'PE', ask: 246, bid: 245 } } };
+
+test('J ticket: built only from a READY signal, with a wide broker safety stop', () => {
+  assert.equal(buildJTicket({ ...readyPut, state: 'WAITING' }, { spot: 24655 }), null);
+  assert.equal(buildJTicket({ ...readyPut, eligible: false }, { spot: 24655 }), null);
+  const manual = buildJTicket(readyPut, { automatic: false, spot: 24655 });
+  const auto = buildJTicket(readyPut, { automatic: true, spot: 24655 });
+  assert.equal(manual.strategyFamily, 'J');
+  assert.equal(manual.underlyingStop, 24688);
+  assert.equal(manual.setupId, 'J:1000:PE');
+  assert.equal(manual.initiatedBy, 'USER');
+  assert.equal(auto.initiatedBy, 'MENTOR');
+  // 33 index points of risk -> 0.4 x 1.5 x 33 = 19.8 below the buy price
+  assert.equal(manual.hardOptionStop, 226.2);
+  assert.ok(manual.hardOptionStop > 0 && manual.hardOptionStop < manual.entry);
+});
+
+test('J option stop never keeps less than 35% of the buy price and refuses missing numbers', () => {
+  assert.equal(jOptionStop({ entry: 200, spot: 24000, stop: 25000 }), 70);
+  assert.ok(Number.isNaN(jOptionStop({ entry: 0, spot: 1, stop: 2 })));
+  assert.ok(Number.isNaN(jOptionStop({ entry: 200, spot: 5, stop: 5 })));
+});
+
+const base = { strategyFamily: 'J', side: 'PE', symbol: 'S', entry: 100, quantity: 65, underlyingStop: 25100, signalCandle: 1000 };
+const now = Date.parse('2026-12-17T05:00:00Z');
+const quote = nifty => ({ at: new Date(now).toISOString(), optionSymbol: 'S', optionPrice: 110, nifty });
+
+test('J exit: flip on a later closed candle sells; same candle does not; trail only tightens', () => {
+  const at = new Date(now).toISOString();
+  const trail = (line, candleTime, flipped = false) => ({ jTrail: { line, candleTime, flipped, at } });
+  assert.equal(evaluateExit(base, quote(25000), trail(25080, 1300, true), now).exitReason, 'J_SUPERTREND_FLIP');
+  assert.equal(evaluateExit(base, quote(25000), trail(25080, 1000, true), now).exitReason, null);
+  assert.equal(evaluateExit(base, quote(25000), trail(25050, 1300), now).position.underlyingStop, 25050);
+  assert.equal(evaluateExit(base, quote(25000), trail(25190, 1300), now).position.underlyingStop, 25100);
+  assert.equal(evaluateExit(base, quote(25100), {}, now).exitReason, 'J_STOP');
+  assert.equal(evaluateExit({ ...base, side: 'CE', underlyingStop: 24900 }, quote(24900), {}, now).exitReason, 'J_STOP');
+});
+
+test('J exit: no 13-point or Scalp trail fields are ever created, and a stale trail is ignored', () => {
+  const stale = { jTrail: { line: 25080, candleTime: 1300, flipped: true, at: new Date(now - 60000).toISOString() } };
+  const out = evaluateExit(base, quote(25000), stale, now);
+  assert.equal(out.exitReason, null);
+  for (const key of ['coreOptionTrailingFloorPnl', 'optionTrailingFloorPnl', 'scalpTrailingFloorR', 'coreTargetIndexTrailStop']) assert.equal(out.position[key], undefined);
+  assert.equal(evaluateJExit(base, quote(25000), {}, now).accepted, true);
+});

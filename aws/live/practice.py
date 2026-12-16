@@ -258,10 +258,21 @@ class Practice:
                 'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto())}
 
     def preview(self, amount):
-        return self.runtime.preview(amount)
+        value = self.runtime.preview(amount)
+        # J Strategy is practice-only here and is priced by its own module. It never replaces another strategy's answer.
+        if self.j:
+            try:
+                value['trades']['J'] = self.j.preview(amount)
+            except Exception:
+                value['trades']['J'] = {'available': False, 'reason': 'PRICE_NOT_AVAILABLE'}
+        return value
 
-    def buy(self, *args):
-        return self.runtime.buy(*args)
+    def buy(self, intent_id, strategy, *args):
+        if strategy == 'J':
+            if not self.j:
+                raise ValueError('INVALID_STRATEGY')
+            return self.j.manual_buy(intent_id, *args)
+        return self.runtime.buy(intent_id, strategy, *args)
 
     def request_exit(self, entry_id):
         if self.spread and any(t['id'] == entry_id for t in self.spread.open_trades()):

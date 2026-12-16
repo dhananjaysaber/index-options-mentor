@@ -608,7 +608,7 @@ export default function AppV3() {
           history={history} snapshot={snapshot} coreMentor={coreMentor} scalpMentor={scalpMentor}
           alertsEnabled={alertsEnabled} toggleAlerts={toggleAlerts} onExit={exitStrategy} server={server}/>}
         {view === 'strategies' && <StrategiesScreen/>}
-        {view === 'jtrade' && <JTradePage/>}
+        {view === 'jtrade' && <JTradePage server={server}/>}
         {view === 'versions-guide' && <VersionsGuide/>}
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}

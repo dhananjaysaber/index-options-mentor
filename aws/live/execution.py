@@ -24,7 +24,7 @@ class Execution:
     def prepare(self, intent_id, symbol, amount, strategy='CORE', quantity_cap=None, max_lots=None, min_lots=None):
         if str(uuid.UUID(intent_id)) != intent_id: raise ValueError('INVALID_INTENT_ID')
         self.owner()
-        if strategy not in ('CORE','SCALP'): raise ValueError('INVALID_STRATEGY')
+        if strategy not in ('CORE','SCALP','J'): raise ValueError('INVALID_STRATEGY')
         request = encoded({'symbol':symbol,'amount':str(decimal(amount).normalize()),'strategy':strategy})
         with self.orders.transaction() as db:
             existing = db.execute('SELECT * FROM live_plans WHERE id=?',(intent_id,)).fetchone()

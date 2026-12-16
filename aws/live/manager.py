@@ -64,7 +64,7 @@ class Manager:
             if position.get('symbol')!=payload['symbol'] or position.get('side') not in ('CE','PE'): raise ValueError('POSITION_MISMATCH')
             direction=1 if position['side']=='CE' else -1
             if direction*(decimal(position.get('underlyingEntry'))-decimal(position.get('underlyingStop')))<=0: raise ValueError('INVALID_STRUCTURAL_STOP')
-            if position.get('strategyFamily') not in ('CORE','SCALP'): raise ValueError('INVALID_STRATEGY')
+            if position.get('strategyFamily') not in ('CORE','SCALP','J'): raise ValueError('INVALID_STRATEGY')
             position={**position,'id':entry_id,'entry':entry['average_price'],'currentPrice':entry['average_price'],
                       'bestOptionPrice':entry['average_price'],'worstOptionPrice':entry['average_price'],
                       'quantity':entry['filled_qty'],'openedAt':entry['created_at'],'currentR':0,'bestR':0,'worstR':0}

@@ -71,7 +71,7 @@ export function researchRecorder(trade) {
 
 function cohortKey(trade) {
   if (classifyTradeCohort(trade) === 'spread') return 'spread';
-  if (classifyTradeCohort(trade) === 'j') return 'j';
+  if (classifyTradeCohort(trade) === 'j' && !isRealTrade(trade)) return 'j';
   if (isRealTrade(trade)) return 'real';
   if (isServerPractice(trade)) return 'server_practice';
   const recorder = researchRecorder(trade);

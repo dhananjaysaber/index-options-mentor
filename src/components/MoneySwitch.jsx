@@ -22,7 +22,7 @@ export default function MoneySwitch({ server, hero = false, seg = false }) {
   if (!money) return <section className={cls} aria-label="Real money"><p>Real money needs the server update.</p></section>;
   const on = money.mode === 'REAL';
   const unreadable = money.mode !== 'REAL' && money.mode !== 'PAPER';
-  const autos = [status.settings?.mentorAutoOpen && '13-point', status.settings?.scalpAutoOpen && 'Scalp'].filter(Boolean);
+  const autos = [status.settings?.mentorAutoOpen && '13-point', status.settings?.scalpAutoOpen && 'Scalp', status.settings?.jAutoOpen && 'J Strategy'].filter(Boolean);
   const cannot = !on && !money.canAllow && !money.realAvailable;
 
   async function turnOn() {

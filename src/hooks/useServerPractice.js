@@ -69,7 +69,7 @@ export function useServerPractice(settings, appTradeOpen) {
   const heldBefore = useRef({});
   useEffect(() => {
     if (!read.status) return;
-    for (const strategy of ['CORE', 'SCALP']) {
+    for (const strategy of ['CORE', 'SCALP', 'J']) {
       const held = tradeFor(openTrades(read.status), strategy);
       const before = heldBefore.current[strategy];
       if (before && !held) say(strategy, { kind: 'done', message: before.real ? 'The real trade has closed. Check FYERS and the Journal.' : 'The practice trade has closed. See the Journal.' });

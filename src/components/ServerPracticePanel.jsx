@@ -139,7 +139,7 @@ export default function ServerPracticePanel({ tradeAmount, chosen, unsaved, term
         {status.positions.map(position => {
           const gain = position.entry != null && position.lastPrice != null ? (position.lastPrice - position.entry) * position.quantity : null;
           return <div className="live-setup-position practice-position" key={position.id}>
-            <div><span className="practice-tag">PRACTICE · {position.strategy === 'CORE' ? '13-point' : 'Scalp'}</span><strong>{position.symbol}</strong>
+            <div><span className="practice-tag">PRACTICE · {position.strategy === 'CORE' ? '13-point' : position.strategy === 'J' ? 'J Strategy' : 'Scalp'}</span><strong>{position.symbol}</strong>
               <p>{position.entry != null ? `Quantity ${position.quantity} · bought ${money(position.entry)} · last seen ${money(position.lastPrice)} · stop ${money(position.stop)}` : 'Waiting for the practice buy to fill.'}</p>
               {gain != null && <p>Open result about {money(gain)}, before charges.</p>}
               {position.selling && <p>Practice sale in progress.</p>}

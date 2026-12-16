@@ -74,7 +74,7 @@ class Runtime:
         except (ValueError,sqlite3.Error):min_lots=None
         return {**self.settings(),'maxLots':max_lots,'minLots':min_lots}
     def set_settings(self,payload):
-        if set(payload)-{'tradeAmount','maxLots','minLots','mentorAutoOpen','scalpAutoOpen','controlledResearch','experimentalResearch',*filters.KEYS}:raise ValueError('INVALID_SETTINGS')
+        if set(payload)-{'tradeAmount','maxLots','minLots','mentorAutoOpen','scalpAutoOpen','jAutoOpen','controlledResearch','experimentalResearch',*filters.KEYS}:raise ValueError('INVALID_SETTINGS')
         payload=dict(payload);changes_lots='maxLots' in payload;max_lots=payload.pop('maxLots',None)
         changes_min='minLots' in payload;min_lots=payload.pop('minLots',None)
         if LotLimit.check(min_lots) is not None and min_lots>self.orders.max_quantity:raise ValueError('INVALID_MIN_LOTS')
@@ -86,7 +86,7 @@ class Runtime:
         if LotLimit.check(max_lots) is not None and max_lots>self.orders.max_quantity:raise ValueError('INVALID_MAX_LOTS')
         with self.lock:
             # Real automatic buying can be switched on only while the switch is on Real.
-            if any(payload.get(key) is True for key in ('mentorAutoOpen','scalpAutoOpen')):self._check_money(automatic_switch=True)
+            if any(payload.get(key) is True for key in ('mentorAutoOpen','scalpAutoOpen','jAutoOpen')):self._check_money(automatic_switch=True)
             prior=self.settings();value={**prior,**payload};amount=decimal(value['tradeAmount'])
             if not 0<amount<=self.max_amount:raise ValueError('AMOUNT_LIMIT_EXCEEDED')
             if any(type(value[k]) is not bool for k in value if k!='tradeAmount'):raise ValueError('INVALID_SETTINGS')
@@ -122,6 +122,7 @@ class Runtime:
         for row in managed:
             if real and row['state']=='CLOSED' and row['exit_reason'] and row['exit_reason'] not in NOT_STRATEGY_EXITS and row['id']+':BROKER_CLOSED' in delivered:
                 verified.add(json.loads(row['payload'])['strategyFamily'])
+        verified.discard('J')
         return {'brokerStopsVerified':bool(stop_proof),'webSocketExitStrategiesVerified':sorted(verified),
                 'actualBrokerAcceptanceVerified':stop_proof and verified=={'CORE','SCALP'}}
     def status(self):
@@ -169,7 +170,7 @@ class Runtime:
         return datetime.fromtimestamp(at,TZ).strftime('%Y-%m-%d')
     def prepare(self,intent_id,strategy,automatic=False,quantity_cap=None):
         with self.lock:
-            if strategy not in ('CORE','SCALP') or type(automatic) is not bool:raise ValueError('INVALID_STRATEGY')
+            if strategy not in ('CORE','SCALP','J') or type(automatic) is not bool:raise ValueError('INVALID_STRATEGY')
             if str(uuid.UUID(intent_id))!=intent_id:raise ValueError('INVALID_INTENT_ID')
             with self.orders.transaction() as db:prior=db.execute('SELECT * FROM live_requests WHERE id=?',(intent_id,)).fetchone()
             if prior:
@@ -241,7 +242,7 @@ class Runtime:
             if not 0<amount<=self.max_amount:raise ValueError('AMOUNT_LIMIT_EXCEEDED')
             max_lots=self.lot_limit.get();min_lots=self.lot_limit.get_min()
             trades={}
-            for strategy in ('CORE','SCALP'):
+            for strategy in ('CORE','SCALP','J'):
                 try:
                     self._check_money()
                     if any(r['strategy']==strategy for r in self._active() if r['state']!='PREPARED'):raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
@@ -266,7 +267,7 @@ class Runtime:
 
         A raised ValueError means no order was sent."""
         with self.lock:
-            if strategy not in ('CORE','SCALP'):raise ValueError('INVALID_STRATEGY')
+            if strategy not in ('CORE','SCALP','J'):raise ValueError('INVALID_STRATEGY')
             if not isinstance(intent_id,str) or str(uuid.UUID(intent_id))!=intent_id:raise ValueError('INVALID_INTENT_ID')
             if not isinstance(symbol,str) or type(quantity) is not int or quantity<=0 or decimal(max_price)<=0:raise ValueError('INVALID_BUY')
             with self.orders.transaction() as db:prior=db.execute('SELECT * FROM live_requests WHERE id=?',(intent_id,)).fetchone()
@@ -354,6 +355,14 @@ class Runtime:
             try:return self._entry_progress(intent_id)
             except Exception:
                 self.last_error='OWNED_POSITION_REQUIRES_ATTENTION';raise
+    def _with_j_trail(self,snapshot,data,managed):
+        """A J trade is watched against the server's own Supertrend reading. Other trades get the snapshot unchanged."""
+        try:position=json.loads(managed['payload'])
+        except (TypeError,ValueError):return snapshot
+        if position.get('strategyFamily')!='J' or not data:return snapshot
+        trail=((data.get('j') or {}).get('trail') or {}).get(position.get('side'))
+        if not isinstance(trail,dict):return snapshot
+        return {**snapshot,'jTrail':{**trail,'at':data.get('generatedAt')}}
     def _planned_lots(self,intent_id):
         with self.orders.transaction() as db:plan=db.execute('SELECT plan FROM live_plans WHERE id=?',(intent_id,)).fetchone()
         if not plan:raise ValueError('UNKNOWN_PLAN')
@@ -444,7 +453,7 @@ class Runtime:
                         if managed['state']=='PROTECTING':managed=self.manager.try_protect(row['id'])
                         if managed['exit_intent']:pair={}
                         else:pair=self.feed.pair(json.loads(managed['payload'])['symbol'])
-                        result=self.manager.pulse(row['id'],pair,snapshot)
+                        result=self.manager.pulse(row['id'],pair,self._with_j_trail(snapshot,data if reading_ok else None,managed))
                         if result.get('state')=='CLOSED':self._state(row['id'],'CLOSED')
                         elif self.manager.exit_overdue(row['id']):errors.append('EXIT_OVERDUE')
                         if self.manager.get(row['id'])['state']=='PROTECTING':errors.append('STOP_UNCONFIRMED')
@@ -459,7 +468,7 @@ class Runtime:
             elif errors:self._skip('ALL','NEEDS_ATTENTION_'+'_'.join(sorted(set(errors))))
             if self._enabled() and not errors:
                 settings=self.settings()
-                for strategy,key in [('CORE','mentorAutoOpen'),('SCALP','scalpAutoOpen')]:
+                for strategy,key in [('CORE','mentorAutoOpen'),('SCALP','scalpAutoOpen'),('J','jAutoOpen')]:
                     if settings.get(key) is not True:self._skip(strategy,'AUTO_OPEN_SWITCH_OFF');continue
                     if any(r['strategy']==strategy for r in self._active()):self._skip(strategy,'ALREADY_HAVE_OPEN_TRADE');continue
                     if self.orders.buy_in_use():self._skip(strategy,'ANOTHER_BUY_IN_PROGRESS');continue
@@ -560,7 +569,7 @@ class MoneySwitch:
         return self.status()
     def choose(self,value):
         if value not in ('PAPER','REAL'):raise ValueError('INVALID_MONEY_MODE')
-        off={'mentorAutoOpen':False,'scalpAutoOpen':False}
+        off={'mentorAutoOpen':False,'scalpAutoOpen':False,'jAutoOpen':False}
         # Both locks: when this returns, no buy of the other money is still starting.
         with self.real.lock,(self.practice.lock if self.practice else threading.RLock()):
             if value=='REAL':

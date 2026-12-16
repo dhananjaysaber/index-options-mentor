@@ -115,7 +115,7 @@ class JPractice:
     def _journal(self, kind, trade, extra=None):
         record = {
             'id': 'practice:' + trade['id'], 'mode': 'PAPER', 'executionMode': 'SERVER_PRACTICE', 'serverPractice': True,
-            'brokerOrderPlaced': False, 'strategyFamily': 'J', 'strategyTier': 'J', 'strategyTierLabel': 'J Strategy',
+            'brokerOrderPlaced': False, 'entryMethod': 'MANUAL' if trade.get('manual') else 'AUTO', 'initiatedBy': 'USER' if trade.get('manual') else 'MENTOR', 'strategyFamily': 'J', 'strategyTier': 'J', 'strategyTierLabel': 'J Strategy',
             'side': trade['side'], 'optionType': trade['side'], 'symbol': trade['symbol'], 'strike': trade['strike'],
             'quantity': trade['quantity'], 'lots': trade['lots'], 'lotSize': trade['lotSize'], 'entry': trade['entry'],
             'jStop': trade.get('stop'), 'jReadings': trade.get('readings'), 'signalCandle': trade.get('signalCandle'),
@@ -191,25 +191,78 @@ class JPractice:
                 return False
         return True
 
-    def _open(self, j):
-        plan = j['plan']
-        try:
-            quote = self.feed.quote(plan['option']['symbol'])
-            lot = self.market.contract(plan['option']['symbol'])['lot_size']
-            amount, min_lots, max_lots = self.sizer()
-        except (ValueError, OSError) as error:
-            self.last_problem = str(error)
-            return
+    def _size(self, plan, amount=None):
+        """The buy price (the ask), the lot size and the lots for the chosen amount. Raises ValueError/OSError without a fresh price."""
+        quote = self.feed.quote(plan['option']['symbol'])
+        lot = self.market.contract(plan['option']['symbol'])['lot_size']
+        saved, min_lots, max_lots = self.sizer()
+        amount = saved if amount is None else amount
         entry = float(quote['ask'])                 # a real buyer pays the ask
         if not entry > 0:
-            return
+            raise ValueError('PRICE_NOT_AVAILABLE')
         lots = int(amount // (entry * lot))
         if max_lots is not None:
             lots = min(lots, max_lots)
         if min_lots is not None:
             lots = max(lots, min_lots)
-        lots = max(1, lots)
-        trade = {'id': 'j-' + uuid.uuid4().hex, 'state': 'OPEN', 'created': self.clock(), 'side': plan['side'],
+        return entry, lot, max(1, lots)
+
+    def _ready_plan(self):
+        j = self.signal
+        if not j or not j.get('eligible') or not j.get('plan'):
+            raise ValueError('MENTOR_ENTRY_NOT_READY')
+        if not self.market.session_open():
+            raise ValueError('ENTRY_SESSION_CLOSED')
+        return j
+
+    def preview(self, amount):
+        """What a Buy tap would ask for now. Saves nothing. Same answer shape as the other strategies' preview."""
+        try:
+            with self.lock:
+                if self.open_trades():
+                    raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
+                plan = self._ready_plan()['plan']
+                entry, lot, lots = self._size(plan, amount)
+                return {'available': True, 'symbol': plan['option']['symbol'], 'quantity': lots * lot, 'lots': lots, 'buyPrice': entry,
+                        'premiumCost': round(entry * lot * lots, 2), 'feeReserve': 0, 'initialStop': None}
+        except (ValueError, OSError, KeyError) as error:
+            text = str(error)
+            return {'available': False, 'reason': text if text.isupper() else 'PRICE_NOT_AVAILABLE'}
+
+    def manual_buy(self, intent_id, symbol, quantity, max_price, amount):
+        """One tap, one practice trade, at most once per tap. A ValueError means nothing was bought."""
+        with self.lock:
+            if str(uuid.UUID(intent_id)) != intent_id:
+                raise ValueError('INVALID_INTENT_ID')
+            trade_id = 'j-' + intent_id
+            prior = next((t for t in self._rows() if t['id'] == trade_id), None)
+            if prior:
+                return {'id': trade_id, 'state': 'MANAGING' if prior['state'] == 'OPEN' else prior['state'], 'duplicate': True}
+            if self.open_trades():
+                raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
+            j = self._ready_plan()
+            plan = j['plan']
+            if plan['option']['symbol'] != symbol:
+                raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
+            try:
+                entry, lot, lots = self._size(plan, amount)
+            except (ValueError, OSError):
+                raise ValueError('PRICE_NOT_AVAILABLE') from None
+            if entry > float(max_price) * 1.01:
+                raise ValueError('PRICE_MOVED_REFRESH_PLAN')
+            if quantity != lots * lot:
+                raise ValueError('TRADE_CHANGED_LOOK_AGAIN')
+            self._open(j, trade_id=trade_id, amount=amount, manual=True)
+            return {'id': trade_id, 'state': 'MANAGING'}
+
+    def _open(self, j, trade_id=None, amount=None, manual=False):
+        plan = j['plan']
+        try:
+            entry, lot, lots = self._size(plan, amount)
+        except (ValueError, OSError) as error:
+            self.last_problem = str(error)
+            return
+        trade = {'id': trade_id or 'j-' + uuid.uuid4().hex, 'manual': manual, 'state': 'OPEN', 'created': self.clock(), 'side': plan['side'],
                  'symbol': plan['option']['symbol'], 'strike': plan['option']['strike'], 'entry': round(entry, 2),
                  'quantity': lots * lot, 'lots': lots, 'lotSize': lot, 'stop': plan['stop'], 'startStop': plan['stop'],
                  'signalCandle': plan['signalCandle'], 'readings': j.get('readings')}
