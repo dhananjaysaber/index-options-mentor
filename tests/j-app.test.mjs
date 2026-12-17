@@ -59,9 +59,27 @@ test('the four meters follow the leading side and the server’s own pass flags'
   const rows = meterRows(signal);
   assert.deepEqual(rows.map(row => row.state), ['pass', 'pass', 'pass', 'pass']);
   assert.equal(rows[2].name, 'Pivot S1');
-  assert.match(rows[2].note, /45 pts below S1/);
-  assert.match(rows[3].note, /5 pts below the lower band/);
+  assert.deepEqual(rows.map(row => row.tagText), ['PASS', 'PASS', 'PASS', 'PASS']);
+  assert.deepEqual(rows.map(row => row.fill), [100, 100, 100, 100]);
+  assert.equal(rows[0].hue, 'red');
+  assert.match(rows[2].capL, /Close 24,655/);
+  assert.match(rows[2].capR, /S1 24,700/);
+  assert.match(rows[3].capR, /lower 24,660/);
   assert.equal(headline(signal, []), 'Ready · Put (PE)');
+});
+
+test('a card that has not passed says how far it still has to go', () => {
+  // Same numbers as the live screen on 17 Dec 09:57: put side, RSI 30.4, close 25,475.
+  const signal = { side: 'PE', score: 2, state: 'WAITING', close: 25475,
+    readings: { supertrend: { line: 25617, dir: -1 }, rsi: 30.4, pivots: { r1: 25819, s1: 25576 }, bollinger: { upper: 25750, lower: 25460 } },
+    put: { checks: [{ id: 'supertrend', pass: true }, { id: 'rsi', pass: false }, { id: 'pivot', pass: true }, { id: 'band', pass: false }] } };
+  const rows = meterRows(signal);
+  assert.equal(rows[1].tagText, '0.4 AWAY');
+  assert.equal(rows[3].tagText, '15 PTS AWAY');
+  assert.equal(rows[0].tagText, 'PASS');
+  assert.ok(rows[1].fill > 90 && rows[1].fill < 100);
+  assert.ok(rows[3].fill > 70 && rows[3].fill < 100);
+  assert.equal(headline(signal, []), 'Waiting · 2 of 4 agree');
   assert.equal(sideName('CE'), 'Call (CE)');
 });
 

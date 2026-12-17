@@ -6,15 +6,6 @@ import { ageText, clock, headline, meterRows, optionLabel, plain, signed } from 
 import { optionName } from '../services/desktopViews.js';
 import './JTradePage.css';
 
-const pct = (v, a, b) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
-function Track({ row }) {
-  return <div className="jx-track" aria-hidden="true">
-    {row.zones.map(([a, b, tone], i) => <u key={i} className={tone} style={{ left: pct(a, row.min, row.max) + '%', width: (pct(b, row.min, row.max) - pct(a, row.min, row.max)) + '%' }} />)}
-    {row.marks.map(([at, label]) => <em key={label} style={{ left: pct(at, row.min, row.max) + '%' }}><s>{label}</s></em>)}
-    {row.dot != null && Number.isFinite(Number(row.dot)) && <b style={{ left: pct(Number(row.dot), row.min, row.max) + '%' }} />}
-  </div>;
-}
-
 // J Strategy page. Practice only: the server reads the closed Nifty 5-minute candle and buys by itself
 // when all four readings agree. This page shows those readings and can sell. It cannot place a real order.
 export default function JTradePage({ server }) {
@@ -67,7 +58,7 @@ export default function JTradePage({ server }) {
       <dl className="jx-stats">
         <div><dt>SIGNAL SCORE</dt><dd>{score}<em>/4</em></dd></div>
         <div><dt>SIDE</dt><dd className={side === 'PE' ? 'dn' : ''}>{side === 'PE' ? 'PUT' : side === 'CE' ? 'CALL' : '—'}</dd></div>
-        <div><dt>CANDLE CLOSED</dt><dd>{clock(signal?.candleTime)}</dd></div>
+        <div><dt>LAST 5-MIN CANDLE</dt><dd>{signal?.candleTime ? `${clock(signal.candleTime)}–${clock(signal.candleTime + 300)}` : '—'}</dd></div>
         <div><dt>READING AGE</dt><dd>{j ? ageText(j.readingAgeSeconds) : '—'}</dd></div>
       </dl>
       <div className={`jx-ring ${tone}`} style={{ '--d': score / 4 * 360 + 'deg' }} aria-label={`${score} of 4 conditions pass`}><div><b>{score}</b><small>of 4</small></div></div>
@@ -76,10 +67,11 @@ export default function JTradePage({ server }) {
     <div className="jx-sl"><span>THE 4 CONDITIONS · {side === 'PE' ? 'PUT SIDE' : 'CALL SIDE'}</span><b>{score} of 4 pass</b></div>
     <div className="jx-meters">
       {rows.map(row => <div key={row.id} className={`jx-meter ${row.state}`}>
-        <div className="jx-mh"><span className="jx-mt">{row.name}</span><span className="jx-ms">{row.sub}</span><i>{row.state === 'pass' ? '✓' : '…'}</i></div>
-        <div className="jx-mv">{row.value}<small>{row.unit}</small></div>
-        <Track row={row} />
-        <div className="jx-mn">{row.note}</div>
+        <div className="jx-mh"><span className={`jx-ico ${row.hue || ''}`} aria-hidden="true">{row.icon}</span><span className="jx-mname"><b>{row.name}</b><small>{row.sub}</small></span><span className={`jx-tag ${row.state}`}>{row.tagText}</span></div>
+        <div className={`jx-mv ${row.hue || ''}`}>{row.value}<small>{row.unit}</small></div>
+        <div className="jx-need">{row.needParts[0]}<b className={row.id === 'supertrend' ? (row.needParts[1] === 'red' ? 'red' : 'green') : ''}>{row.needParts[1]}</b>{row.needParts[2]}{row.nowText}{row.nowText && <b className={row.nowHue}>{row.nowHue}</b>}</div>
+        <div className="jx-bar" aria-hidden="true"><i style={{ width: row.fill + '%' }} /></div>
+        <div className="jx-cap"><span>{row.capL}</span><span>{row.capR}</span></div>
       </div>)}
     </div>
 
