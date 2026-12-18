@@ -73,6 +73,20 @@ class RuntimeTests(unittest.TestCase):
         self.quote.update(bid=240,ask=240);self.now=time.time();self.runtime.cycle();before=self.broker.calls()
         self.runtime.cycle();self.assertEqual(self.broker.calls(),before)
         self.assertEqual(self.manager.get(id)['state'],'CLOSED');self.assertEqual(self.journal.health()['trades'],1)
+    def test_background_pass_skips_the_unused_status_report_but_does_the_same_work(self):
+        # The background loops pass report=False: no status is built, nothing is returned,
+        # and the trade is still watched, exited, journalled and replay-safe exactly as before.
+        calls=[];built=self.runtime.status
+        def counted():calls.append(1);return built()
+        self.runtime.status=counted
+        id,_,_=self.entry();calls.clear()
+        self.quote.update(bid=260,ask=260);self.now=time.time()
+        self.assertIsNone(self.runtime.cycle(report=False));self.assertEqual(calls,[])
+        self.quote.update(bid=240,ask=240);self.now=time.time()
+        self.assertIsNone(self.runtime.cycle(report=False));before=self.broker.calls()
+        self.assertIsNone(self.runtime.cycle(report=False));self.assertEqual(self.broker.calls(),before);self.assertEqual(calls,[])
+        self.assertEqual(self.manager.get(id)['state'],'CLOSED');self.assertEqual(self.journal.health()['trades'],1)
+        shown=self.runtime.cycle();self.assertTrue(shown['ok']);self.assertEqual(len(calls),1)   # the default still reports
     def test_broker_stop_reconciles_even_when_feed_disconnected(self):
         id,_,_=self.entry();stop=self.orders.get(self.manager.get(id)['stop_intent']);self.broker.fill_stop(stop['broker_id'],219)
         self.feed.stale=True;before=self.broker.calls();self.runtime.cycle()

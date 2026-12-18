@@ -365,7 +365,7 @@ def main():
                 if hashlib.sha256(ACCOUNT.read_bytes()).digest()!=initial or (changed_at[0] is not None and time.monotonic()-changed_at[0]>=2):
                     # Systemd reloads renewed credentials and the durable owned ledger.
                     os._exit(1)
-                runtime.cycle()
+                runtime.cycle(report=False)
             except Exception:runtime.last_error='EXECUTION_SERVICE_REQUIRES_ATTENTION'
             stopped.wait(.5)
     def practice_worker():

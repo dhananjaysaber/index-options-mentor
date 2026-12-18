@@ -316,7 +316,7 @@ class Practice:
 
     def cycle(self):
         self.end_old_days()
-        self.runtime.cycle()
+        self.runtime.cycle(report=False)
         if self.variants:
             self.variants.cycle(self)
         if self.spread:

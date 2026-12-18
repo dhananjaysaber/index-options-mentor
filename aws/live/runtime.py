@@ -423,7 +423,8 @@ class Runtime:
             result=self.manager.pulse(entry_id,{},{})
             if result.get('state')=='CLOSED':self._state(entry_id,'CLOSED')
             return result
-    def cycle(self):
+    def cycle(self,report=True):
+        """One pass of the trade watcher. The background loops pass report=False: nobody reads the status they would build."""
         with self.lock:
             with self.orders.transaction() as db:db.execute("UPDATE live_requests SET state='EXPIRED' WHERE state='PREPARED' AND created<?",(self.clock()-15,))
             errors=[];rows=self._active();symbols=set()
@@ -481,7 +482,7 @@ class Runtime:
                         if self.orders.get(id):continue
                         self.prepare(id,strategy,True);self.submit(id);self._skip(strategy,'OPENED')
                     except ValueError as skipped:self._skip(strategy,str(skipped) if str(skipped).isupper() else 'NOT_ALLOWED')
-            return self.status()
+            return self.status() if report else None
 
 
     def _entry_why(self):
