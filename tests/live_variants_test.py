@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.path.insert(0, str(ROOT/'aws/live'))
 from live_practice_test import Case, SYMBOL
 from practice import SharedFeed
-from variants import Variants, VARIANTS
+from variants import Variants, VARIANTS, RUNNING_VARIANTS, RETIRED_VARIANTS
 
 
 class VariantCase(Case):
@@ -20,7 +20,7 @@ class VariantCase(Case):
         self.addCleanup(setattr, filters, 'CUTOFF_MINUTE', self._cutoff)
         self.market.ticket = {**self.market.ticket, 'scalpAtrAtEntry': 10, 'scalpBodyRatioAtEntry': .7}
         parts = {'journal': self.journal, 'max_amount': 30000, 'fee_reserve': 100, 'max_quantity': 1755, 'lot_limit': self.runtime.lot_limit}
-        self.variants = Variants(Path(self.temp.name) / 'variants', SharedFeed(self.feed), parts, self.market,
+        self.variants = Variants(Path(self.temp.name) / 'variants', SharedFeed(self.feed), parts, self.market, retired=True,   # all 20, so every version's rules stay tested
                                  clock=lambda: self.now, day_clock=lambda: self.day_time)
         self.practice.variants = self.variants
 
@@ -123,7 +123,7 @@ class VariantTests(VariantCase):
     def test_only_the_every_setup_version_and_never_real_or_main_practice(self):
         self.assertFalse(self.runtime.analysis_scalp)
         self.assertFalse(self.practice.runtime.analysis_scalp)
-        self.assertEqual([i['key'] for i in self.variants.members if i['practice'].runtime.analysis_scalp], ['scalp-every', 'scalp-light', 'scalp-full'])
+        self.assertEqual(sorted(i['key'] for i in self.variants.members if i['practice'].runtime.analysis_scalp), ['scalp-every', 'scalp-full', 'scalp-light'])
         self._auto_rejected(100)
         for _ in range(6):
             self.tick(230)
@@ -199,6 +199,17 @@ class VariantTests(VariantCase):
         for name in ('Scalp · minimum stop', 'Scalp · late-day cutoff', 'Scalp · early profit lock', 'Scalp · light stack', 'Scalp · full stack', '13-point · all filters'):
             self.assertIn(name, names)
         self.assertEqual(len(VARIANTS), 20)
+
+    def test_the_server_runs_only_the_twelve_current_versions(self):
+        # The default (what the order host builds) runs 12; the 8 stopped on 20 Dec are only built when a test asks for them.
+        live = Variants(Path(self.temp.name) / 'live-variants', SharedFeed(self.feed), {'journal': self.journal, 'max_amount': 30000, 'fee_reserve': 100, 'max_quantity': 1755, 'lot_limit': self.runtime.lot_limit},
+                        self.market, clock=lambda: self.now, day_clock=lambda: self.day_time)
+        keys = sorted(i['key'] for i in live.members)
+        self.assertEqual(keys, sorted(k for k, *_ in RUNNING_VARIANTS))
+        self.assertEqual(len(keys), 12)
+        self.assertFalse({k for k, *_ in RETIRED_VARIANTS} & set(keys))
+        self.assertEqual(sorted(i['key'] for i in live.members if i['practice'].runtime.analysis_scalp), ['scalp-full'])
+        self.assertEqual(len(RETIRED_VARIANTS), 8)
 
     def test_stop_test_versions_change_only_the_stop_gap_and_the_wait(self):
         from decimal import Decimal

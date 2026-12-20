@@ -1,6 +1,6 @@
 import './EntryFilters.css';
 import './VersionsGuide.css';
-import { VERSION_GROUPS, VERSION_COUNT } from '../services/versionsGuide.js';
+import { VERSION_GROUPS, VERSION_COUNT, RETIRED_VERSIONS } from '../services/versionsGuide.js';
 
 // A read-only page. It explains each Practice version in plain words so you can learn from the results.
 export default function VersionsGuide() {
@@ -17,5 +17,13 @@ export default function VersionsGuide() {
           <p className="tm-help"><b>You learn:</b> {v.learn}</p></div>
       </section>)}
     </article>)}
+    <article className="ef-card vg-stopped">
+      <header className="ef-head"><div><h2>Stopped on 20 Dec · what we learned</h2>
+        <p className="tm-help">These no longer run, to keep the server fast. Their earlier trades are still in your Journal.</p></div></header>
+      {RETIRED_VERSIONS.map(r => <section className="ef-row vg-row" key={r.title}>
+        <div className="ef-text"><h3>{r.title}</h3>
+          <p className="tm-help"><b>We learned:</b> {r.learned}</p></div>
+      </section>)}
+    </article>
   </div></div>;
 }

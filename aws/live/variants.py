@@ -15,39 +15,45 @@ from pathlib import Path
 from practice import Practice
 
 # key, plain name, strategy, the filter (or the filters, all of which must pass) this variant has switched on (None = standard)
-VARIANTS = (
+# The versions that run today.
+RUNNING_VARIANTS = (
     ('scalp-standard', 'Scalp · standard', 'SCALP', None),
     ('scalp-stop', 'Scalp · bigger stop', 'SCALP', 'filterScalpStop'),
-    ('scalp-candle', 'Scalp · strong candle', 'SCALP', 'filterScalpCandle'),
     ('scalp-volume', 'Scalp · volume spike', 'SCALP', 'filterScalpVolume'),
     ('scalp-retest', 'Scalp · retest first', 'SCALP', 'filterScalpRetest'),
-    ('scalp-every', 'Scalp · every setup', 'SCALP', None),
     ('scalp-loose', 'Scalp · looser profit rule', 'SCALP', None),
     ('scalp-minstop', 'Scalp · minimum stop', 'SCALP', 'filterScalpMinStop'),
     ('scalp-cutoff', 'Scalp · late-day cutoff', 'SCALP', 'filterScalpCutoff'),
     ('scalp-earlylock', 'Scalp · early profit lock', 'SCALP', None),
-    ('scalp-light', 'Scalp · light stack', 'SCALP', ('filterScalpCutoff', 'filterScalpMinStop')),
     ('scalp-full', 'Scalp · full stack', 'SCALP', ('filterScalpCutoff', 'filterScalpMinStop', 'filterScalpRetest', 'filterScalpVolume')),
     ('scalp-widegap', 'Scalp · wider stop gap', 'SCALP', None),
     ('scalp-quickexit', 'Scalp · quicker stop fallback', 'SCALP', None),
     ('scalp-widequick', 'Scalp · wider gap + quicker fallback', 'SCALP', None),
+)
+# Stopped on 20 Dec 2026 to lighten the server (each running version costs CPU every half second). Their old trades stay in the journal.
+# To run one again, move its line up into RUNNING_VARIANTS (and add it back to the guide).
+RETIRED_VARIANTS = (
+    ('scalp-candle', 'Scalp · strong candle', 'SCALP', 'filterScalpCandle'),
+    ('scalp-every', 'Scalp · every setup', 'SCALP', None),
+    ('scalp-light', 'Scalp · light stack', 'SCALP', ('filterScalpCutoff', 'filterScalpMinStop')),
     ('core-standard', '13-point · standard', 'CORE', None),
     ('core-room', '13-point · room check', 'CORE', 'filterCoreRoom'),
     ('core-time', '13-point · time blocks', 'CORE', 'filterCoreTime'),
     ('core-volume', '13-point · volume spike', 'CORE', 'filterCoreVolume'),
     ('core-all', '13-point · all filters', 'CORE', ('filterCoreRoom', 'filterCoreTime', 'filterCoreVolume')),
 )
+VARIANTS = RUNNING_VARIANTS + RETIRED_VARIANTS   # every definition; tests use it
 from filters import KEYS as FILTERS
 AUTO = {'CORE': 'mentorAutoOpen', 'SCALP': 'scalpAutoOpen'}
 
 
 class Variants:
-    def __init__(self, folder, shared, parts, market, **clocks):
+    def __init__(self, folder, shared, parts, market, retired=False, **clocks):
         self.folder, self.lock = Path(folder), threading.Lock()
         self.folder.mkdir(parents=True, exist_ok=True)
         self.flag = self.folder / 'enabled.json'
         self.members = []
-        for key, label, strategy, switch in VARIANTS:
+        for key, label, strategy, switch in (VARIANTS if retired else RUNNING_VARIANTS):
             try:
                 member = Practice(self.folder / (key + '.sqlite3'), market=market, feed=shared.view('variant-' + key),
                                   journal=parts['journal'], max_amount=parts['max_amount'], fee_reserve=parts['fee_reserve'],

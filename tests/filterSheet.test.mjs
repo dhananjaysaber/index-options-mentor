@@ -1,18 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VERSION_DEFS, FILTER_DEFS, versionOf, applyFilters, sortTrades, scoreboard, dateRange, DEFAULT_FILTERS, activeTotal } from '../src/services/filterSheet.js';
-import { VERSION_GROUPS as GUIDE } from '../src/services/versionsGuide.js';
+import { VERSION_GROUPS as GUIDE, RETIRED_VERSIONS as RETIRED } from '../src/services/versionsGuide.js';
 
 const t = (over) => ({ id: Math.random(), symbol: 'NSE:NIFTY26D1525850CE', openedAt: '2026-12-11T06:00:00Z', closedAt: '2026-12-11T06:05:00Z', entry: 100, exit: 105, quantity: 100, pnl: 500, rAchieved: 1, paperVariant: 'Scalp · standard', ...over });
 
-test('every version in the Versions guide has a filter-page entry, and the other way round', () => {
+// The Filters page keeps the stopped versions too, because their old trades are still in the Journal and still need a name and a scoreboard row.
+const RUNNING_NAMES = () => GUIDE.flatMap(g => g.versions.map(v => v.name));
+const STOPPED_NAMES = () => RETIRED.flatMap(r => r.names);
+test('every version in the Versions guide has a filter-page entry, and the stopped ones keep theirs', () => {
   const guide = GUIDE.flatMap(g => g.versions.map(v => v.key)).sort();
-  assert.deepEqual(VERSION_DEFS.map(v => v.key).sort(), guide);
+  const live = VERSION_DEFS.filter(v => RUNNING_NAMES().includes(v.label)).map(v => v.key).sort();
+  assert.deepEqual(live, guide);
+  assert.deepEqual(VERSION_DEFS.filter(v => STOPPED_NAMES().includes(v.label)).length, 8);
   assert.equal(VERSION_DEFS.length, 20);
 });
 test('guide names equal the saved version names', () => {
   const names = Object.fromEntries(GUIDE.flatMap(g => g.versions.map(v => [v.key, v.name])));
-  for (const def of VERSION_DEFS) assert.equal(def.label, names[def.key]);
+  for (const def of VERSION_DEFS) if (names[def.key]) assert.equal(def.label, names[def.key]);
+  assert.deepEqual([...VERSION_DEFS.map(v => v.label)].sort(), [...RUNNING_NAMES(), ...STOPPED_NAMES()].sort());
 });
 test('every check a version uses exists in the Filter used list', () => {
   const ids = new Set(FILTER_DEFS.map(f => f.id));
