@@ -5,7 +5,7 @@ import { filterJournal, strategyFilters, strategyKey, tradeTag, tradeLabel } fro
 import { buildCohortAnalysis, explainTrade } from '../src/services/researchAnalysis.js';
 import { strategyName } from '../src/services/desktopViews.js';
 import { exitReasonText } from '../src/services/serverTradeAlerts.js';
-import { headline, ruleRows, signed, spreadFrom, spreadName } from '../src/services/spreadView.js';
+import { headline, checkRows, signed, spreadFrom, spreadName, statusText, payoffShape, nudge, LIMITS, clockText, ratioText, activeState } from '../src/services/spreadView.js';
 
 // Fake data only: no order is ever sent by anything in this file.
 const spread = { id: 'practice:S1', strategyFamily: 'SPREAD', strategyTier: 'SPREAD', strategyTierLabel: 'Spread', serverPractice: true, mode: 'PAPER',
@@ -57,8 +57,10 @@ test('exit wording and the status headline are plain', () => {
   assert.equal(headline({ state: 'READY', eligible: true, kind: 'BEAR_PUT_SPREAD' }, []), 'Ready · Bear put spread');
   assert.equal(spreadName('BULL_CALL_SPREAD'), 'Bull call spread');
   assert.equal(headline({ state: 'NO_TRADE' }, [{}]), 'Spread trade open');
-  const rows = ruleRows({ rules: { direction: true, location: false, confirmation: null, oiVeto: true } });
-  assert.deepEqual(rows.map(r => r.state), ['pass', 'wait', 'unknown', 'pass']);
+  const rows = checkRows({ rules: { regime: true, trend: false, vwap: null, risk: true, legs: true }, candidates: [{}] }, null);
+  assert.deepEqual(rows.map(r => r.state), ['pass', 'wait', 'unknown', 'pass', 'pass', 'wait']);
+  assert.equal(checkRows({ rules: {} }, { ratio: 2.2 })[5].state, 'pass');
+  assert.match(checkRows({ rules: {} }, null, 2.5)[5].name, /2\.5× risk/);
   assert.equal(spreadFrom({}), null);
   assert.deepEqual(spreadFrom({ spread: { open: [1] } }).open, [1]);
 });
@@ -112,4 +114,38 @@ test('the Positions number counts only the cards the All list shows, so a hidden
   assert.equal(openTotal(status, true), 1);
   const view = (await import('node:fs')).readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
   assert.match(view, /all: groups\.real\.length\+groups\.paper\.filter\(t=>withVersions\|\|!t\.variant\)\.length/);
+});
+
+test('the Spread page words: status, clock, ratio, limit steps and the market-state card', () => {
+  assert.equal(statusText(null), 'Waiting for the server’s first reading');
+  assert.match(statusText(null, 'boom'), /Server not reachable · boom/);
+  assert.equal(statusText({ open: [{}] }), 'Spread trade open');
+  assert.equal(statusText({ open: [], marketState: 'CHOPPY' }), 'No trade · the market is choppy');
+  assert.equal(statusText({ open: [], blocked: 'NO_FLIPS_LEFT' }), 'No flips left today');
+  assert.equal(statusText({ open: [], proposal: {}, settings: {} }), 'Trade proposed · waiting for you');
+  assert.match(statusText({ open: [], proposal: {}, settings: { spreadAutoOpen: true } }), /buying after a minute/);
+  assert.equal(clockText(870), '2:30 pm'); assert.equal(clockText(915), '3:15 pm'); assert.equal(clockText(570), '9:30 am');
+  assert.equal(ratioText(2), '2.0 : 1'); assert.equal(ratioText(null), '—');
+  assert.equal(activeState('UP'), 'UP'); assert.equal(activeState('UNCLEAR'), 'NONE'); assert.equal(activeState('CLOSED'), null);
+  const [risk, ratio] = LIMITS;
+  assert.equal(nudge(risk, 3200, 1), 3700); assert.equal(nudge(risk, 500, -1), 500); assert.equal(nudge(ratio, 2, 1), 2.5); assert.equal(nudge(ratio, 5, 1), 5);
+});
+
+test('the profit picture puts the bought strike at 300 and the break-even where the numbers say', () => {
+  const bear = { side: 'PE', kind: 'BEAR_PUT_SPREAD', buy: { strike: 25550 }, sell: { strike: 25450 }, breakEven: 25517, maxProfit: 4355, maxLoss: 2145 };
+  const shape = payoffShape(bear, 25580);
+  assert.equal(shape.be, 234); assert.equal(shape.spotX, 360); assert.equal(shape.yP, 60); assert.equal(shape.yL, 194); assert.equal(shape.soldX, 100);
+  const bull = { side: 'CE', kind: 'BULL_CALL_SPREAD', buy: { strike: 24550 }, sell: { strike: 24650 }, breakEven: 24581, maxProfit: 4485, maxLoss: 2015 };
+  const up = payoffShape(bull, 24560);
+  assert.equal(up.be, 362); assert.equal(up.soldX, 500); assert.match(up.line, /^M0 \d+L300 /);
+  assert.equal(payoffShape(null, 1), null);
+  assert.equal(payoffShape(bear, undefined).spotX, null);
+});
+
+test('the Spread page can buy only through the practice buy, and limits only through practice settings', () => {
+  const hook = readFileSync(new URL('../src/hooks/useSpreadStatus.js', import.meta.url), 'utf8');
+  assert.match(hook, /tapBuy\('SPREAD'/); assert.match(hook, /'practice-settings', \{ settings: \{ \[key\]: value \} \}/);
+  assert.ok(!/['"]buy['"]|['"]submit['"]/.test(hook));
+  const page = readFileSync(new URL('../src/components/StrategiesScreen.jsx', import.meta.url), 'utf8');
+  assert.match(page, /TAKE THIS TRADE/); assert.match(page, /Practice auto-buy for Spread/);
 });

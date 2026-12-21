@@ -14,6 +14,17 @@ const MESSAGES = {
   PRICE_SIGN_IN_NOT_AVAILABLE: 'The live price sign-in is not available on your server.',
   PRICE_SIGN_IN_SERVICE_NOT_REACHABLE: 'Your server’s price service could not be reached. Nothing was opened.',
   PRICE_SIGN_IN_SERVICE_REFUSED: 'Your server would not start a sign-in. One may already be waiting. Wait a few minutes, then try again. Nothing was opened.',
+  OUTSIDE_TRADING_WINDOW: 'It is outside the time you allow for new trades.',
+  SPREAD_ALREADY_OPEN: 'A spread is already open.',
+  DAILY_LOSS_LIMIT_REACHED: 'The daily loss limit is reached, so no new spread is bought today.',
+  NO_TRADE_PROPOSED: 'There is no trade to take right now. The checks are not all passing.',
+  REWARD_RISK_TOO_LOW: 'No pair of strikes pays the reward you asked for at the live prices.',
+  RISK_BUDGET_TOO_SMALL: 'One lot costs more than your risk limit.',
+  NO_FLIPS_LEFT: 'No flips are left today.',
+  SAME_SIDE_PAUSE: 'The same spread was closed a few minutes ago. A short pause is kept.',
+  TRADE_CHANGED_LOOK_AGAIN: 'The proposal changed. Look at the new one and try again.',
+  PRICE_MOVED_REFRESH_PLAN: 'The price moved. Look at the new proposal and try again.',
+  PRICE_NOT_AVAILABLE: 'Live prices for the two legs are not fresh enough. Nothing was bought.',
   PRICE_SIGN_IN_ANSWER_NOT_RECOGNISED: 'Your server’s sign-in link was not recognised, so nothing was opened.'
 };
 export const OLD_SERVER = 'This did not work. If your server has not had the update for this yet, that is expected.';

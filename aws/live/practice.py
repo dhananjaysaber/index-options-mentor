@@ -34,8 +34,12 @@ NOTE = 'Server practice: pretend money. No order was sent to FYERS. Result is be
 CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not closed on the day it was opened. '
               'No sale price or profit and loss is recorded.')
 # Every entry filter is a Practice setting too. Built from the filter list so a new filter cannot be left out.
+# The Spread limits are kept by the Spread module itself (its own table), so they are named here only to be accepted and passed on.
+SPREAD_LIMITS = {'spreadRiskPerTrade': 'riskPerTrade', 'spreadMinRewardRisk': 'minRewardRisk', 'spreadFlipsPerDay': 'flipsPerDay',
+                 'spreadDailyLossLimit': 'dailyLossLimit', 'spreadNoNewAfter': 'noNewAfter', 'spreadCloseAllBy': 'closeAllBy'}
+OWN_SETTINGS = ('paperVariants', 'spreadAutoOpen', 'jAutoOpen', *SPREAD_LIMITS)
 SETTINGS = {'tradeAmount', 'maxLots', 'minLots', 'mentorAutoOpen', 'scalpAutoOpen', 'spreadAutoOpen',
-            'paperVariants', 'jAutoOpen'} | set(filters.KEYS)
+            'paperVariants', 'jAutoOpen'} | set(filters.KEYS) | set(SPREAD_LIMITS)
 
 
 def day(stamp):
@@ -224,7 +228,7 @@ class Practice:
             for row in full['positions']:
                 if row['state'] != 'PREPARED':
                     positions.append(row)
-            settings = {k: full['settings'][k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen', 'jAutoOpen')}
+            settings = {k: full['settings'][k] for k in SETTINGS if k not in OWN_SETTINGS}
             result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled()), 'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto())}, 'positions': positions,
                     'closedToday': full['closedToday'],
                     'attentionRequired': full['attentionRequired'], 'strategyReadingStale': full['strategyReadingStale'],
@@ -249,13 +253,19 @@ class Practice:
             if not self.spread:
                 raise ValueError('INVALID_SETTINGS')
             self.spread.set_settings({'spreadAutoOpen': payload.pop('spreadAutoOpen')})
+        limits = {SPREAD_LIMITS[k]: payload.pop(k) for k in list(payload) if k in SPREAD_LIMITS}
+        if limits:
+            if not self.spread:
+                raise ValueError('INVALID_SETTINGS')
+            self.spread.set_limits(limits)
         if 'jAutoOpen' in payload:
             if not self.j:
                 raise ValueError('INVALID_SETTINGS')
             self.j.set_settings({'jAutoOpen': payload.pop('jAutoOpen')})
         value = self.runtime.set_settings(payload) if payload else self.runtime.shown_settings()
-        return {**{k: value[k] for k in SETTINGS if k not in ('paperVariants', 'spreadAutoOpen', 'jAutoOpen')}, 'paperVariants': bool(self.variants and self.variants.enabled()),
-                'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto())}
+        return {**{k: value[k] for k in SETTINGS if k not in OWN_SETTINGS}, 'paperVariants': bool(self.variants and self.variants.enabled()),
+                'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto()),
+                **({'spread' + k[0].upper() + k[1:]: v for k, v in self.spread.limits().items()} if self.spread else {})}
 
     def preview(self, amount):
         value = self.runtime.preview(amount)
@@ -272,6 +282,10 @@ class Practice:
             if not self.j:
                 raise ValueError('INVALID_STRATEGY')
             return self.j.manual_buy(intent_id, *args)
+        if strategy == 'SPREAD':
+            if not self.spread:
+                raise ValueError('INVALID_STRATEGY')
+            return self.spread.manual_buy(intent_id, *args)
         return self.runtime.buy(intent_id, strategy, *args)
 
     def request_exit(self, entry_id):

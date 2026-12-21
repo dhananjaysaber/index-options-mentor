@@ -1,10 +1,11 @@
 // Reads the Spread part of the server's practice status. Reading buys nothing.
 // One shared reader serves every screen and the alerts, so the server is asked once, not once per screen.
 import { useCallback, useEffect, useState } from 'react';
-import { practiceCall, inMarketHours } from '../services/serverPractice.js';
+import { practiceCall, inMarketHours, createPracticeBuy } from '../services/serverPractice.js';
 import { spreadFrom } from '../services/spreadView.js';
 
 const fetcher = (url, init) => fetch(url, init);
+const tapBuy = createPracticeBuy({ fetcher });
 const shared = { state: { spread: null, problem: '', at: 0 }, listeners: new Set(), timer: 0, running: false };
 
 async function look() {
@@ -49,5 +50,26 @@ export default function useSpreadStatus() {
     catch (failure) { setNote('Not saved. ' + failure.message); }
     void look();
   }, []);
-  return { ...state, busy, note, sell, setAuto, refresh: look };
+
+  // One limit at a time. The new number shows at once and is confirmed by the next reading; a refusal puts the old one back.
+  const setLimit = useCallback(async (key, value) => {
+    setNote('');
+    if (shared.state.spread) {
+      shared.state = { ...shared.state, spread: { ...shared.state.spread, settings: { ...shared.state.spread.settings, [key]: value } } };
+      shared.listeners.forEach(listener => listener(shared.state));
+    }
+    try { await practiceCall(fetcher, 'practice-settings', { settings: { [key]: value } }); }
+    catch (failure) { setNote('Not saved. ' + failure.message); }
+    void look();
+  }, []);
+
+  // One tap, one practice spread. The server checks every rule again and uses its own live prices.
+  const take = useCallback(async proposal => {
+    setBusy(old => ({ ...old, take: true })); setNote('');
+    const result = await tapBuy('SPREAD', { symbol: proposal.buy.symbol, quantity: proposal.quantity, buyPrice: proposal.debit }, shared.state.spread?.settings?.spreadRiskPerTrade || 3200);
+    if (result.kind === 'done' || result.kind === 'warning') setNote('Practice spread bought. Both legs are being tracked below.');
+    else if (result.kind !== 'ignored') setNote(result.message);
+    setBusy(old => ({ ...old, take: false })); void look();
+  }, []);
+  return { ...state, busy, note, sell, setAuto, setLimit, take, refresh: look };
 }

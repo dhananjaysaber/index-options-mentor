@@ -20,12 +20,91 @@ export const total = (perUnit, trade) => perUnit == null || !trade?.quantity ? n
 export function spreadFrom(practiceStatus) {
   const s = practiceStatus?.spread;
   if (!s) return null;
-  return { settings: s.settings || {}, signal: s.signal || null, problem: s.problem || '', open: s.open || [], closedToday: s.closedToday || [] };
+  return { settings: s.settings || {}, signal: s.signal || null, problem: s.problem || '', open: s.open || [], closedToday: s.closedToday || [],
+    proposal: s.proposal || null, blocked: s.blocked || null, marketState: s.marketState || null, reasons: s.reasons || [],
+    dayResult: s.dayResult ?? null, flips: s.flips ?? 0, tradesToday: s.tradesToday ?? 0 };
 }
 
-const RULE_NAMES = [['direction', 'Direction', 'Trend and VWAP agree'], ['location', 'Location', 'At previous day high or low, or the opening range'],
-  ['confirmation', 'Confirmation', 'Close beyond the level, volume 2x, retest holds'], ['oiVeto', 'Option-data veto', 'Open interest on the side we sell into is not still building']];
-export const ruleRows = signal => RULE_NAMES.map(([key, name, text]) => ({ key, name, text, state: signal?.rules?.[key] === true ? 'pass' : signal?.rules?.[key] === false ? 'wait' : 'unknown' }));
+// The six things checked before a spread is entered, in plain words. state: pass, wait or unknown.
+const CHECKS = [
+  ['regime', 'Market regime', 'Not choppy: no repeated VWAP crossings or two-sided whipsaw'],
+  ['trend', 'Trend structure', 'Lower highs and lower lows for a put, the reverse for a call'],
+  ['vwap', 'VWAP alignment', 'Direction agrees with VWAP'],
+  ['risk', 'Defined risk and room', 'A clear stop level, and room before the next barrier'],
+  ['legs', 'Option liquidity', 'Tight buy-sell gap and real volume on both legs']
+];
+export function checkRows(signal, proposal, minRewardRisk = 2) {
+  const state = value => (value === true ? 'pass' : value === false ? 'wait' : 'unknown');
+  const rows = CHECKS.map(([key, name, text]) => ({ key, name, text, state: state(signal?.rules?.[key]) }));
+  const pairs = signal?.candidates || [];
+  rows.push({ key: 'reward', name: `Reward at least ${plain(minRewardRisk)}× risk`, text: 'Priced on the live buy and sell prices',
+    state: proposal ? 'pass' : pairs.length ? 'wait' : 'unknown' });
+  return rows;
+}
+
+export const ratioText = value => (value == null || !Number.isFinite(Number(value))) ? '—' : Number(value).toFixed(1) + ' : 1';
+export const clockText = minutes => {
+  if (!Number.isFinite(Number(minutes))) return '—';
+  const hour = Math.floor(minutes / 60), minute = minutes % 60;
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'pm' : 'am'}`;
+};
+
+// What the person can set, and how each number moves. Keys are the names the server accepts.
+export const LIMITS = [
+  { key: 'spreadRiskPerTrade', label: 'Risk per trade', step: 500, min: 500, max: 100000, show: rupees },
+  { key: 'spreadMinRewardRisk', label: 'Minimum reward : risk', step: 0.5, min: 1, max: 5, show: ratioText },
+  { key: 'spreadFlipsPerDay', label: 'Flips per day', step: 1, min: 0, max: 5, show: plain },
+  { key: 'spreadDailyLossLimit', label: 'Daily loss limit', step: 1000, min: 1000, max: 500000, show: rupees },
+  { key: 'spreadNoNewAfter', label: 'New trades until', step: 15, min: 570, max: 900, show: clockText },
+  { key: 'spreadCloseAllBy', label: 'Everything closed by', step: 15, min: 570, max: 915, show: clockText }
+];
+export const nudge = (limit, current, direction) => {
+  const raw = Number(current) + direction * limit.step;
+  return Math.round(Math.min(limit.max, Math.max(limit.min, raw)) * 100) / 100;
+};
+
+export const BLOCKED = {
+  OUTSIDE_TRADING_WINDOW: 'Outside the time you allow for new trades',
+  SPREAD_ALREADY_OPEN: 'A spread is already open',
+  DAILY_LOSS_LIMIT_REACHED: 'Daily loss limit reached · no new trades today',
+  NO_TRADE_PROPOSED: 'No trade · waiting for the checks',
+  REWARD_RISK_TOO_LOW: 'Waiting · no pair pays the reward you asked for',
+  RISK_BUDGET_TOO_SMALL: 'Waiting · one lot costs more than your risk limit',
+  NO_FLIPS_LEFT: 'No flips left today',
+  SAME_SIDE_PAUSE: 'Short pause after the last trade'
+};
+
+export function statusText(spread, problem = '') {
+  if (!spread) return problem ? 'Server not reachable · ' + problem : 'Waiting for the server’s first reading';
+  if (spread.open?.length) return 'Spread trade open';
+  if (spread.marketState === 'CHOPPY') return 'No trade · the market is choppy';
+  if (spread.blocked) return BLOCKED[spread.blocked] || 'Waiting';
+  if (spread.proposal) return spread.settings?.spreadAutoOpen ? 'Trade proposed · buying after a minute of confirmation' : 'Trade proposed · waiting for you';
+  return 'Waiting for the checks';
+}
+
+export const STATES = [
+  { key: 'UP', label: 'Market up', name: 'Bull call spread' },
+  { key: 'DOWN', label: 'Market down', name: 'Bear put spread' },
+  { key: 'NONE', label: 'Choppy or unclear', name: 'No trade' }
+];
+export const activeState = marketState => (marketState === 'UP' ? 'UP' : marketState === 'DOWN' ? 'DOWN' : marketState === 'CHOPPY' || marketState === 'UNCLEAR' ? 'NONE' : null);
+
+// Where the lines of the profit picture go. x: 2 points of Nifty per pixel, the bought strike at 300. y: zero at 150.
+export function payoffShape(proposal, spot) {
+  if (!proposal) return null;
+  const bull = proposal.side === 'CE', buy = proposal.buy.strike;
+  const x = price => Math.round(300 + (price - buy) * 2);
+  const ratio = proposal.maxProfit / proposal.maxLoss;
+  const up = Math.round(ratio >= 1 ? 90 : 90 * ratio), down = Math.round(ratio >= 1 ? 90 / ratio : 90);
+  const yP = 150 - up, yL = 150 + down, be = Math.min(590, Math.max(10, x(proposal.breakEven)));
+  const far = bull ? 500 : 100;
+  const line = bull ? `M0 ${yL}L300 ${yL}L${far} ${yP}L600 ${yP}` : `M0 ${yP}L${far} ${yP}L300 ${yL}L600 ${yL}`;
+  const gain = bull ? `M${be} 150L${far} ${yP}L600 ${yP}L600 150Z` : `M0 150L0 ${yP}L${far} ${yP}L${be} 150Z`;
+  const loss = bull ? `M0 150L0 ${yL}L300 ${yL}L${be} 150Z` : `M${be} 150L300 ${yL}L600 ${yL}L600 150Z`;
+  return { bull, line, gain, loss, be, far, yP, yL, spotX: Number.isFinite(spot) ? Math.min(580, Math.max(20, x(spot))) : null,
+    soldX: far, boughtX: 300, soldStrike: proposal.sell.strike, boughtStrike: buy };
+}
 
 export function headline(signal, open) {
   if (open?.length) return 'Spread trade open';

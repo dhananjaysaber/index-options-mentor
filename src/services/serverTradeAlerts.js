@@ -15,6 +15,8 @@ const REASONS = {
   SPREAD_TARGET: 'Spread target reached (60% of the most it can make)',
   SPREAD_STOP: 'Spread stop reached (half the net cost lost)',
   SPREAD_STRUCTURE_BROKEN: 'Spread setup failed: NIFTY crossed the stop level',
+  SPREAD_MARKET_TURNED: 'Spread market turned against it',
+  SPREAD_DAILY_LOSS_LIMIT: 'Spread daily loss limit reached',
   SPREAD_END_OF_DAY: 'Spread end-of-day sale',
   SPREAD_MANUAL_EXIT: 'you tapped Sell Both Legs',
   STRATEGY_DETERIORATION: '13-point setup weakened',

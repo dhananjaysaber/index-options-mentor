@@ -1,5 +1,7 @@
 // Spread (practice only): a bull call spread when the bias is up, a bear put spread when it is down,
-// and no trade when the market is sideways. A pure function of the same reading the other strategies use.
+// and no trade when the market is choppy or unclear. A pure function of the same reading the other strategies use.
+// It lists every tradable pair, nearest the money first. The server picks the first one that pays the reward
+// the person asked for, so the minimum reward : risk is a setting and never lives in this file.
 // It never reads or changes the 13-point or Scalp rules, and it never places an order.
 
 export const SPREAD = Object.freeze({
@@ -7,7 +9,9 @@ export const SPREAD = Object.freeze({
   volumeTimes: 2,      // the confirming candle needs at least 2x the average volume
   volumeLookback: 20,  // earlier 5-minute candles the average is taken from
   oiBuildingPct: 5,    // call (or put) OI up by this much or more at the level counts as "still building"
-  levelReach: 50       // strikes within this many points of the level are "at the level"
+  levelReach: 50,      // strikes within this many points of the level are "at the level"
+  maxStrikesOut: 6,    // look up to six strikes (300 points) out of the money for a pair that pays well enough
+  maxLegGapPct: 3      // each leg's buy-sell gap, as a % of its middle price. Above this a leg costs too much to trade.
 });
 
 const num = value => (value === null || value === undefined || value === '' ? NaN : Number(value));
@@ -44,7 +48,44 @@ export function oiBuilding(chainRows, side, level) {
   return readable ? false : null;
 }
 
-/** Pick the two strikes. Bull: buy the at-the-money call, sell the call one width higher. Bear: the put mirror. */
+const round2 = value => Math.round(value * 100) / 100;
+const gapPct = row => { const mid = (num(row.bid) + num(row.ask)) / 2; return mid > 0 ? ((num(row.ask) - num(row.bid)) / mid) * 100 : Infinity; };
+const tradable = row => row?.symbol && num(row.ltp) > 0 && num(row.bid) > 0 && num(row.ask) > 0 && num(row.ask) >= num(row.bid)
+  && gapPct(row) <= SPREAD.maxLegGapPct && num(row.volume) !== 0; // a missing volume is unknown, a volume of 0 is not tradable
+const legOf = (row, side) => ({ symbol: row.symbol, strike: num(row.strike_price), optionType: side, ask: num(row.ask), bid: num(row.bid), ltp: num(row.ltp) });
+
+/**
+ * Every tradable pair, nearest the money first: at the money, then up to six strikes out of the money.
+ * Bull: buy the lower call, sell the call one width higher. Bear: the put mirror.
+ * Priced on what you would really pay: the ask for the buy leg, the bid for the sell leg.
+ * ratio = most it can make / most it can lose, per unit.
+ */
+export function pickCandidates(chainRows, side, spot) {
+  if (!['CE', 'PE'].includes(side) || !Number.isFinite(spot)) return [];
+  const rows = (Array.isArray(chainRows) ? chainRows : []).filter(r => r?.option_type === side && tradable(r));
+  if (!rows.length) return [];
+  const strikeOf = r => num(r.strike_price);
+  const atm = rows.reduce((best, r) => (Math.abs(strikeOf(r) - spot) < Math.abs(strikeOf(best) - spot) ? r : best), rows[0]);
+  const outward = rows.filter(r => (side === 'CE' ? strikeOf(r) >= strikeOf(atm) : strikeOf(r) <= strikeOf(atm)))
+    .sort((a, b) => Math.abs(strikeOf(a) - strikeOf(atm)) - Math.abs(strikeOf(b) - strikeOf(atm)))
+    .slice(0, SPREAD.maxStrikesOut + 1);
+  const found = [];
+  for (const buy of outward) {
+    const sell = rows.find(r => strikeOf(r) === (side === 'CE' ? strikeOf(buy) + SPREAD.width : strikeOf(buy) - SPREAD.width));
+    if (!sell) continue;
+    const debit = num(buy.ask) - num(sell.bid);
+    const width = Math.abs(strikeOf(sell) - strikeOf(buy));
+    if (!(debit > 0 && debit < width)) continue;
+    found.push({
+      buy: legOf(buy, side), sell: legOf(sell, side), debit: round2(debit), width,
+      ratio: round2((width - debit) / debit), maxProfitPerUnit: round2(width - debit),
+      breakEven: side === 'CE' ? strikeOf(buy) + debit : strikeOf(buy) - debit
+    });
+  }
+  return found;
+}
+
+/** The first at-the-money pair, priced on the real buy and sell prices. Kept for the old tests and the plain case. */
 export function pickLegs(chainRows, side, spot) {
   const rows = (Array.isArray(chainRows) ? chainRows : []).filter(r => r?.option_type === side && num(r.ltp) > 0 && num(r.bid) > 0 && num(r.ask) > 0);
   if (!rows.length || !Number.isFinite(spot)) return null;
@@ -53,22 +94,23 @@ export function pickLegs(chainRows, side, spot) {
   const sellStrike = side === 'CE' ? strikeOf(buy) + SPREAD.width : strikeOf(buy) - SPREAD.width;
   const sell = rows.find(r => strikeOf(r) === sellStrike);
   if (!sell) return null;
-  // The cost uses the price you would really pay: the ask for the buy leg, the bid for the sell leg.
   const debit = num(buy.ask) - num(sell.bid);
   const width = Math.abs(strikeOf(sell) - strikeOf(buy));
   if (!(debit > 0 && debit < width)) return null;
   return {
     buy: { symbol: buy.symbol, strike: strikeOf(buy), optionType: side, ask: num(buy.ask), bid: num(buy.bid), ltp: num(buy.ltp) },
     sell: { symbol: sell.symbol, strike: strikeOf(sell), optionType: side, ask: num(sell.ask), bid: num(sell.bid), ltp: num(sell.ltp) },
-    debit: Math.round(debit * 100) / 100, width,
-    maxProfitPerUnit: Math.round((width - debit) * 100) / 100,
+    debit: round2(debit), width, maxProfitPerUnit: round2(width - debit),
     breakEven: side === 'CE' ? strikeOf(buy) + debit : strikeOf(buy) - debit
   };
 }
 
 /**
- * Evaluate the four rules. Every rule must pass. `reasons` says in plain words what is missing.
- * input: { snapshot, candles5, chainRows }
+ * Four must-pass checks the app already makes (market regime, trend structure, VWAP, risk and room),
+ * plus one tradable pair of strikes. Every one must pass. `reasons` says in plain words what is missing.
+ * The older Spread rules (level, volume, retest, option data) are no longer required. They are still worked out
+ * and returned as `observed`, so a few weeks of data can show whether they would have helped.
+ * input: { snapshot, candles5, chainRows, futuresCandles }
  */
 export function evaluateSpreadSetup({ snapshot, candles5, chainRows, futuresCandles } = {}) {
   const market = snapshot?.market || {};
@@ -77,44 +119,44 @@ export function evaluateSpreadSetup({ snapshot, candles5, chainRows, futuresCand
   const live = market.phase === 'LIVE';
   if (!live) reasons.push('The market is not in its live session.');
 
-  // 1. Direction: the higher-timeframe trend and VWAP agree with the bias.
-  const direction = Boolean(side) && passed(row(snapshot, 'htf')) && passed(row(snapshot, 'vwap'));
-  if (!side) reasons.push('No clear bias, so no spread.');
-  else if (!direction) reasons.push('Higher-timeframe trend and VWAP do not agree yet.');
+  const regime = passed(row(snapshot, 'chop'));
+  const trend = passed(row(snapshot, 'trend'));
+  const vwap = passed(row(snapshot, 'vwap'));
+  const risk = passed(row(snapshot, 'risk'));
+  if (!side) reasons.push('No clear direction, so no spread.');
+  else {
+    if (!regime) reasons.push('The market is choppy: repeated VWAP crossings or two-sided whipsaw.');
+    if (!trend) reasons.push('The trend structure is not clean enough yet.');
+    if (!vwap) reasons.push('Price and VWAP do not agree with the direction yet.');
+    if (!risk) reasons.push('There is no clear stop level, or not enough room before the next barrier.');
+  }
 
-  // 2. Location: previous day high or low, or the opening range.
-  const location = passed(row(snapshot, 'pd')) || passed(row(snapshot, 'orb'));
-  if (side && !location) reasons.push('Price is not at the previous day high or low, or the opening range.');
+  const candidates = side ? pickCandidates(chainRows, side, num(market.spot)) : [];
+  const legs = candidates.length > 0;
+  if (side && !legs) reasons.push('No pair of strikes has a tight enough buy-sell gap and a sensible price.');
 
-  // 3. Confirmation: a candle close beyond the level, volume at least 2x average, and the retest holding. All three.
+  // Older rules, kept only as a record for later analysis.
   const closed = passed(row(snapshot, 'close'));
-  // Volume comes from the Nifty futures 3-minute candles (the index itself carries almost none). The last candle is still forming, so it is left out.
-  // If no volume can be read at all, that leg is not held against the setup; it is shown as unknown.
   const futures = Array.isArray(futuresCandles) ? futuresCandles.slice(0, -1) : [];
   const ratio = volumeRatio(futures.length ? futures : candles5);
-  const volume = ratio === null || ratio >= SPREAD.volumeTimes;
-  const retest = snapshot?.setup?.retestStatus === 'HELD';
-  if (side && !closed) reasons.push('No candle has closed beyond the level yet.');
-  if (side && !volume) reasons.push(`Volume is ${ratio.toFixed(1)}x average; it needs ${SPREAD.volumeTimes}x.`);
-  if (side && !retest) reasons.push('The retest has not held yet.');
-  const confirmation = closed && volume && retest;
-
-  // 4. Option-data veto: skip when OI is still building at the level.
   const level = num(snapshot?.structure?.trigger);
   const building = side ? oiBuilding(chainRows, side, level) : null;
-  const oiOk = building !== true; // unknown is not a veto: only OI clearly still building skips the trade
-  if (side && building === true) reasons.push(`${side === 'CE' ? 'Call' : 'Put'} OI is still building at the level, so Spread skips it.`);
+  const observed = {
+    direction: Boolean(side) && passed(row(snapshot, 'htf')) && passed(row(snapshot, 'vwap')),
+    location: passed(row(snapshot, 'pd')) || passed(row(snapshot, 'orb')),
+    confirmation: closed && (ratio === null || ratio >= SPREAD.volumeTimes) && snapshot?.setup?.retestStatus === 'HELD',
+    oiVeto: building !== true
+  };
 
-  const rules = { direction, location, confirmation, oiVeto: oiOk };
-  const eligible = live && Boolean(side) && direction && location && confirmation && oiOk;
-  const legs = eligible ? pickLegs(chainRows, side, num(market.spot)) : null;
-  if (eligible && !legs) reasons.push('No two-strike spread with a sensible price is available.');
+  const rules = { regime, trend, vwap, risk, legs };
+  const eligible = live && Boolean(side) && regime && trend && vwap && risk && legs;
+  const marketState = !live ? 'CLOSED' : !side ? 'UNCLEAR' : !regime ? 'CHOPPY' : side === 'CE' ? 'UP' : 'DOWN';
   return {
-    state: !side ? 'NO_TRADE' : eligible && legs ? 'READY' : 'WAITING',
+    state: !side ? 'NO_TRADE' : eligible ? 'READY' : 'WAITING',
     kind: side === 'CE' ? 'BULL_CALL_SPREAD' : side === 'PE' ? 'BEAR_PUT_SPREAD' : null,
-    side, rules, volumeRatio: ratio, level: Number.isFinite(level) ? level : null,
+    side, marketState, spot: Number.isFinite(num(market.spot)) ? num(market.spot) : null, rules, observed, volumeRatio: ratio, level: Number.isFinite(level) ? level : null,
     underlyingStop: num(snapshot?.structure?.underlyingStop),
-    legs, eligible: Boolean(eligible && legs), reasons
+    candidates, eligible, reasons
   };
 }
 
