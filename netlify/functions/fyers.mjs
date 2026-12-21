@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { requireApp } from './lib/appAuth.mjs';
 import { classifyFyersFailure } from './fyersErrors.mjs';
+import { makeFyersCallLog } from './lib/fyersCallLog.mjs';
 import { buildMentorSnapshot, dateDaysAgoIST, dateKeyIST } from '../../server/mentor.js';
 
 const COOKIE_NAME = 'iom_fyers_session';
@@ -36,7 +37,10 @@ function configured(request) {
 
 function authHeader(accessToken) { return `${appId()}:${accessToken}`; }
 
+const callLog = makeFyersCallLog();
+
 async function fyersGet(path, params, accessToken) {
+  callLog.record(path);
   const url = new URL(`${DATA_BASE}${path}`);
   for (const [key, value] of Object.entries(params || {})) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
@@ -53,6 +57,7 @@ async function fyersGet(path, params, accessToken) {
   const data = await response.json().catch(() => ({ s: 'error', code: response.status, message: 'FYERS returned an unreadable response.' }));
   if (!response.ok || data?.s === 'error') {
     const failure = classifyFyersFailure(response.status, data, path.replace(/^\//, ''));
+    if (failure.code === 'FYERS_RATE_LIMIT') console.warn(callLog.refusalLine(path, failure));
     throw Object.assign(new Error(failure.error), failure);
   }
   return data;
