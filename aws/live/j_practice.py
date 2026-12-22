@@ -118,7 +118,7 @@ class JPractice:
             'brokerOrderPlaced': False, 'entryMethod': 'MANUAL' if trade.get('manual') else 'AUTO', 'initiatedBy': 'USER' if trade.get('manual') else 'MENTOR', 'strategyFamily': 'J', 'strategyTier': 'J', 'strategyTierLabel': 'J Strategy',
             'side': trade['side'], 'optionType': trade['side'], 'symbol': trade['symbol'], 'strike': trade['strike'],
             'quantity': trade['quantity'], 'lots': trade['lots'], 'lotSize': trade['lotSize'], 'entry': trade['entry'],
-            'jStop': trade.get('stop'), 'jReadings': trade.get('readings'), 'signalCandle': trade.get('signalCandle'),
+            'jStop': trade.get('startStop', trade.get('stop')), 'jReadings': trade.get('readings'), 'signalCandle': trade.get('signalCandle'),
             'openedAt': iso(trade['created']), 'status': 'OPEN', 'notes': NOTE, 'rulesFollowed': 'J Strategy · 4 conditions',
             **(extra or {})}
         self._queue({'id': 'practice:' + trade['id'] + ':' + kind, 'type': kind, 'queuedAt': iso(self.clock()), 'trade': record})
@@ -281,6 +281,13 @@ class JPractice:
             if moved != trade['stop']:
                 trade['stop'] = moved
                 self._save(trade)
+        bid = None
+        try:
+            bid = float(self.feed.quote(trade['symbol'])['bid'])
+        except (ValueError, OSError, KeyError, TypeError):
+            bid = None                               # no fresh price: nothing is recorded or closed on a guess
+        if bid is not None:
+            self._track(trade, round((bid - trade['entry']) * trade['quantity'], 2), spot)
         reason = None
         if (local.hour, local.minute) >= FORCED_CLOSE:
             reason = 'J_END_OF_DAY'
@@ -291,20 +298,42 @@ class JPractice:
         if trade.get('exitRequested'):
             reason = 'J_MANUAL_EXIT'
         if not reason:
+            if 'triggerAt' in trade:                  # the price came back: it was not a real exit moment
+                for key in ('triggerAt', 'triggerNifty', 'triggerStop', 'triggerReason'):
+                    trade.pop(key, None)
+                self._save(trade)
             return
-        try:
-            bid = float(self.feed.quote(trade['symbol'])['bid'])
-        except (ValueError, OSError, KeyError):
+        if 'triggerAt' not in trade and reason != 'J_MANUAL_EXIT':
+            # The first moment the exit rule was met, kept even if the sale has to wait for a fresh price.
+            trade.update(triggerAt=iso(self.clock()), triggerNifty=spot, triggerStop=trade['stop'], triggerReason=reason)
+            self._save(trade)
+        if bid is None:
             return                                   # no fresh price: nothing is closed on a guess
-        self._close(trade, bid, reason)
+        self._close(trade, bid, reason, spot)
 
-    def _close(self, trade, bid, reason):
+    def _track(self, trade, pnl_now, spot):
+        """Best and worst profit while the trade was open, with the time and Nifty level of the best."""
+        changed = False
+        if pnl_now > trade.get('peakUnrealizedPnl', 0):
+            trade.update(peakUnrealizedPnl=pnl_now, peakAt=iso(self.clock()), peakNifty=spot)
+            changed = True
+        if pnl_now < trade.get('worstUnrealizedPnl', 0):
+            trade.update(worstUnrealizedPnl=pnl_now, worstAt=iso(self.clock()))
+            changed = True
+        if changed:
+            self._save(trade)
+
+    def _close(self, trade, bid, reason, spot=None):
         exit_price = max(round(bid, 2), MIN_EXIT_PRICE)
         pnl = round((exit_price - trade['entry']) * trade['quantity'], 2)
-        trade.update(state='CLOSED', exit=exit_price, pnl=pnl, closedAt=iso(self.clock()), closedAtStamp=self.clock(), exitReason=reason)
+        peak = trade.get('peakUnrealizedPnl', 0)
+        evidence = {'exitNifty': spot, 'jStopAtExit': trade['stop'], 'stopTouchedAt': trade.get('triggerAt'), 'stopTouchedNifty': trade.get('triggerNifty'),
+                    'peakUnrealizedPnl': peak, 'peakAt': trade.get('peakAt'), 'peakNifty': trade.get('peakNifty'),
+                    'worstUnrealizedPnl': trade.get('worstUnrealizedPnl', 0), 'maxProfitGivebackPnl': round(max(0, peak - pnl), 2) if peak > 0 else 0}
+        trade.update(state='CLOSED', exit=exit_price, pnl=pnl, closedAt=iso(self.clock()), closedAtStamp=self.clock(), exitReason=reason, **evidence)
         self._save(trade)
         self._journal('TRADE_CLOSED', trade, {'exit': exit_price, 'pnl': pnl, 'grossPnl': pnl, 'status': 'CLOSED', 'closedAt': trade['closedAt'],
-                                              'closedBy': 'SERVER_PRACTICE', 'exitReason': reason, 'jStop': trade['stop']})
+                                              'closedBy': 'SERVER_PRACTICE', 'exitReason': reason, **evidence})
 
     def request_exit(self, trade_id):
         """Sell now: the next pass (or this one, if a fresh price is there) closes it at the bid."""

@@ -8,7 +8,11 @@ const iso = seconds => (Number.isFinite(Number(seconds)) ? new Date(Number(secon
 export const jClosedRecord = trade => ({
   id: trade.id, strategyFamily: 'J', strategyTier: 'J', strategyTierLabel: 'J Strategy', serverPractice: !trade.real, mode: trade.real ? 'LIVE' : 'PAPER',
   symbol: trade.symbol, quantity: trade.quantity, entry: trade.entry, exit: trade.exit, pnl: trade.pnl, side: trade.side, status: 'CLOSED',
-  openedAt: trade.openedAt || iso(trade.created), closedAt: trade.closedAt, exitReason: trade.exitReason, closedBy: 'SERVER_PRACTICE'
+  openedAt: trade.openedAt || iso(trade.created), closedAt: trade.closedAt, exitReason: trade.exitReason, closedBy: 'SERVER_PRACTICE',
+  // Everything the server saved, so the detail screen is as full as the Journal's own copy.
+  lots: trade.lots, lotSize: trade.lotSize, signalCandle: trade.signalCandle, jStop: trade.startStop ?? trade.stop, jReadings: trade.readings,
+  jStopAtExit: trade.jStopAtExit ?? trade.stop, exitNifty: trade.exitNifty, stopTouchedAt: trade.stopTouchedAt, stopTouchedNifty: trade.stopTouchedNifty,
+  peakUnrealizedPnl: trade.peakUnrealizedPnl, peakAt: trade.peakAt, peakNifty: trade.peakNifty, worstUnrealizedPnl: trade.worstUnrealizedPnl, maxProfitGivebackPnl: trade.maxProfitGivebackPnl
 });
 export const jBoardTrade = trade => ({ id: trade.id, strategy: 'J', symbol: trade.symbol, quantity: trade.quantity, entry: trade.entry, lastPrice: trade.now?.bid ?? null,
   stop: trade.stop, real: false, variant: false, details: { side: trade.side, underlyingStop: trade.stop } });

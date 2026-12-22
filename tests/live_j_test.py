@@ -146,4 +146,25 @@ class JTests(unittest.TestCase):
         self.assertTrue(again['duplicate']); self.assertEqual(len(self.jp.open_trades()), 1)
         with self.assertRaisesRegex(ValueError, 'STRATEGY_POSITION_ALREADY_ACTIVE'): self.tap()
 
+    def test_records_best_and_worst_profit_and_the_exit_evidence(self):
+        trade, = self.open()                                   # bought at 251, stop 24650, spot 24560
+        self.feed.q = {PE: (300, 302)}; self.now += 60; self.jp.cycle()      # profit 49 x 65 = 3185 at the bid
+        self.feed.q = {PE: (240, 242)}; self.now += 60; self.set(j(), spot=24640); self.jp.cycle()   # dips below entry
+        self.feed.q = {PE: (270, 272)}; self.now += 60; self.set(j(), spot=24651); self.jp.cycle()   # spot touches the stop: sold at 270
+        row = self.jp.closed_today()[0]
+        self.assertEqual(row['exitReason'], 'J_STOP'); self.assertEqual(row['peakUnrealizedPnl'], 3185.0); self.assertEqual(row['worstUnrealizedPnl'], -715.0)
+        self.assertEqual(row['maxProfitGivebackPnl'], round(3185.0 - row['pnl'], 2)); self.assertEqual(row['exitNifty'], 24651); self.assertEqual(row['jStopAtExit'], 24650.0)
+        self.assertEqual(row['stopTouchedNifty'], 24651); self.assertTrue(row['stopTouchedAt']); self.assertTrue(row['peakAt'])
+        sent = [e['trade'] for e in self.journal.events if e['type'] == 'TRADE_CLOSED'][0] if self.jp._drain() is None else None
+        self.assertEqual(sent['peakUnrealizedPnl'], 3185.0); self.assertEqual(sent['exitNifty'], 24651); self.assertEqual(sent['jStop'], 24650.0)   # starting stop kept
+    def test_stop_touched_time_is_kept_when_the_sale_waits_for_a_price(self):
+        self.open(); self.feed.q = {}; self.now += 60; self.set(j(), spot=24651); self.jp.cycle()
+        self.assertEqual(len(self.jp.open_trades()), 1); first = self.jp.open_trades()[0]['triggerAt']
+        self.feed.q = {PE: (260, 262)}; self.now += 30; self.jp.cycle()
+        row = self.jp.closed_today()[0]; self.assertEqual(row['stopTouchedAt'], first); self.assertNotEqual(row['closedAt'], first)
+    def test_trigger_is_cleared_if_the_price_comes_back(self):
+        self.open(); self.feed.q = {}; self.now += 60; self.set(j(), spot=24651); self.jp.cycle()
+        self.feed.q = {PE: (255, 257)}; self.now += 30; self.set(j(), spot=24600); self.jp.cycle()
+        self.assertNotIn('triggerAt', self.jp.open_trades()[0])
+
 if __name__ == '__main__': unittest.main()

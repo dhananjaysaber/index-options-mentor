@@ -43,3 +43,6 @@ html[data-theme='light'] .ts-h,html[data-theme='light'] .ts-g small{color:#5b687
 .ts-g{grid-template-columns:minmax(0,.7fr) minmax(0,1.8fr) minmax(0,.9fr) minmax(0,1fr)}
 .ts-g b{font-variant-numeric:tabular-nums;font-size:clamp(12px,4vw,15px)}
 .ts>.ts-g>div{min-width:0;overflow:hidden}
+
+/* The Analyse trade button was dark on dark, so it looked like an empty box. */
+html[data-theme] #root .history-trade-analysis button{color:#d9b779 !important;background:transparent !important;border:1px solid rgba(217,183,121,.4) !important;border-radius:12px;padding:10px 14px;font:600 14px Inter,system-ui,sans-serif}

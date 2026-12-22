@@ -161,6 +161,8 @@ export function TradeCard({ trade, everything }) {
   return <TradeRows trades={[trade]} everything={everything} />;
 }
 
+const clockOf = value => (value ? new Date(value).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
+
 function plainLines(trade) {
   const lines = [];
   const pnl = Number(trade.pnl);
@@ -169,7 +171,9 @@ function plainLines(trade) {
   lines.push(reason === 'Not saved' ? 'Why it closed was not saved.' : `Why it closed: ${reason}.`);
   const r = Number(trade.rAchieved);
   if (Number.isFinite(r) && r !== 0) lines.push(`${formatR(r).replace('-', '−')} means it ${r > 0 ? 'made' : 'lost'} about ${Math.abs(r).toFixed(2)} times the amount planned to be risked.`);
-  if (Number(trade.peakUnrealizedPnl) > 0) lines.push(`The highest profit seen while it was open was ₹${formatMoney(trade.peakUnrealizedPnl)}.`);
+  if (Number(trade.peakUnrealizedPnl) > 0) lines.push(`The highest profit seen while it was open was ₹${formatMoney(trade.peakUnrealizedPnl)}${trade.peakAt ? ` at ${clockOf(trade.peakAt)}` : ''}.`);
+  if (strategyKey(trade) === 'j' && Number(trade.maxProfitGivebackPnl) > 0) lines.push(`It sold ₹${formatMoney(trade.maxProfitGivebackPnl)} below its best, because J sells on the trailing Nifty stop, not on a profit target.`);
+  if (strategyKey(trade) === 'j' && trade.stopTouchedAt) lines.push(`The Nifty stop was first touched at ${clockOf(trade.stopTouchedAt)}${trade.stopTouchedNifty != null ? ` (Nifty ${formatNumber(trade.stopTouchedNifty)})` : ''}; it sold at ${clockOf(trade.closedAt)}.`);
   return lines;
 }
 
@@ -250,7 +254,10 @@ export function TradeDetails({ trade, showAnalysis = true }) {
             <Metric label="Signal candle" value={trade.signalCandle ? new Date(trade.signalCandle * 1000).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : '—'} />
             {jReadingRows(trade).map(([label, value]) => <Metric key={label} label={label} value={value} />)}
             <Metric label="Lots" value={trade.lots ?? '—'} />
-            <Metric label="Exit reason" value={trade.exitReason || '—'} />
+            <Metric label="Stop at sale (Nifty)" value={trade.jStopAtExit != null ? formatNumber(trade.jStopAtExit) : '—'} />
+            <Metric label="Nifty at sale" value={trade.exitNifty != null ? formatNumber(trade.exitNifty) : 'Not saved'} />
+            <Metric label="Stop first touched" value={trade.stopTouchedAt ? `${clockOf(trade.stopTouchedAt)}${trade.stopTouchedNifty != null ? ` · Nifty ${formatNumber(trade.stopTouchedNifty)}` : ''}` : 'Not saved'} />
+            <Metric label="Worst while open" value={trade.worstUnrealizedPnl != null ? (Number(trade.worstUnrealizedPnl) < 0 ? '−' : '') + `₹${formatMoney(Math.abs(Number(trade.worstUnrealizedPnl)))}` : 'Not saved'} />
           </>
         ) : strategyKey(trade) === 'spread' ? (
           <>
@@ -300,8 +307,8 @@ export function TradeDetails({ trade, showAnalysis = true }) {
         {trade.lastOptionQuoteAtExit && <Metric label="Option quote at exit" value={formatDateTime(trade.lastOptionQuoteAtExit)} />}
         {trade.optionExitQuoteAgeMs != null &&
           <Metric label="Quote age at exit" value={`${Math.max(0, Math.round(Number(trade.optionExitQuoteAgeMs) / 1000))} sec`} />}
-        <Metric label="Best R" value={trade.bestR == null ? '—' : formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />
-        <Metric label="Worst R" value={trade.worstR == null ? '—' : formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />
+        {strategyKey(trade) !== 'j' && <Metric label="Best R" value={trade.bestR == null ? '—' : formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />}
+        {strategyKey(trade) !== 'j' && <Metric label="Worst R" value={trade.worstR == null ? '—' : formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />}
       </div>
 
       <div className="history-lifecycle-v2">
