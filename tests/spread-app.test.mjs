@@ -35,7 +35,7 @@ test('the Trade Archive has no Spread filter, the Journal does', () => {
 
 test('Positions has a third Spread tab and Spread never counts as 13-point or Scalp', () => {
   const views = readFileSync(new URL('../src/components/FyersReferenceViews.jsx', import.meta.url), 'utf8');
-  assert.match(views, /setSlot\('spread'\)\}>Spread · /);
+  assert.match(views, /\['spread','Spread'\]/);
   assert.match(views, /todaysPositions\(everyRecord, rangeNow\)/);
   assert.match(readFileSync(new URL('../src/components/SpreadCard.jsx', import.meta.url), 'utf8'), /SELL BOTH LEGS/);
 });

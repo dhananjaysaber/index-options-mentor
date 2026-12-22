@@ -140,14 +140,20 @@ export const POSITIONS_DEFAULTS = { ...DEFAULT_FILTERS, dates: 'today' };
 
 // The Positions summary card: counts exactly the closed trades the filters let through, across both
 // strategy tabs, for Real, Server practice and Practice versions alike (never only one kind).
-export function positionsSummary(closedRows, pf, spreadClosed = []) {
+// The closed trades (and the Spread trades) that the Positions chips let through.
+export function positionsClosedRows(closedRows, pf) {
   const isVersion = trade => Boolean(trade?.paperVariant);
   const kind = pf.kind;
   const pool = closedRows.filter(trade => (kind === 'all' ? true : kind === 'versions' ? isVersion(trade) : kind === 'real' ? moneyType(trade) === 'Real money' : !isVersion(trade) && moneyType(trade) !== 'Real money'));
-  const closed = pf.status === 'open' ? [] : applyFilters(filterJournal(pool, { strategy: 'all', source: pf.source, tag: pf.tag }), { ...pf, strategy: 'all', dates: 'all' });
+  return pf.status === 'open' ? [] : applyFilters(filterJournal(pool, { strategy: 'all', source: pf.source, tag: pf.tag }), { ...pf, strategy: 'all', dates: 'all' });
+}
+export function positionsSpreadRows(pf, spreadClosed = []) {
+  const kind = pf.kind;
   const showSpread = (kind === 'all' || kind === 'practice') && pf.status !== 'open' && pf.source === 'all' && pf.tag === 'all' && pf.dates === 'today';
-  const spread = (showSpread ? spreadClosed : []).filter(t => Number.isFinite(Number(t.pnl)) && (pf.result === 'wins' ? Number(t.pnl) > 0 : pf.result === 'losses' ? Number(t.pnl) < 0 : true));
-  const rows = [...closed, ...spread];
+  return (showSpread ? spreadClosed : []).filter(t => Number.isFinite(Number(t.pnl)) && (pf.result === 'wins' ? Number(t.pnl) > 0 : pf.result === 'losses' ? Number(t.pnl) < 0 : true));
+}
+export function positionsSummary(closedRows, pf, spreadClosed = []) {
+  const rows = [...positionsClosedRows(closedRows, pf), ...positionsSpreadRows(pf, spreadClosed)];
   const net = rows.reduce((sum, t) => sum + Number(t.pnl || 0), 0);
   return { count: rows.length, wins: rows.filter(t => Number(t.pnl) > 0).length, losses: rows.filter(t => Number(t.pnl) < 0).length, net };
 }

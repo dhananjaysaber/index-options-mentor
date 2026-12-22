@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import useJStatus from '../hooks/useJStatus.js';
 import ServerTradeCard from './ServerTradeCard.jsx';
+import JToday from './JToday.jsx';
 import { serverCall } from '../services/serverPractice.js';
 import { ageText, clock, headline, meterRows, optionLabel, plain, signed } from '../services/jView.js';
 import { optionName } from '../services/desktopViews.js';
@@ -104,9 +105,7 @@ export default function JTradePage({ server }) {
     <section className="jx-box" aria-label="Today's J trades">
       <div className="jx-bh"><span>TODAY · J TRADES</span><b>{open.length + (serverHeld ? 1 : 0)} open · {closedAll.length} closed</b></div>
       {!open.length && !serverHeld && !closedAll.length && <p className="jx-note">No J trade yet today. They also show in Positions and the Journal.</p>}
-      {[...open, ...closedAll].map(trade => <div className="jx-row" key={trade.id}>
-        <span>{clock(trade.created)}</span><b>{optionName(trade.symbol).name.replace('NIFTY ', '')}</b><span>{trade.state === 'OPEN' ? 'Open' : trade.exitReason ? String(trade.exitReason).replace(/^J_/, '').replace(/_/g, ' ').toLowerCase() : 'Closed'}</span>
-        <span className={Number(trade.pnl) >= 0 ? 'pos' : 'neg'}>{signed(trade.pnl)}</span></div>)}
+      <JToday open={open} closed={closedAll} onSell={sell} busy={busy} />
     </section>
 
     {block.blocked && !anyHeld && block.why && ready && <p className="main-practice-note" role="status">{block.why}</p>}

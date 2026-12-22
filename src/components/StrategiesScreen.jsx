@@ -1,6 +1,7 @@
 import './StrategiesScreen.css';
 import './SpreadPage.css';
 import SpreadCard from './SpreadCard.jsx';
+import SpreadClosedRows from './SpreadToday.jsx';
 import useSpreadStatus from '../hooks/useSpreadStatus.js';
 import { STATES, LIMITS, activeState, checkRows, nudge, payoffShape, plain, ratioText, rupees, signed, spreadName, statusText } from '../services/spreadView.js';
 
@@ -130,7 +131,7 @@ export default function StrategiesScreen() {
     </div>
 
     <section className="px-card px-today"><div className="px-card-h"><span className="px-eyebrow">TODAY · TRADES</span></div>
-      {closed.length ? closed.map(trade => <SpreadCard key={trade.id} trade={trade} closed onSell={() => {}} />) : <p className="px-why">No spread has closed yet today.</p>}
+      {closed.length ? <SpreadClosedRows trades={closed} /> : <p className="px-why">No spread has closed yet today.</p>}
     </section>
   </div>;
 }

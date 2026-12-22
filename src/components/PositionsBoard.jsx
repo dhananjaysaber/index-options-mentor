@@ -12,7 +12,7 @@ const rupees = value => '₹' + Math.abs(Number(value)).toLocaleString('en-IN', 
 const price = value => (value != null && Number.isFinite(Number(value)) ? Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—');
 
 // One compact card per open trade. The Sell button is always top right, beside the live result.
-function Card({ trade, onSell, selling, note }) {
+export function PositionCard({ trade, onSell, selling, note }) {
   const gain = gainOf(trade);
   const waiting = trade.entry == null;
   const busy = selling || trade.selling;
@@ -67,7 +67,7 @@ function Table({ trades, onSell, selling, notes }) {
   </table></div>;
 }
 
-export default function PositionsBoard({ server, filter = 'all', showVersions = true }) {
+export default function PositionsBoard({ server, filter = 'all', showVersions = true, extra = [], quietEmpty = false }) {
   const [selling, setSelling] = useState({});
   const [notes, setNotes] = useState({});
   const groups = boardGroups(server.status);
@@ -75,8 +75,12 @@ export default function PositionsBoard({ server, filter = 'all', showVersions = 
   const real = filter === 'all' || filter === 'real' ? groups.real : [];
   const paper = groups.paper.filter(trade => (filter === 'all' ? (showVersions || !trade.variant) : filter === 'practice' ? !trade.variant : filter === 'versions' ? Boolean(trade.variant) : false));
   const desktop = useDesktop();
+  // Open J trades come from their own server list. They are shown with the same card so nothing open is ever hidden.
+  const others = extra.filter(item => item.trade).map(item => item.trade);
 
   async function sell(trade) {
+    const other = extra.find(item => item.trade?.id === trade.id);
+    if (other) { await other.sell(trade); return; }
     // A real sale and your own practice trade use the same sell as before.
     if (!trade.variant) { await server.sell(trade); return; }
     setSelling(old => ({ ...old, [trade.id]: true }));
@@ -85,12 +89,13 @@ export default function PositionsBoard({ server, filter = 'all', showVersions = 
     setSelling(old => ({ ...old, [trade.id]: false }));
     server.refresh?.();
   }
-  if (!real.length && !paper.length) return <p className="main-practice-note pb-empty">No open trades{filter === 'all' ? '' : ' in this list'}.</p>;
-  const card = trade => <Card key={trade.id} trade={trade} onSell={sell} selling={Boolean(selling[trade.id]) || (!trade.variant && server.pending[trade.strategy] === 'sell')} note={notes[trade.id]} />;
+  if (!real.length && !paper.length && !others.length) return quietEmpty ? null : <p className="main-practice-note pb-empty">No open trades{filter === 'all' ? '' : ' in this list'}.</p>;
+  const card = trade => <PositionCard key={trade.id} trade={trade} onSell={sell} selling={Boolean(selling[trade.id]) || (!trade.variant && server.pending[trade.strategy] === 'sell')} note={notes[trade.id]} />;
   const isSelling = trade => Boolean(selling[trade.id]) || (!trade.variant && server.pending[trade.strategy] === 'sell');
-  if (desktop) return <div className="pb-board"><Table trades={[...real, ...paper]} onSell={sell} selling={isSelling} notes={notes} /></div>;
+  if (desktop) return <div className="pb-board"><Table trades={[...real, ...paper, ...others]} onSell={sell} selling={isSelling} notes={notes} /></div>;
   return <div className="pb-board">
     {real.length > 0 && <><h2 className="pb-title pb-title-real">Real money · {real.length}</h2><div className="pb-list">{real.map(card)}</div></>}
     {paper.length > 0 && <><h2 className="pb-title">Practice · {paper.length}</h2><div className="pb-list">{paper.map(card)}</div></>}
+    {others.length > 0 && <><h2 className="pb-title">J Strategy · {others.length}</h2><div className="pb-list">{others.map(trade => <PositionCard key={trade.id} trade={trade} onSell={sell} selling={Boolean(trade.selling)} />)}</div></>}
   </div>;
 }

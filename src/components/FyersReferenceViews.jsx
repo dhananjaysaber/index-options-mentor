@@ -7,7 +7,7 @@ import NiftyStrategyChart from './NiftyStrategyChart.jsx';
 import ServerTradeCard from './ServerTradeCard.jsx';
 import PositionsBoard from './PositionsBoard.jsx';
 import { PageGear, MoneyChips, GearRow, GearSwitch, ExportCsv } from './PageTools.jsx';
-import { boardGroups } from '../services/positionsBoard.js';
+import { boardGroups, gainOf } from '../services/positionsBoard.js';
 import { tradeFor } from '../services/mainScreenPractice.js';
 import { coreScreenRule } from './CoreQuickActions.jsx';
 import { limitEstimate } from '../services/maxLots.js';
@@ -20,17 +20,20 @@ import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory, TradeRows } from './History.jsx';
+import PositionsDayCard from './PositionsDayCard.jsx';
+import { dayBreakdown } from '../services/positionsDay.js';
 import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, isJRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import { FiltersPage, FilterButton, ActiveChips } from './FiltersPage.jsx';
 import { useKeptFilters } from '../services/keptFilters.js';
 import { VersionBoard } from './VersionBoard.jsx';
-import { DEFAULT_FILTERS, POSITIONS_DEFAULTS, applyFilters, dateRange, istDay, sortTrades, positionsSummary } from '../services/filterSheet.js';
+import { DEFAULT_FILTERS, POSITIONS_DEFAULTS, applyFilters, dateRange, istDay, sortTrades, positionsSummary, positionsClosedRows, positionsSpreadRows } from '../services/filterSheet.js';
 import DesktopJournal from './DesktopJournal.jsx';
 import SettingsScreen from './SettingsScreen.jsx';
 import useDesktop from '../hooks/useDesktop.js';
 import useSpreadStatus from '../hooks/useSpreadStatus.js';
 import SpreadCard from './SpreadCard.jsx';
+import SpreadClosedRows from './SpreadToday.jsx';
 import useJStatus from '../hooks/useJStatus.js';
 import JCard from './JCard.jsx';
 
@@ -280,7 +283,8 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const heldCore = tradeFor(server.trades, 'CORE'), heldScalp = tradeFor(server.trades, 'SCALP');
   const openCore = Number(Boolean(corePosition)) + Number(Boolean(heldCore)), openScalp = Number(Boolean(scalpPosition)) + Number(Boolean(heldScalp));
   // Open on the strategy that holds a trade, so an open trade is never hidden behind the other tab.
-  const [slot,setSlot] = useState(() => (openCore ? (openScalp ? defaultSlot : 'core') : openScalp ? 'scalp' : defaultSlot));
+  // The Open tab comes first and is the default: every open trade, from every strategy, is in it.
+  const [slot,setSlot] = useState('open');
   // Every trade closed today, filed under its strategy. The two tests are not positions.
   const everyRecord = dedupeHistory(history);
   const rangeNow = Date.now();
@@ -308,10 +312,19 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   const slotRows = (moneyFilter==='versions' ? closedVersions : moneyFilter==='all' ? closedToday : closedMine).filter(trade => (slot === 'j' ? isJRecord(trade) : !isJRecord(trade) && isScalpRecord(trade) === (slot === 'scalp')) && moneyOk(trade));
   const inSlot = pf.status==='open' ? [] : sortTrades(applyFilters(filterJournal(slotRows,{strategy:'all',source:pf.source,tag:pf.tag}),{...pf,strategy:'all',dates:'all'}),pf.sort==='most'?'newest':pf.sort);
   const posCounts = { all: shownNumber('all'), practice: shownNumber('practice'), real: shownNumber('real'), versions: shownNumber('versions') };
-  const slotName = slot === 'core' ? '13-point' : slot === 'j' ? 'J Strategy' : 'Scalp';
+  const slotName = slot === 'spread' ? 'Spread' : slot === 'core' ? '13-point' : slot === 'j' ? 'J Strategy' : 'Scalp';
   // The summary card counts exactly what the filters let through, across both strategy tabs: the chip, dates,
   // source, result and status, for Real, Server practice and the Practice versions alike.
   const summary = positionsSummary(closedToday, pf, spreadClosed);
+  // Open J trades live in their own list. They are shown on the board like every other open trade, and counted in the day's table.
+  const jBoard = (showLocal && pf.status !== 'closed' ? jOpen : []).map(t => ({ trade: { id: t.id, strategy: 'J', symbol: t.symbol, quantity: t.quantity, entry: t.entry, lastPrice: t.now?.bid ?? null, stop: t.stop, real: false, variant: false }, sell: () => jLive.sell(t) }));
+  const openForDay = pf.dates === 'today' && pf.status !== 'closed' ? [
+    ...(chipTrades.filter(t => t.strategy !== 'J').map(t => ({ strategy: t.strategy, pnl: gainOf(t) }))),
+    ...jOpen.filter(() => showLocal).map(t => ({ strategy: 'J', pnl: t.pnl })),
+    ...(showLocal ? spreadOpen.map(t => ({ strategy: 'SPREAD', pnl: t.pnl?.combined ?? null })) : [])] : [];
+  const day = dayBreakdown({ closed: positionsClosedRows(closedToday, pf), spreadClosed: positionsSpreadRows(pf, spreadClosed), open: openForDay });
+  const openHere = slot==='core' ? openCore : slot==='scalp' ? openScalp : slot==='j' ? jOpenCount : slot==='spread' ? (showLocal ? spreadOpen.length : 0) : 0;
+  const anyOpen = Boolean(chipTrades.length + openCore + openScalp + jOpenCount + (showLocal ? spreadOpen.length : 0));
   const summaryScope = { all:'Real, Server practice and Practice versions', practice:'Practice only', real:'Real money only', versions:'Practice versions only' }[moneyFilter];
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
     <div className="pg-tools" style={{justifyContent:'flex-end'}}>
@@ -323,44 +336,43 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       </PageGear></div>
     <ActiveChips value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf}/>
     <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf} page="positions" counts={posCounts} resultCount={inSlot.length}/>
-    {numbers==='total' && <p className="pg-legend">Numbers = trades today (open + closed).</p>}
-    <div hidden={pf.status==='closed'}><PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions}/></div>
-    <div className="fyers-ref-segment fyers-ref-segment-four"><button type="button" className={slot==='core'?'active':''} onClick={()=>setSlot('core')}>13-Point · {shownBy('CORE')}</button><button type="button" className={slot==='scalp'?'active':''} onClick={()=>setSlot('scalp')}>Scalp · {shownBy('SCALP')}</button><button type="button" className={slot==='j'?'active':''} onClick={()=>setSlot('j')}>J · {jShown}</button><button type="button" className={slot==='spread'?'active':''} onClick={()=>setSlot('spread')}>Spread · {showLocal ? spreadOpen.length + spreadClosed.length : 0}</button></div>
-    {slot==='spread' && <section className="fyers-ref-spread" aria-label="Spread positions">
-      {!showLocal ? <p className="main-practice-note">Spread is practice only, so it is not in this list.</p> : <>
-        {spreadLive.problem && !spreadLive.spread && <p className="main-practice-note" role="status">Spread trades cannot be shown right now. {spreadLive.problem}</p>}
-        {spreadLive.note && <p className="main-practice-note" role="status">{spreadLive.note}</p>}
-        {spreadOpen.map(trade=><SpreadCard key={trade.id} trade={trade} onSell={spreadLive.sell} selling={Boolean(spreadLive.busy[trade.id])}/>)}
-        {spreadLive.spread && !spreadOpen.length && <p className="main-practice-note">No open Spread trade.</p>}
-        <h2 className="fyers-ref-spread-closed">Spread trades closed today · {spreadClosed.length}</h2>
-        {spreadClosed.map(trade=><SpreadCard key={trade.id} trade={trade} closed/>)}
-        {spreadLive.spread && !spreadClosed.length && <p className="main-practice-note">No Spread trade has closed today.</p>}
+    <div className="fyers-ref-segment fyers-ref-segment-five" role="tablist" aria-label="Positions">{[['open','Open'],['core','13-Point'],['scalp','Scalp'],['j','J'],['spread','Spread']].map(([key,label])=><button type="button" role="tab" aria-selected={slot===key} key={key} className={slot===key?'active':''} onClick={()=>setSlot(key)}>{label}</button>)}</div>
+    {slot==='open' && <section className="fyers-ref-open" aria-label="Open positions">
+      <PositionsDayCard day={day} slot="open" mode="open"/>
+      {pf.status==='closed' ? <p className="main-practice-note">The filter is set to closed trades only, so open trades are hidden.</p> : <>
+        <PositionsBoard server={server} filter={moneyFilter} showVersions={withVersions} extra={jBoard} quietEmpty/>
+        {(moneyFilter==='all'||moneyFilter==='real') && jReal.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
+        {showLocal && jPaper.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
+        {showLocal && spreadOpen.map(trade=><SpreadCard key={trade.id} trade={trade} onSell={spreadLive.sell} selling={Boolean(spreadLive.busy[trade.id])}/>)}
+        {showLocal && <div className="fyers-ref-position-active">
+          {server.messages.CORE && <p className="main-practice-note" role="status">{server.messages.CORE.message}</p>}
+          {server.messages.SCALP && <p className="main-practice-note" role="status">{server.messages.SCALP.message}</p>}
+          {!server.status && <p className="main-practice-note" role="status">Your server trades cannot be shown right now. {server.problem}</p>}
+          {corePosition && <><PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/><LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/></>}
+          {scalpPosition && <><PositionAlertBanner position={scalpPosition} mentor={scalpMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={scalpPosition} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></>}
+        </div>}
+        {spreadLive.problem && !spreadLive.spread && showLocal && <p className="main-practice-note" role="status">Spread trades cannot be shown right now. {spreadLive.problem}</p>}
+        {jLive.problem && !jLive.j && showLocal && <p className="main-practice-note" role="status">J trades cannot be shown right now. {jLive.problem}</p>}
+        {(jLive.note || spreadLive.note) && <p className="main-practice-note" role="status">{jLive.note || spreadLive.note}</p>}
+        {!anyOpen && <p className="main-practice-note pb-empty">No open trades{moneyFilter === 'all' ? '' : ' in this list'}.</p>}
       </>}
     </section>}
-    {slot==='j' && pf.status!=='closed' && (moneyFilter==='all'||moneyFilter==='real') && jReal.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
-    {slot==='j' && showLocal && pf.status!=='closed' && <section className="fyers-ref-j" aria-label="J Strategy positions">
-        {jLive.problem && !jLive.j && <p className="main-practice-note" role="status">J trades cannot be shown right now. {jLive.problem}</p>}
-        {jLive.note && <p className="main-practice-note" role="status">{jLive.note}</p>}
-        {jPaper.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
-        {jOpen.map(trade=><JCard key={trade.id} trade={trade} onSell={jLive.sell} selling={Boolean(jLive.busy[trade.id])}/>)}
-        {jLive.j && !jOpen.length && !jPaper.length && !jReal.length && <p className="main-practice-note">No open J trade.</p>}
-    </section>}
-    <div className="fyers-ref-position-active" hidden={!showLocal || slot==='spread' || slot==='j' || pf.status==='closed'}>
-      {server.messages[slot==='core'?'CORE':'SCALP'] && <p className="main-practice-note" role="status">{server.messages[slot==='core'?'CORE':'SCALP'].message}</p>}
-      {!server.status && <p className="main-practice-note" role="status">Your server trades cannot be shown right now. {server.problem}</p>}
-      {slot==='core'
-        ? corePosition ? <><PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/><LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/></> : null
-        : scalpPosition ? <><PositionAlertBanner position={scalpPosition} mentor={scalpMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={scalpPosition} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></> : null}
-      {server.status && !(slot==='core'?openCore:openScalp) && <p className="main-practice-note">No open {slot==='core'?'13-point':'Scalp'} trade.</p>}
-    </div>
-    <p className="fyers-ref-today-note">{pf.dates==='today'?'Today':rangeLabel.charAt(0).toUpperCase()+rangeLabel.slice(1)} · {summaryScope}{pf.status==='open'?' · open trades are not in these totals':''}</p>
-    <div className="fyers-ref-today"><Value label={pf.dates==='today'?'Trades today':'Trades'} value={summary.count}/><Value label="Wins" value={summary.wins} tone="positive"/><Value label="Losses" value={summary.losses} tone="danger"/><Value label="Net" value={money(summary.net)} tone={summary.net>=0?'positive':'danger'}/></div>
-    {showLocal && slot!=='spread' && slot!=='j' && Boolean(slot==='core'?openScalp:openCore) && <div className="fyers-ref-positions-secondary">{slot==='core'?'Scalp':'13-Point'} has 1 open trade. Tap its tab above.</div>}
-    <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread' || pf.status==='open'} aria-label={`${slotName} trades closed ${rangeLabel}`}>
-      <h2>{slotName} trades closed {rangeLabel} · {inSlot.length}</h2>
-      {inSlot.length ? <div className="history-panel history-panel-v2"><TradeRows trades={inSlot} everything={everyRecord}/></div>
-        : <p className="main-practice-note">{moneyFilter==='versions'?`No practice-version trade has closed ${rangeLabel}.`:`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed ${rangeLabel}.`}</p>}
-    </section>
+    {slot!=='open' && <>
+      {openHere>0 && <p className="main-practice-note fyers-ref-openhere">{openHere} open {slotName} trade{openHere===1?'':'s'}. <button type="button" className="fyers-ref-linkbtn" onClick={()=>setSlot('open')}>See it in the Open tab ›</button></p>}
+      <PositionsDayCard day={day} slot={slot} scope={pf.dates==='today'?'closed today':rangeLabel}/>
+      {slot==='spread' && <section className="fyers-ref-spread" aria-label="Spread positions">
+        {!showLocal ? <p className="main-practice-note">Spread is practice only, so it is not in this list.</p> : <>
+          <section className="fyers-ref-journal fyers-ref-today-trades"><h2>Spread trades closed today · {spreadClosed.length}</h2>
+          <SpreadClosedRows trades={spreadClosed}/></section>
+          {spreadLive.spread && !spreadClosed.length && <p className="main-practice-note">No Spread trade has closed today.</p>}
+        </>}
+      </section>}
+      <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread' || pf.status==='open'} aria-label={`${slotName} trades closed ${rangeLabel}`}>
+        <h2>{slotName} trades closed {rangeLabel} · {inSlot.length}</h2>
+        {inSlot.length ? <div className="history-panel history-panel-v2"><TradeRows trades={inSlot} everything={everyRecord}/></div>
+          : <p className="main-practice-note">{moneyFilter==='versions'?`No practice-version trade has closed ${rangeLabel}.`:`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed ${rangeLabel}.`}</p>}
+      </section>
+    </>}
   </div>;
 }
 // The Journal and Trade Archive are the same screen showing different dates.

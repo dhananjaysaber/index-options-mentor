@@ -102,7 +102,12 @@ const signedMoney = value => {
 const pctText = trade => { const p = resultPercent(trade); return p == null ? '' : ` (${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)}%)`; };
 const toneOf = value => (Number(value) > 0 ? 'up' : Number(value) < 0 ? 'down' : '');
 const rowTag = trade => (trade.paperVariant || isServerPractice(trade) ? versionName(trade) : tradeLabel(trade));
-const optionText = trade => optionName(trade.symbol).name;
+const spreadTitle = trade => {
+  const strike = symbol => optionName(symbol).name.match(/NIFTY (\d+)/)?.[1];
+  const buy = trade.spreadLegs?.buy?.symbol, sell = trade.spreadLegs?.sell?.symbol;
+  return `${/BEAR_PUT/.test(String(trade.spreadKind)) ? 'Bear put' : 'Bull call'} ${strike(buy) || '—'}/${(strike(sell) || '—').slice(-3)}`.trim();
+};
+const optionText = trade => (strategyKey(trade) === 'spread' && trade.spreadLegs ? spreadTitle(trade) : optionName(trade.symbol).name);
 
 function TradeRow({ trade, onOpen }) {
   const excluded = resultExclusion(trade);

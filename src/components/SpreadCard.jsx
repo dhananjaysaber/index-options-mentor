@@ -1,5 +1,7 @@
+import { optionName } from '../services/desktopViews.js';
 import { plain, rupees, signed, spreadName, total } from '../services/spreadView.js';
 import './SpreadCard.css';
+import './PositionsBoard.css';
 
 // One grouped card for the whole spread: one combined result, each leg underneath, one sell button.
 export default function SpreadCard({ trade, onSell, selling, closed = false }) {
@@ -9,6 +11,29 @@ export default function SpreadCard({ trade, onSell, selling, closed = false }) {
   const buy = leg.buy || {}, sell = leg.sell || {};
   const legPnl = closed ? trade.legPnl : pnl;
   const tone = combined == null ? '' : combined >= 0 ? 'sp-up' : 'sp-down';
+  if (!closed) {
+    const gainTone = combined == null ? '' : combined >= 0 ? 'pb-up' : 'pb-down';
+    const busy = selling || trade.exitRequested;
+    return <section className="pb-card" aria-label={`Open ${spreadName(trade.kind)}`}>
+      <header>
+        <div className="pb-who">
+          <div className="pb-tagrow"><b className="pb-chip">PRACTICE</b><strong>Spread</strong></div>
+          <em className="pb-rules">{spreadName(trade.kind)} · {trade.lots} lot{trade.lots === 1 ? '' : 's'}</em>
+          <span>Buy {optionName(buy.symbol).name}</span><span>Sell {optionName(sell.symbol).name}</span>
+        </div>
+        <div className="pb-act">
+          <span className={`pb-pnl ${gainTone}`}>{combined == null ? '—' : signed(combined)}</span>
+          <button type="button" className="pb-sell" disabled={busy} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : 'SELL'}</button>
+        </div>
+      </header>
+      {combined == null ? <p className="pb-line">Live prices are not fresh, so the result is not shown. Nothing is guessed.</p>
+        : <p className="pb-line">Qty {trade.quantity} · Net cost {plain(trade.entry)} · Now {plain(trade.now?.value)}</p>}
+      <p className="pb-line">Buy leg {signed(legPnl?.buy)} · Sell leg {signed(legPnl?.sell)} · Both sold together</p>
+      <details><summary>Details</summary>
+        <p className="pb-line">Max loss {rupees(total(trade.maxLoss, trade))} · Max profit {rupees(total(trade.maxProfit, trade))} · Break-even {plain(trade.breakEven)}</p>
+      </details>
+    </section>;
+  }
   return <section className="sp-card" aria-label={`${closed ? 'Closed' : 'Open'} ${spreadName(trade.kind)}`}>
     <header>
       <div><span className="sp-chip">SPREAD · PRACTICE</span><strong>{spreadName(trade.kind)}</strong><small>{trade.lots} lot{trade.lots === 1 ? '' : 's'} · qty {trade.quantity}</small></div>
