@@ -1,3 +1,4 @@
+import { spreadRisk } from './spreadView.js';
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 
 export const COHORTS = [
@@ -144,7 +145,7 @@ export function explainTrade(trade) {
   }
 
   if (cohort === 'spread') {
-    const cost = Number(trade?.maxLoss) * Number(trade?.quantity);
+    const cost = spreadRisk(trade).maxLoss;
     return { cohort, cohortLabel: cohortName(trade), reasons: [
       `${/BEAR_PUT/.test(String(trade?.spreadKind)) ? 'Bear put spread' : 'Bull call spread'}: one buy leg and one sell leg, counted as one trade with one combined result.`,
       Number.isFinite(cost) ? `The most it could lose was the net cost, ₹${cost.toLocaleString('en-IN', { maximumFractionDigits: 2 })}.` : 'The net cost was not saved on this record.',

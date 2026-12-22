@@ -81,7 +81,7 @@ export default function StrategiesScreen() {
       </div>
     </section>
 
-    {open.length > 0 && <section className="px-card px-open"><div className="px-card-h"><span className="px-eyebrow">OPEN NOW</span></div>
+    {open.length > 0 && <section className="px-open"><div className="px-card-h"><span className="px-eyebrow">OPEN NOW</span></div>
       {open.map(trade => <SpreadCard key={trade.id} trade={trade} onSell={sell} selling={Boolean(busy[trade.id])} />)}</section>}
 
     <div className="px-grid">

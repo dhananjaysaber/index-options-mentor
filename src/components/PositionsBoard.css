@@ -75,3 +75,4 @@ html[data-theme] #root .sp2-what strong{font-family:'Iowan Old Style','Palatino 
 html[data-theme] #root .sp2-what small{font-size:12px;color:#8b97ab;font-variant-numeric:tabular-nums;white-space:nowrap}
 html[data-theme] #root .sp2-what i{font-style:normal;color:#d9b779}
 html[data-theme] #root .sp2-pnl{font:700 17px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-theme] #root .pb-grid dd.pb-small{font-size:12px}

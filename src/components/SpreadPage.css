@@ -84,3 +84,7 @@
 .px-fold>summary i{width:9px;height:9px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg);margin-right:4px;transition:transform .15s}
 .px-fold[open]>summary i{transform:rotate(-135deg)}
 .px-fold[open]>summary{margin-bottom:12px}
+
+.px-open{display:grid;gap:10px}
+.px-open .px-card-h{padding:0 4px}
+.px-open .pb-card{margin:0}

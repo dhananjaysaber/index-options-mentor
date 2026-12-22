@@ -10,6 +10,7 @@ import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sour
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
 import { jReadingRows } from '../services/jView.js';
+import { spreadRisk } from '../services/spreadView.js';
 
 // The server does not read the Scalp score again at the moment it sells, so say that instead of showing a bare dash.
 // Held time falls back to the open and close times when the record has no figure of its own.
@@ -254,8 +255,8 @@ export function TradeDetails({ trade, showAnalysis = true }) {
         ) : strategyKey(trade) === 'spread' ? (
           <>
             <Metric label="Strategy" value={/BEAR_PUT/.test(String(trade.spreadKind)) ? 'Bear put spread' : 'Bull call spread'} />
-            <Metric label="Net cost (max loss)" value={`₹${formatMoney(Number(trade.maxLoss) * Number(trade.quantity))}`} />
-            <Metric label="Max profit" value={`₹${formatMoney(Number(trade.maxProfit) * Number(trade.quantity))}`} />
+            <Metric label="Net cost (max loss)" value={`₹${formatMoney(spreadRisk(trade).maxLoss)}`} />
+            <Metric label="Max profit" value={`₹${formatMoney(spreadRisk(trade).maxProfit)}`} />
             <Metric label="Break-even" value={formatNumber(trade.breakEven)} />
             <Metric label="Buy leg" value={`${trade.spreadLegs?.buy?.symbol || '—'} · in ${formatNumber(trade.spreadLegs?.buy?.entry)} · out ${formatNumber(trade.spreadLegs?.buy?.exit)}`} />
             <Metric label="Sell leg" value={`${trade.spreadLegs?.sell?.symbol || '—'} · in ${formatNumber(trade.spreadLegs?.sell?.entry)} · out ${formatNumber(trade.spreadLegs?.sell?.exit)}`} />

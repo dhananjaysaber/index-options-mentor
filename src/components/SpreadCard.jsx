@@ -1,5 +1,5 @@
 import { optionName } from '../services/desktopViews.js';
-import { plain, rupees, signed, spreadName, total } from '../services/spreadView.js';
+import { plain, rupees, signed, spreadName, spreadRisk } from '../services/spreadView.js';
 import './SpreadCard.css';
 import './PositionsBoard.css';
 
@@ -10,6 +10,7 @@ export default function SpreadCard({ trade, onSell, selling, closed = false }) {
   const leg = trade.legs || {};
   const buy = leg.buy || {}, sell = leg.sell || {};
   const legPnl = closed ? trade.legPnl : pnl;
+  const risk = spreadRisk(trade);
   const tone = combined == null ? '' : combined >= 0 ? 'sp-up' : 'sp-down';
   if (!closed) {
     const gainTone = combined == null ? '' : combined >= 0 ? 'pb-up' : 'pb-down';
@@ -36,11 +37,11 @@ export default function SpreadCard({ trade, onSell, selling, closed = false }) {
           <div><dt>Qty</dt><dd>{trade.quantity}</dd></div>
           <div><dt>Net cost</dt><dd>{plain(trade.entry)}</dd></div>
           <div><dt>Now</dt><dd>{plain(trade.now?.value)}</dd></div>
-          <div><dt>Max loss</dt><dd>{rupees(total(trade.maxLoss, trade))}</dd></div>
+          <div><dt>Max loss</dt><dd className={rupees(risk.maxLoss).length > 7 ? 'pb-small' : ''}>{rupees(risk.maxLoss)}</dd></div>
         </dl>}
       <button type="button" className="pb-sell" disabled={busy} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : 'SELL BOTH LEGS'}</button>
       <details><summary>Details</summary>
-        <p className="pb-line">Max profit {rupees(total(trade.maxProfit, trade))} · Break-even {plain(trade.breakEven)}</p>
+        <p className="pb-line">Max profit {rupees(risk.maxProfit)} · Break-even {plain(trade.breakEven)}</p>
       </details>
     </section>;
   }
@@ -56,8 +57,8 @@ export default function SpreadCard({ trade, onSell, selling, closed = false }) {
       <div><span>SELL LEG</span><strong>{sell.symbol}</strong><small>In {plain(sell.entry)} · {closed ? 'Out' : 'Now'} {plain(closed ? sell.exit : trade.now?.sell)}</small><b className={legPnl?.sell >= 0 ? 'sp-up' : 'sp-down'}>{signed(legPnl?.sell)}</b></div>
     </div>
     <div className="sp-facts">
-      <div><span>Net cost (max loss)</span><b>{rupees(total(trade.maxLoss, trade))}</b></div>
-      <div><span>Max profit</span><b>{rupees(total(trade.maxProfit, trade))}</b></div>
+      <div><span>Net cost (max loss)</span><b>{rupees(risk.maxLoss)}</b></div>
+      <div><span>Max profit</span><b>{rupees(risk.maxProfit)}</b></div>
       <div><span>Break-even</span><b>{plain(trade.breakEven)}</b></div>
     </div>
     {closed && trade.exitReason && <p className="sp-line">Closed: {String(trade.exitReason).replace(/^SPREAD_/, '').replace(/_/g, ' ').toLowerCase()}</p>}

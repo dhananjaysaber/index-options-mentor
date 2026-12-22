@@ -149,3 +149,14 @@ test('the Spread page can buy only through the practice buy, and limits only thr
   const page = readFileSync(new URL('../src/components/StrategiesScreen.jsx', import.meta.url), 'utf8');
   assert.match(page, /TAKE THIS TRADE/); assert.match(page, /Practice auto-buy for Spread/);
 });
+
+import { spreadRisk } from '../src/services/spreadView.js';
+test('spread max loss and profit are never multiplied by quantity twice', () => {
+  // server record: already rupee totals (29.85 x 65 = 1940.25)
+  const server = spreadRisk({ quantity: 65, entry: 29.85, maxLoss: 1940.25, maxProfit: 4559.75 });
+  assert.equal(server.maxLoss, 1940.25); assert.equal(server.maxProfit, 4559.75);
+  // older record: per unit (equals the entry price)
+  const older = spreadRisk({ quantity: 130, entry: 40, maxLoss: 40, maxProfit: 60 });
+  assert.equal(older.maxLoss, 5200); assert.equal(older.maxProfit, 7800);
+  assert.equal(spreadRisk({}).maxLoss, null);
+});

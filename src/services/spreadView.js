@@ -14,8 +14,15 @@ export const signed = value => (value == null || !Number.isFinite(Number(value))
   : (Number(value) >= 0 ? '+' : '−') + '₹' + Math.round(Math.abs(Number(value))).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 export const plain = value => (value == null || !Number.isFinite(Number(value))) ? '—' : Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
-// Money the whole trade can lose or make, for one lot count: the server sends per-unit numbers.
-export const total = (perUnit, trade) => perUnit == null || !trade?.quantity ? null : Number(perUnit) * Number(trade.quantity);
+// Money the whole trade can lose or make. The server sends these as rupee totals already (net cost x quantity);
+// older records hold them per unit (equal to the entry price). One quantity multiplication at most, never two.
+export function spreadRisk(trade) {
+  const quantity = Number(trade?.quantity), loss = Number(trade?.maxLoss), profit = Number(trade?.maxProfit);
+  const entry = Number(trade?.entry ?? trade?.netDebit);
+  const perUnit = quantity > 1 && Number.isFinite(entry) && Math.abs(loss - entry) < 0.5;
+  const scale = value => (Number.isFinite(value) ? value * (perUnit ? quantity : 1) : null);
+  return { maxLoss: scale(loss), maxProfit: scale(profit) };
+}
 
 export function spreadFrom(practiceStatus) {
   const s = practiceStatus?.spread;
