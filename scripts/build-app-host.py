@@ -18,6 +18,8 @@ def main():
     if not (site/'index.html').is_file():raise SystemExit('Build the app first.')
     scripts=''.join(p.read_text() for p in site.glob('assets/*.js'))
     if 'https://app.optionsmentor.in' not in scripts:raise SystemExit('This build is not for the own address.')
+    # The address text is in every build; what matters is that the setting was filled in. An unfilled build still reads the setting at run time.
+    if 'VITE_MAIN_ADDRESS' in scripts:raise SystemExit('This build was made without VITE_MAIN_ADDRESS, so it would close itself on our own address. Rebuild with the setting, then run this again.')
     if 'wrong-address' in scripts and scripts.count('https://optionsmentor.netlify.app')>scripts.count('https://app.optionsmentor.in')+3:print('Warning: check the main address in this build.')
     files={name:(ROOT/name).read_bytes() for name in sorted(CODE)}
     # Server setup scripts belong on Netlify's old downloads, not inside the app.
