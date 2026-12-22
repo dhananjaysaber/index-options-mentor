@@ -3,7 +3,7 @@ import { boardGroups, gainOf } from '../services/positionsBoard.js';
 import { sellTrade } from '../services/moneyMode.js';
 import { strategyName } from '../services/mainScreenPractice.js';
 import { protectionLines } from '../services/serverTradeDetails.js';
-import { versionName } from '../services/desktopViews.js';
+import { optionName, versionName } from '../services/desktopViews.js';
 import useDesktop from '../hooks/useDesktop.js';
 import './PositionsBoard.css';
 
@@ -17,23 +17,27 @@ export function PositionCard({ trade, onSell, selling, note }) {
   const waiting = trade.entry == null;
   const busy = selling || trade.selling;
   const protection = protectionLines(trade);
-  const title = trade.real ? `${strategyName(trade.strategy)} · REAL MONEY` : `${trade.variant ? strategyName(trade.strategy) + ' · ' + trade.label.split(' · ').slice(1).join(' · ') : strategyName(trade.strategy) + ' · practice'}`;
-  return <section className={`pb-card${trade.real ? ' pb-real' : ''}`} aria-label={`Open ${title}`}>
+  const option = optionName(trade.symbol);
+  const label = trade.real ? 'REAL MONEY' : trade.variant ? 'PRACTICE VERSION' : 'PRACTICE';
+  return <section className={`pb-card${trade.real ? ' pb-real' : ''}`} aria-label={`Open ${strategyName(trade.strategy)}`}>
     <header>
       <div className="pb-who">
-        <div className="pb-tagrow"><b className={trade.real ? 'pb-chip pb-chip-real' : 'pb-chip'}>{trade.real ? 'REAL MONEY' : trade.variant ? 'PRACTICE VERSION' : 'PRACTICE'}</b><strong>{strategyName(trade.strategy)}</strong></div>
+        <div className="pb-tagrow"><b className={trade.real ? 'pb-chip pb-chip-real' : 'pb-chip'}>{label}</b><strong>{strategyName(trade.strategy)}</strong></div>
         <em className="pb-rules">Rules: {rulesOf(trade)}</em>
-        <span>{trade.symbol}</span>
       </div>
-      <div className="pb-act">
-        <span className={`pb-pnl ${gain == null ? '' : gain >= 0 ? 'pb-up' : 'pb-down'}`}>{gain == null ? '—' : (gain >= 0 ? '+' : '−') + rupees(gain)}</span>
-        <button type="button" className="pb-sell" disabled={busy || waiting} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : trade.real ? 'REAL SELL' : 'SELL'}</button>
-      </div>
+      <span className={`pb-pnl ${gain == null ? '' : gain >= 0 ? 'pb-up' : 'pb-down'}`}>{gain == null ? '—' : (gain >= 0 ? '+' : '−') + rupees(gain)}</span>
     </header>
+    <h3 className="pb-contract">{option.name || trade.symbol}{option.expiry && <small>{option.expiry}</small>}</h3>
     {waiting ? <p className="pb-line">{trade.real ? 'Waiting for the real buy to be confirmed. Check FYERS if this stays.' : 'Waiting for the buy to fill.'}</p>
-      : <p className="pb-line">Qty {trade.quantity} · Bought {price(trade.entry)} · Now {price(trade.lastPrice)} · Stop {price(trade.stop)}</p>}
+      : <dl className="pb-grid">
+        <div><dt>Qty</dt><dd>{trade.quantity}</dd></div>
+        <div><dt>Bought</dt><dd>{price(trade.entry)}</dd></div>
+        <div><dt>Now</dt><dd>{price(trade.lastPrice)}</dd></div>
+        <div><dt>Stop</dt><dd>{price(trade.stop)}</dd></div>
+      </dl>}
     {trade.real && trade.protected === false && !busy && <p className="pb-alert" role="alert">The stop is NOT confirmed. Check FYERS now.</p>}
     {note && <p className="pb-note" role="status">{note}</p>}
+    <button type="button" className="pb-sell" disabled={busy || waiting} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : trade.real ? 'REAL SELL' : 'SELL'}</button>
     {trade.details && <details><summary>Details</summary>
       <p className="pb-line">{trade.details.side || ''} · NIFTY entry {price(trade.details.underlyingEntry)} · stop {price(trade.details.underlyingStop)} · target {price(trade.details.underlyingTarget)}</p>
       <p className="pb-line">{protection.length ? protection.join(' · ') : 'Profit protection has not switched on yet.'}</p>

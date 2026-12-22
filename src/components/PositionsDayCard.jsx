@@ -10,9 +10,9 @@ export default function PositionsDayCard({ day, slot, scope, mode = 'closed' }) 
   const mine = day.rows[slot] || day.all;
   const name = (DAY_ROWS.find(([key]) => key === slot) || ['', 'All'])[1];
   return <section className="pd-card" aria-label="Today's totals">
-    <p className="pd-scope">{name} · {scope}</p>
+    {scope !== 'closed today' && <p className="pd-scope">{name} · {scope}</p>}
     <div className="pd-tiles">
-      <div><span>Closed today</span><b>{mine.closed}</b></div>
+      <div><span>Closed</span><b>{mine.closed}</b></div>
       <div><span>Wins</span><b className="pd-up">{mine.wins}</b></div>
       <div><span>Losses</span><b className="pd-down">{mine.losses}</b></div>
       <div><span>Net</span><b className={tone(mine.net)}>{rupees(mine.net)}</b></div>

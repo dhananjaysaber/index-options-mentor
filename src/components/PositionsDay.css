@@ -15,8 +15,10 @@ html[data-theme] #root .pd-table td{text-align:right;padding:7px 4px;border-bott
 html[data-theme] #root .pd-table th:first-child,html[data-theme] #root .pd-table td:first-child{text-align:left}
 html[data-theme] #root .pd-here td{background:rgba(217,183,121,.1);font-weight:700}
 html[data-theme] #root .pd-table tfoot td{border-top:1px solid rgba(255,255,255,.3);border-bottom:0;font-weight:800}
-html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-five{grid-template-columns:repeat(5,minmax(0,1fr))}
-html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-five button{padding-left:2px;padding-right:2px;font-size:12px;white-space:nowrap}
+html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-five{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-five button{padding:10px 1px;min-width:0;white-space:nowrap;font-size:12px}
+html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-five button>span{position:relative;display:inline-block}
+html[data-theme] #root .premium-design-shell .fyers-ref-segment.fyers-ref-segment-five .seg-badge{position:absolute;top:-8px;right:-10px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#d9b779;color:#0b1220;font:800 10px/15px system-ui,sans-serif;text-align:center;border:1.5px solid #0f1626}
 html[data-theme] #root .fyers-ref-linkbtn{border:0;background:none;color:#d9b779;font:inherit;font-weight:700;padding:0;cursor:pointer}
 html[data-theme] #root .pd-tiles b,html[data-theme] #root .pd-table td{font-variant-numeric:tabular-nums}
 html[data-theme] #root .pd-tiles b{font-size:clamp(12px,3.6vw,15px);overflow:hidden;text-overflow:clip}

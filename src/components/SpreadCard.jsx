@@ -18,19 +18,22 @@ export default function SpreadCard({ trade, onSell, selling, closed = false }) {
       <header>
         <div className="pb-who">
           <div className="pb-tagrow"><b className="pb-chip">PRACTICE</b><strong>Spread</strong></div>
-          <em className="pb-rules">{spreadName(trade.kind)} · {trade.lots} lot{trade.lots === 1 ? '' : 's'}</em>
-          <span>Buy {optionName(buy.symbol).name}</span><span>Sell {optionName(sell.symbol).name}</span>
+          <em className="pb-rules">{trade.lots} lot{trade.lots === 1 ? '' : 's'} · both legs sold together</em>
         </div>
-        <div className="pb-act">
-          <span className={`pb-pnl ${gainTone}`}>{combined == null ? '—' : signed(combined)}</span>
-          <button type="button" className="pb-sell" disabled={busy} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : 'SELL'}</button>
-        </div>
+        <span className={`pb-pnl ${gainTone}`}>{combined == null ? '—' : signed(combined)}</span>
       </header>
+      <h3 className="pb-contract">{spreadName(trade.kind)}<small>{optionName(buy.symbol).name} / {optionName(sell.symbol).name.replace('NIFTY ', '')}</small></h3>
       {combined == null ? <p className="pb-line">Live prices are not fresh, so the result is not shown. Nothing is guessed.</p>
-        : <p className="pb-line">Qty {trade.quantity} · Net cost {plain(trade.entry)} · Now {plain(trade.now?.value)}</p>}
-      <p className="pb-line">Buy leg {signed(legPnl?.buy)} · Sell leg {signed(legPnl?.sell)} · Both sold together</p>
+        : <dl className="pb-grid">
+          <div><dt>Qty</dt><dd>{trade.quantity}</dd></div>
+          <div><dt>Net cost</dt><dd>{plain(trade.entry)}</dd></div>
+          <div><dt>Now</dt><dd>{plain(trade.now?.value)}</dd></div>
+          <div><dt>Max loss</dt><dd>{rupees(total(trade.maxLoss, trade))}</dd></div>
+        </dl>}
+      <button type="button" className="pb-sell" disabled={busy} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : 'SELL BOTH LEGS'}</button>
       <details><summary>Details</summary>
-        <p className="pb-line">Max loss {rupees(total(trade.maxLoss, trade))} · Max profit {rupees(total(trade.maxProfit, trade))} · Break-even {plain(trade.breakEven)}</p>
+        <p className="pb-line">Buy leg {signed(legPnl?.buy)} · Sell leg {signed(legPnl?.sell)}</p>
+        <p className="pb-line">Max profit {rupees(total(trade.maxProfit, trade))} · Break-even {plain(trade.breakEven)}</p>
       </details>
     </section>;
   }

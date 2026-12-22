@@ -41,12 +41,21 @@ html[data-theme] #root .pb-tagrow strong{overflow:hidden;text-overflow:ellipsis}
 html[data-theme] #root .pb-pnl{font-variant-numeric:tabular-nums;white-space:nowrap}
 html[data-theme] #root .pb-line{overflow-wrap:anywhere}
 html[data-theme] #root .pb-card{min-width:0}
-/* Fixed three-row header: the result never pushes the name onto a second line, so the card keeps one height. */
-html[data-theme] #root .pb-card header{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:3px;align-items:center}
-html[data-theme] #root .pb-who,html[data-theme] #root .pb-act{display:contents}
-html[data-theme] #root .pb-tagrow{grid-column:1;grid-row:1}
-html[data-theme] #root .pb-pnl{grid-column:2;grid-row:1;justify-self:end}
-html[data-theme] #root .pb-rules{grid-column:1;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-html[data-theme] #root .pb-who>span{grid-column:1;grid-row:3;min-width:0}
-html[data-theme] #root .pb-act .pb-sell{grid-column:2;grid-row:2 / 4;align-self:center;justify-self:end}
-html[data-theme] #root .pb-tagrow .pb-chip{flex:none;overflow:visible}
+/* Premium open-trade card: gold hairline, serif contract, one result, four readings, one wide SELL. */
+html[data-theme] #root .pb-card{position:relative;overflow:hidden;display:grid;gap:10px;border:1px solid rgba(138,148,166,.22);border-radius:20px;padding:14px 14px 14px;background:#121a2b}
+html[data-theme] #root .pb-card::before{content:"";position:absolute;left:16px;right:16px;top:0;height:2px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,transparent,#d9b779,transparent);opacity:.7}
+html[data-theme] #root .pb-card.pb-real{border:2px solid #e25555;background:#1d1620}
+html[data-theme] #root .pb-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+html[data-theme] #root .pb-who{display:grid;gap:3px;min-width:0}
+html[data-theme] #root .pb-tagrow{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+html[data-theme] #root .pb-tagrow strong{font-size:13px;color:#9aabbd;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+html[data-theme] #root .pb-rules{font-style:normal;font-size:11.5px;color:#8b97ab;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme] #root .pb-pnl{flex:none;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.1}
+html[data-theme] #root .pb-contract{margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap;white-space:nowrap;font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-size:24px;font-weight:700;letter-spacing:.01em;color:#e8ecf4}
+html[data-theme] #root .pb-contract small{font:500 11.5px Inter,system-ui,sans-serif;color:#8b97ab;overflow:hidden;text-overflow:ellipsis}
+html[data-theme] #root .pb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0}
+html[data-theme] #root .pb-grid div{border:1px solid rgba(138,148,166,.2);border-radius:12px;padding:7px 4px;text-align:center;background:rgba(10,16,30,.5);min-width:0}
+html[data-theme] #root .pb-grid dt{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#8b97ab}
+html[data-theme] #root .pb-grid dd{margin:2px 0 0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme] #root .pb-card>.pb-sell{width:100%;min-height:42px;border-radius:12px}
+html[data-theme] #root .pb-card details{margin:0}

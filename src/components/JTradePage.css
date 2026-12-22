@@ -69,7 +69,9 @@
 }
 .jx-grid+.jx-note{margin-top:14px}
 .jx-modes .real{background:#2b1216;color:#ff7b88;border:1px solid #6b2630}
-/* Inside the Today box the rows use the whole width, so contract names are not cut. */
-.jx-box .history-panel{margin:0 -14px;padding:0}
-.jx-box .tr-row{padding-left:14px;padding-right:14px}
-.jx-box .pb-board{margin:0 0 8px}
+/* Today's trades are not boxed again: the cards and rows use the same full width as every other page. */
+.jx-box[aria-label="Today's J trades"]{background:none;border:0;padding:0;border-radius:0}
+.jx-box[aria-label="Today's J trades"] .jx-bh{padding:0 2px 8px}
+.jx-box[aria-label="Today's J trades"] .pb-board{margin:0 0 10px}
+.jx-box[aria-label="Today's J trades"] .history-panel{margin:0;padding:0}
+html[data-theme] #root .premium-design-shell .jx-box[aria-label="Today's J trades"] .history-panel{margin:0!important;padding:0!important}

@@ -99,9 +99,9 @@ test('J is wired into every page: nav, menu, positions, settings, journal, deskt
   assert.doesNotMatch(nav, /name="settings"/);
   assert.match(read('components/PhoneMenu.jsx'), /All settings[\s\S]*J Strategy settings/);
   const views = read('components/FyersReferenceViews.jsx');
-  assert.match(views, /\['j','J'\]/);
+  assert.match(views, /\['j','J',jOpenCount\]/);
   assert.match(views, /fyers-ref-segment-five/);
-  assert.match(read('components/PositionsDay.css'), /fyers-ref-segment-five\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)\}/);
+  assert.match(read('components/PositionsDay.css'), /fyers-ref-segment-five\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(read('components/EntryFilters.jsx'), /'jAutoOpen'/);
   assert.match(read('components/DesktopJournal.jsx'), /value="j"/);
   assert.match(read('components/History.jsx'), /strategyKey\(trade\) === 'j'/);

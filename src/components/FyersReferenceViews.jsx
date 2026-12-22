@@ -324,6 +324,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
     ...(showLocal ? spreadOpen.map(t => ({ strategy: 'SPREAD', pnl: t.pnl?.combined ?? null })) : [])] : [];
   const day = dayBreakdown({ closed: positionsClosedRows(closedToday, pf), spreadClosed: positionsSpreadRows(pf, spreadClosed), open: openForDay });
   const openHere = slot==='core' ? openCore : slot==='scalp' ? openScalp : slot==='j' ? jOpenCount : slot==='spread' ? (showLocal ? spreadOpen.length : 0) : 0;
+  const openTabCount = chipTrades.length + jOpenCount + (showLocal ? spreadOpen.length + Number(Boolean(corePosition)) + Number(Boolean(scalpPosition)) : 0);
   const anyOpen = Boolean(chipTrades.length + openCore + openScalp + jOpenCount + (showLocal ? spreadOpen.length : 0));
   const summaryScope = { all:'Real, Server practice and Practice versions', practice:'Practice only', real:'Real money only', versions:'Practice versions only' }[moneyFilter];
   return <div className="fyers-ref-page fyers-ref-positions"><h1>Positions</h1>
@@ -336,7 +337,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       </PageGear></div>
     <ActiveChips value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf}/>
     <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf} page="positions" counts={posCounts} resultCount={inSlot.length}/>
-    <div className="fyers-ref-segment fyers-ref-segment-five" role="tablist" aria-label="Positions">{[['open','Open'],['core','13-Point'],['scalp','Scalp'],['j','J'],['spread','Spread']].map(([key,label])=><button type="button" role="tab" aria-selected={slot===key} key={key} className={slot===key?'active':''} onClick={()=>setSlot(key)}>{label}</button>)}</div>
+    <div className="fyers-ref-segment fyers-ref-segment-five" role="tablist" aria-label="Positions">{[['open','Open',openTabCount],['core','13-Point',openCore],['scalp','Scalp',openScalp],['j','J',jOpenCount],['spread','Spread',showLocal?spreadOpen.length:0]].map(([key,label,count])=><button type="button" role="tab" aria-selected={slot===key} key={key} className={slot===key?'active':''} onClick={()=>setSlot(key)}><span>{label}{count>0&&<b className="seg-badge" aria-label={`${count} open`}>{count>99?'99+':count}</b>}</span></button>)}</div>
     {slot==='open' && <section className="fyers-ref-open" aria-label="Open positions">
       <PositionsDayCard day={day} slot="open" mode="open"/>
       {pf.status==='closed' ? <p className="main-practice-note">The filter is set to closed trades only, so open trades are hidden.</p> : <>
@@ -362,13 +363,13 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       <PositionsDayCard day={day} slot={slot} scope={pf.dates==='today'?'closed today':rangeLabel}/>
       {slot==='spread' && <section className="fyers-ref-spread" aria-label="Spread positions">
         {!showLocal ? <p className="main-practice-note">Spread is practice only, so it is not in this list.</p> : <>
-          <section className="fyers-ref-journal fyers-ref-today-trades"><h2>Spread trades closed today · {spreadClosed.length}</h2>
+          <section className="fyers-ref-journal fyers-ref-today-trades"><h2>Closed · {spreadClosed.length}</h2>
           <SpreadClosedRows trades={spreadClosed}/></section>
           {spreadLive.spread && !spreadClosed.length && <p className="main-practice-note">No Spread trade has closed today.</p>}
         </>}
       </section>}
       <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread' || pf.status==='open'} aria-label={`${slotName} trades closed ${rangeLabel}`}>
-        <h2>{slotName} trades closed {rangeLabel} · {inSlot.length}</h2>
+        <h2>Closed{pf.dates==='today'?'':' · '+rangeLabel} · {inSlot.length}</h2>
         {inSlot.length ? <div className="history-panel history-panel-v2"><TradeRows trades={inSlot} everything={everyRecord}/></div>
           : <p className="main-practice-note">{moneyFilter==='versions'?`No practice-version trade has closed ${rangeLabel}.`:`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed ${rangeLabel}.`}</p>}
       </section>
