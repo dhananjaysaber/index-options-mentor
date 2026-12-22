@@ -59,3 +59,19 @@ html[data-theme] #root .pb-grid dt{font-size:10px;letter-spacing:.07em;text-tran
 html[data-theme] #root .pb-grid dd{margin:2px 0 0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-theme] #root .pb-card>.pb-sell{width:100%;min-height:42px;border-radius:12px}
 html[data-theme] #root .pb-card details{margin:0}
+
+.pb-trail dt{color:#d9b779}
+.pb-trailnote{margin:10px 2px 0;font-size:12px;line-height:1.4;color:#9aa6b8}
+.pb-trail dd i{font-style:normal;color:#d9b779;font-size:.8em}
+
+/* Spread: both legs always visible */
+html[data-theme] #root .sp2-legs{display:grid;gap:8px;margin:2px 0 12px}
+html[data-theme] #root .sp2-leg{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 12px;border:1px solid rgba(217,183,121,.16);border-radius:14px;background:rgba(8,12,22,.55)}
+html[data-theme] #root .sp2-side{width:54px;text-align:center;padding:6px 0;border-radius:9px;font:800 11px/1 Inter,system-ui,sans-serif;letter-spacing:.12em}
+html[data-theme] #root .sp2-buy .sp2-side{color:#3ecf8e;background:rgba(62,207,142,.12);border:1px solid rgba(62,207,142,.35)}
+html[data-theme] #root .sp2-sell .sp2-side{color:#ff8a8a;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35)}
+html[data-theme] #root .sp2-what{display:grid;gap:3px;min-width:0}
+html[data-theme] #root .sp2-what strong{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;font-size:17px;color:#e8ecf4;white-space:nowrap}
+html[data-theme] #root .sp2-what small{font-size:12px;color:#8b97ab;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-theme] #root .sp2-what i{font-style:normal;color:#d9b779}
+html[data-theme] #root .sp2-pnl{font:700 17px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -33,8 +33,11 @@ export function PositionCard({ trade, onSell, selling, note }) {
         <div><dt>Qty</dt><dd>{trade.quantity}</dd></div>
         <div><dt>Bought</dt><dd>{price(trade.entry)}</dd></div>
         <div><dt>Now</dt><dd>{price(trade.lastPrice)}</dd></div>
-        <div><dt>Stop</dt><dd>{price(trade.stop)}</dd></div>
+        {trade.strategy === 'J'
+          ? <div className="pb-trail"><dt>Nifty stop</dt><dd>{price(trade.stop)}<i aria-hidden="true"> ↗</i></dd></div>
+          : <div><dt>Stop</dt><dd>{price(trade.stop)}</dd></div>}
       </dl>}
+    {!waiting && trade.strategy === 'J' && <p className="pb-line pb-trailnote">Trailing stop: moves with the Supertrend line on the Nifty chart, never back. This is a Nifty level, not an option price.</p>}
     {trade.real && trade.protected === false && !busy && <p className="pb-alert" role="alert">The stop is NOT confirmed. Check FYERS now.</p>}
     {note && <p className="pb-note" role="status">{note}</p>}
     <button type="button" className="pb-sell" disabled={busy || waiting} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : trade.real ? 'REAL SELL' : 'SELL'}</button>

@@ -22,7 +22,15 @@ export default function SpreadCard({ trade, onSell, selling, closed = false }) {
         </div>
         <span className={`pb-pnl ${gainTone}`}>{combined == null ? '—' : signed(combined)}</span>
       </header>
-      <h3 className="pb-contract">{spreadName(trade.kind)}<small>{optionName(buy.symbol).name} / {optionName(sell.symbol).name.replace('NIFTY ', '')}</small></h3>
+      <h3 className="pb-contract">{spreadName(trade.kind)}{optionName(buy.symbol).expiry && <small>{optionName(buy.symbol).expiry}</small>}</h3>
+      <div className="sp2-legs" role="list">
+        {[['BUY', buy, trade.now?.buy, legPnl?.buy, 'Bought', 'Now'], ['SELL', sell, trade.now?.sell, legPnl?.sell, 'Sold', 'Buy back']].map(([side, l, now, p, inWord, nowWord]) =>
+          <div key={side} role="listitem" className={`sp2-leg sp2-${side.toLowerCase()}`}>
+            <b className="sp2-side">{side}</b>
+            <div className="sp2-what"><strong>{optionName(l.symbol).name || l.symbol}</strong><small>{inWord} {plain(l.entry)} <i aria-hidden="true">→</i> {nowWord} {plain(now)}</small></div>
+            <span className={`sp2-pnl ${p == null ? '' : p >= 0 ? 'pb-up' : 'pb-down'}`}>{signed(p)}</span>
+          </div>)}
+      </div>
       {combined == null ? <p className="pb-line">Live prices are not fresh, so the result is not shown. Nothing is guessed.</p>
         : <dl className="pb-grid">
           <div><dt>Qty</dt><dd>{trade.quantity}</dd></div>
@@ -32,7 +40,6 @@ export default function SpreadCard({ trade, onSell, selling, closed = false }) {
         </dl>}
       <button type="button" className="pb-sell" disabled={busy} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : 'SELL BOTH LEGS'}</button>
       <details><summary>Details</summary>
-        <p className="pb-line">Buy leg {signed(legPnl?.buy)} · Sell leg {signed(legPnl?.sell)}</p>
         <p className="pb-line">Max profit {rupees(total(trade.maxProfit, trade))} · Break-even {plain(trade.breakEven)}</p>
       </details>
     </section>;
