@@ -21,7 +21,7 @@ import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
 import History, { dedupeHistory, TradeRows } from './History.jsx';
 import PositionsDayCard from './PositionsDayCard.jsx';
-import { dayBreakdown } from '../services/positionsDay.js';
+import { dayBreakdown, DAY_ROWS } from '../services/positionsDay.js';
 import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, isJRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import { FiltersPage, FilterButton, ActiveChips } from './FiltersPage.jsx';
@@ -337,7 +337,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       </PageGear></div>
     <ActiveChips value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf}/>
     <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={pf} defaults={POSITIONS_DEFAULTS} onChange={setPf} page="positions" counts={posCounts} resultCount={inSlot.length}/>
-    <div className="fyers-ref-segment fyers-ref-segment-five" role="tablist" aria-label="Positions">{[['open','Open',openTabCount],['core','13-Point',openCore],['scalp','Scalp',openScalp],['j','J',jOpenCount],['spread','Spread',showLocal?spreadOpen.length:0]].map(([key,label,count])=><button type="button" role="tab" aria-selected={slot===key} key={key} className={slot===key?'active':''} onClick={()=>setSlot(key)}><span>{label}{count>0&&<b className="seg-badge" aria-label={`${count} open`}>{count>99?'99+':count}</b>}</span></button>)}</div>
+    <div className="fyers-ref-segment fyers-ref-segment-five" role="tablist" aria-label="Positions">{[['open','Open',openTabCount],...DAY_ROWS.map(([k,label])=>[k,label,day.rows[k].closed+day.rows[k].open])].map(([key,label,count])=><button type="button" role="tab" aria-selected={slot===key} key={key} className={slot===key?'active':''} onClick={()=>setSlot(key)}><span>{label}{count>0&&<b className="seg-badge" aria-label={key==='open'?`${count} open`:`${count} today`}>{count>999?'999+':count}</b>}</span></button>)}</div>
     {slot==='open' && <section className="fyers-ref-open" aria-label="Open positions">
       <PositionsDayCard day={day} slot="open" mode="open"/>
       {pf.status==='closed' ? <p className="main-practice-note">The filter is set to closed trades only, so open trades are hidden.</p> : <>
