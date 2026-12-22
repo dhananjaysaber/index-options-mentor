@@ -19,7 +19,7 @@ import PositionAlertBanner from './PositionAlertBanner.jsx';
 import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
-import History, { dedupeHistory, TradeRows } from './History.jsx';
+import History, { dedupeHistory, TradeRows, VersionSummary } from './History.jsx';
 import PositionsDayCard from './PositionsDayCard.jsx';
 import { dayBreakdown, DAY_ROWS } from '../services/positionsDay.js';
 import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, isJRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
@@ -370,7 +370,7 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
       </section>}
       <section className="fyers-ref-journal fyers-ref-today-trades" hidden={slot==='spread' || pf.status==='open'} aria-label={`${slotName} trades closed ${rangeLabel}`}>
         <h2>Closed{pf.dates==='today'?'':' · '+rangeLabel} · {inSlot.length}</h2>
-        {inSlot.length ? <div className="history-panel history-panel-v2"><TradeRows trades={inSlot} everything={everyRecord}/></div>
+        {inSlot.length ? <div className="history-panel history-panel-v2">{slot==='scalp' && <VersionSummary trades={inSlot}/>}<TradeRows trades={inSlot} everything={everyRecord}/></div>
           : <p className="main-practice-note">{moneyFilter==='versions'?`No practice-version trade has closed ${rangeLabel}.`:`No ${moneyFilter==='real'?'Real money ':''}${slotName} trade has closed ${rangeLabel}.`}</p>}
       </section>
     </>}

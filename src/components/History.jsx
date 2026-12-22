@@ -133,9 +133,41 @@ function GroupRow({ group, onOpen }) {
       <span className="tr-s tr-r tr-gold">{group.items.length} versions · same setup</span>
       <span className="tr-n">{optionText(first)}</span>
       <span className={`tr-p ${toneOf(total)}`}>{signedMoney(total)}</span>
-      <span className="tr-s">all versions together</span>
+      <span className="tr-s">avg {signedMoney(total / group.items.length)} per version</span>
       <span className="tr-s tr-r">tap to see each ›</span>
     </button>
+  );
+}
+
+// Closed trades added up by the version of the rules that took them, best first. Shown on the Scalp tab.
+export function VersionSummary({ trades }) {
+  const rows = useMemo(() => {
+    const byName = new Map();
+    for (const trade of Array.isArray(trades) ? trades : []) {
+      if (!trade || resultExclusion(trade)) continue;
+      const name = versionName(trade);
+      const row = byName.get(name) || { name, count: 0, net: 0 };
+      row.count += 1;
+      row.net += Number.isFinite(Number(trade.pnl)) ? Number(trade.pnl) : 0;
+      byName.set(name, row);
+    }
+    return [...byName.values()].sort((a, b) => b.net - a.net);
+  }, [trades]);
+  if (rows.length < 2) return null;
+  const all = rows.reduce((sum, row) => sum + row.net, 0);
+  return (
+    <section className="tr-ver" aria-label="Result by version">
+      <div className="tr-ver-head"><span>By version</span><span>Trades</span><span>Net</span><span>Avg</span></div>
+      {rows.map(row => (
+        <div className="tr-ver-row" key={row.name}>
+          <span className="tr-ver-name">{row.name}</span>
+          <span className="tr-ver-n">{row.count}</span>
+          <span className={`tr-ver-net ${toneOf(row.net)}`}>{signedMoney(row.net)}</span>
+          <span className={`tr-ver-avg ${toneOf(row.net)}`}>{signedMoney(row.net / row.count)}</span>
+        </div>
+      ))}
+      <div className="tr-ver-row tr-ver-total"><span className="tr-ver-name">All versions</span><span className="tr-ver-n">{rows.reduce((n, row) => n + row.count, 0)}</span><span className={`tr-ver-net ${toneOf(all)}`}>{signedMoney(all)}</span><span /></div>
+    </section>
   );
 }
 
@@ -206,7 +238,7 @@ function GroupBody({ group, onOpen }) {
         <div className="tr-title">{optionText(first)}</div>
         <div className="tr-meta">{group.items.length} versions took this setup · {rowWhen(first.openedAt)}</div>
         <div className={`tr-big ${toneOf(total)}`}>{signedMoney(total)}</div>
-        <div className="tr-meta">All versions together. Each version is its own pretend account.</div>
+        <div className="tr-meta">All versions together · average {signedMoney(total / group.items.length)} per version. Each version is its own pretend account.</div>
       </div>
       <div className="tr-list">{group.items.map(trade => <TradeRow key={trade.id || `${trade.openedAt}|${trade.paperVariant}`} trade={trade} onOpen={() => onOpen({ trade })} />)}</div>
     </>
