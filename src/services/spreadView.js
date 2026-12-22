@@ -9,9 +9,9 @@ export { isSpreadRecord } from './journalFilters.js';
 export const spreadName = kind => (/BULL_CALL/.test(String(kind || '')) ? 'Bull call spread' : isBearPut(kind) ? 'Bear put spread' : 'Spread');
 
 export const rupees = value => (value == null || !Number.isFinite(Number(value))) ? '—'
-  : (Number(value) < 0 ? '−' : '') + '₹' + Math.abs(Number(value)).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  : (Number(value) < 0 ? '−' : '') + '₹' + Math.round(Math.abs(Number(value))).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 export const signed = value => (value == null || !Number.isFinite(Number(value))) ? '—'
-  : (Number(value) >= 0 ? '+' : '−') + '₹' + Math.abs(Number(value)).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  : (Number(value) >= 0 ? '+' : '−') + '₹' + Math.round(Math.abs(Number(value))).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 export const plain = value => (value == null || !Number.isFinite(Number(value))) ? '—' : Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 // Money the whole trade can lose or make, for one lot count: the server sends per-unit numbers.

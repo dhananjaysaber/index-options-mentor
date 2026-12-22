@@ -39,3 +39,7 @@ html[data-theme='light'] .up{color:#0c8a55}html[data-theme='light'] .down{color:
 .ts-g b{font:700 15px system-ui;white-space:nowrap}
 html[data-theme='light'] .ts{border-color:rgba(0,0,0,.1);background:#fff}
 html[data-theme='light'] .ts-h,html[data-theme='light'] .ts-g small{color:#5b6879}
+/* Big totals stay inside their box: the money column gets the room, digits are equal width. */
+.ts-g{grid-template-columns:minmax(0,.7fr) minmax(0,1.8fr) minmax(0,.9fr) minmax(0,1fr)}
+.ts-g b{font-variant-numeric:tabular-nums;font-size:clamp(12px,4vw,15px)}
+.ts>.ts-g>div{min-width:0;overflow:hidden}

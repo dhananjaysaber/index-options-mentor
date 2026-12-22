@@ -8,7 +8,7 @@ import useDesktop from '../hooks/useDesktop.js';
 import './PositionsBoard.css';
 
 const fetcher = (url, init) => fetch(url, init);
-const rupees = value => '₹' + Math.abs(Number(value)).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const rupees = value => '₹' + Math.round(Math.abs(Number(value))).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const price = value => (value != null && Number.isFinite(Number(value)) ? Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—');
 
 // One compact card per open trade. The Sell button is always top right, beside the live result.

@@ -33,3 +33,20 @@ html[data-theme] #root .pb-cellnote{display:block;margin-top:3px;opacity:.8}
 html[data-theme] #root .pb-tagrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 html[data-theme] #root .pb-tagrow .pb-chip{font-size:10px;letter-spacing:.06em;padding:3px 8px;border-radius:999px}
 html[data-theme] #root .pb-rules{font-style:normal;font-size:12px;opacity:.85;margin:2px 0}
+
+/* Numbers never change a card's height: whole rupees, equal-width digits, one line. */
+html[data-theme] #root .pb-card header{align-items:flex-start}
+html[data-theme] #root .pb-tagrow{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;white-space:nowrap;overflow:hidden}
+html[data-theme] #root .pb-tagrow strong{overflow:hidden;text-overflow:ellipsis}
+html[data-theme] #root .pb-pnl{font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-theme] #root .pb-line{overflow-wrap:anywhere}
+html[data-theme] #root .pb-card{min-width:0}
+/* Fixed three-row header: the result never pushes the name onto a second line, so the card keeps one height. */
+html[data-theme] #root .pb-card header{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:3px;align-items:center}
+html[data-theme] #root .pb-who,html[data-theme] #root .pb-act{display:contents}
+html[data-theme] #root .pb-tagrow{grid-column:1;grid-row:1}
+html[data-theme] #root .pb-pnl{grid-column:2;grid-row:1;justify-self:end}
+html[data-theme] #root .pb-rules{grid-column:1;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html[data-theme] #root .pb-who>span{grid-column:1;grid-row:3;min-width:0}
+html[data-theme] #root .pb-act .pb-sell{grid-column:2;grid-row:2 / 4;align-self:center;justify-self:end}
+html[data-theme] #root .pb-tagrow .pb-chip{flex:none;overflow:visible}

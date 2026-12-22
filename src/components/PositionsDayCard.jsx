@@ -1,7 +1,7 @@
 import { DAY_ROWS } from '../services/positionsDay.js';
 import './PositionsDay.css';
 
-const rupees = value => (value < 0 ? '−' : value > 0 ? '+' : '') + '₹' + Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const rupees = value => (value < 0 ? '−' : value > 0 ? '+' : '') + '₹' + Math.round(Math.abs(value)).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const tone = value => (value > 0 ? 'pd-up' : value < 0 ? 'pd-down' : '');
 
 // The totals for the tab you are on, then one table that adds up every tab. The last line is the sum of the rows above it.

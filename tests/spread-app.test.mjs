@@ -52,7 +52,7 @@ test('Analysis gives Spread its own group, away from Server practice', () => {
 test('exit wording and the status headline are plain', () => {
   assert.match(exitReasonText('SPREAD_STOP'), /half the net cost/);
   assert.match(exitReasonText('SPREAD_TARGET'), /60%/);
-  assert.equal(signed(-12.5), '−₹12.5');
+  assert.equal(signed(-12.5), '−₹13');
   assert.equal(headline(null, []), 'Waiting for the server’s first reading');
   assert.equal(headline({ state: 'READY', eligible: true, kind: 'BEAR_PUT_SPREAD' }, []), 'Ready · Bear put spread');
   assert.equal(spreadName('BULL_CALL_SPREAD'), 'Bull call spread');
