@@ -46,3 +46,10 @@ html[data-theme='light'] .ts-h,html[data-theme='light'] .ts-g small{color:#5b687
 
 /* The Analyse trade button was dark on dark, so it looked like an empty box. */
 html[data-theme] #root .history-trade-analysis button{color:#d9b779 !important;background:transparent !important;border:1px solid rgba(217,183,121,.4) !important;border-radius:12px;padding:10px 14px;font:600 14px Inter,system-ui,sans-serif}
+
+/* iPhone: the detail screen starts below the status bar, and Back stays put while the page scrolls. */
+.tr-screen{--tr-bg:#0b1220}
+html[data-theme='light'] .tr-screen{--tr-bg:#f6f8fb}
+.tr-screen::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--tr-bg);z-index:4}
+.tr-screen-in{padding-top:calc(env(safe-area-inset-top,0px) + 6px)}
+.tr-back{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:block;width:100%;min-height:44px;text-align:left;background:var(--tr-bg);padding:10px 0}
