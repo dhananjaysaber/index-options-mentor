@@ -1,6 +1,6 @@
 .tr-list{display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,.08)}
 
-.tr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#e8edf5;padding:8px 12px;font:inherit;cursor:pointer}
+.tr-row{display:grid;grid-template-columns:minmax(0,1fr) fit-content(52%);gap:2px 10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#e8edf5;padding:8px 12px;font:inherit;cursor:pointer}
 .tr-list>.tr-row:nth-child(even){background:rgba(255,255,255,.04)}
 .tr-s,.tr-n,.tr-p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tr-row:active{background:rgba(255,255,255,.05)}
