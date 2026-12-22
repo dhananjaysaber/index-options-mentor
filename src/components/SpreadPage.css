@@ -79,3 +79,8 @@
 .px-note{margin:0;font-size:13px;color:var(--gold)}
 .px-open .sp-card{margin:0;border-radius:18px;border-color:rgba(217,183,121,.25)}
 .px-page .sp-down{color:#ff8f98}.px-page .sp-up{color:#2ecc8f}
+.px-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.px-fold>summary::-webkit-details-marker{display:none}
+.px-fold>summary i{width:9px;height:9px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+.px-fold[open]>summary i{transform:rotate(-135deg)}
+.px-fold[open]>summary{margin-bottom:12px}

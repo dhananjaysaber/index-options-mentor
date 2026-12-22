@@ -107,10 +107,6 @@ export default function StrategiesScreen() {
           </>}
           {note && <p className="px-note" role="status">{note}</p>}
         </section>
-        <section className="px-card px-turn">
-          <div className="px-card-h"><span className="px-eyebrow">WHEN THE MARKET TURNS</span></div>
-          <div className="px-flow">{TURNS.map(([title, text], index) => <div key={title}><b>{index + 1}</b><strong>{title}</strong><span>{text}</span></div>)}</div>
-        </section>
       </div>
 
       <div className="px-col">
@@ -133,5 +129,9 @@ export default function StrategiesScreen() {
     <section className="px-card px-today"><div className="px-card-h"><span className="px-eyebrow">TODAY · TRADES</span></div>
       {closed.length ? <SpreadClosedRows trades={closed} /> : <p className="px-why">No spread has closed yet today.</p>}
     </section>
+    <details className="px-card px-turn px-fold">
+      <summary><span className="px-eyebrow">WHEN THE MARKET TURNS</span><i aria-hidden="true" /></summary>
+      <div className="px-flow">{TURNS.map(([title, text], index) => <div key={title}><b>{index + 1}</b><strong>{title}</strong><span>{text}</span></div>)}</div>
+    </details>
   </div>;
 }
