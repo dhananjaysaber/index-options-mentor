@@ -20,11 +20,11 @@ test('restored pre-v54 trading components remain in place', () => {
 });
 
 test('top strategy toggle is truly removed; existing Home/Scalp navigation persists', () => {
-  const app = read('src/AppV3.jsx');
+  const app = read('src/AppV3.jsx') + read('src/components/BottomNav.jsx');
   assert.doesNotMatch(app, /<StrategyModeBar|function StrategyModeBar|STRATEGY MODE/);
   assert.match(app, /className="premium-mobile-bottom-nav"/);
-  assert.match(app, /label="13-Point"/);
-  assert.match(app, /label="Scalp"/);
+  assert.match(app, /'Trade'/);
+  assert.match(app, /'Scalp'/);
   assert.match(app, /setStrategyMode\('core'\); navigate\('dashboard'\)/);
   assert.match(app, /setStrategyMode\('scalp'\); navigate\('dashboard'\)/);
   assert.doesNotMatch(app, /StockScanner|StockPaperPosition|strategyMode === 'stock'/);

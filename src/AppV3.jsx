@@ -19,6 +19,7 @@ import MentorFooter from './components/MentorFooter.jsx';
 import SettingsPanel from './components/SettingsPanel.jsx';
 import PhoneMenu from './components/PhoneMenu.jsx';
 import JTradePage from './components/JTradePage.jsx';
+import BottomNav from './components/BottomNav.jsx';
 import useJStatus from './hooks/useJStatus.js';
 import StrategiesScreen from './components/StrategiesScreen.jsx';
 import VersionsGuide from './components/VersionsGuide.jsx';
@@ -383,6 +384,14 @@ export default function AppV3() {
   const seenTrades = useRef(null);
   const seenSpreads = useRef(null);
   const spreadLive = useSpreadStatus();
+  const jNav = useJStatus();
+  // Open trades per screen, for the numbers on the bottom tabs.
+  const navCounts = (() => {
+    const mine = name => (server.trades || []).filter(t => t.strategy === name).length;
+    const core = Number(Boolean(corePosition)) + mine('CORE'), scalp = Number(Boolean(scalpPosition)) + mine('SCALP');
+    const j = (jNav.j?.open?.length || 0) + mine('J'), spread = spreadLive.spread?.open?.length || 0;
+    return { core, scalp, j, spread, all: openCards + j + spread };
+  })();
 
   // Tells you when your server buys or sells a practice trade. Display and sound only.
   useEffect(() => {
@@ -619,30 +628,9 @@ export default function AppV3() {
       </main>
       {modeModal && <ModeSettingsModal section={modeModal} settings={settings} onSave={setSettings} onClose={() => setModeModal(null)}/>}
 
-      <nav className="premium-mobile-bottom-nav" aria-label="Primary trading navigation">
-        <button type="button" className={view === 'dashboard' && strategyMode === 'core' ? 'active' : ''}
-          aria-current={view === 'dashboard' && strategyMode === 'core' ? 'page' : undefined}
-          onClick={() => { setStrategyMode('core'); navigate('dashboard'); }}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="trade" /></span><span>Trade</span>
-        </button>
-        <button type="button" className={view === 'dashboard' && strategyMode === 'scalp' ? 'active' : ''}
-          aria-current={view === 'dashboard' && strategyMode === 'scalp' ? 'page' : undefined}
-          onClick={() => { setStrategyMode('scalp'); navigate('dashboard'); }}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="scalp" /></span><span>Scalp</span>
-        </button>
-        <button type="button" className={view === 'strategies' ? 'active' : ''}
-          aria-current={view === 'strategies' ? 'page' : undefined} onClick={() => navigate('strategies')}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="strategies" /></span><span>Strategies</span>
-        </button>
-        <button type="button" className={view === 'jtrade' ? 'active' : ''}
-          aria-current={view === 'jtrade' ? 'page' : undefined} onClick={() => navigate('jtrade')}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="trade" /></span><span>J Trade</span>
-        </button>
-        <button type="button" className={view === 'position' ? 'active' : ''}
-          aria-current={view === 'position' ? 'page' : undefined} onClick={() => navigate('position')}>
-          <span className="premium-nav-icon" aria-hidden="true"><UiIcon name="positions" /></span><span>Positions{openCards ? ` · ${openCards}` : ''}</span>
-        </button>
-      </nav>
+      <BottomNav view={view} strategyMode={strategyMode} counts={navCounts}
+        onTrade={() => { setStrategyMode('core'); navigate('dashboard'); }} onScalp={() => { setStrategyMode('scalp'); navigate('dashboard'); }}
+        onStrategies={() => navigate('strategies')} onJ={() => navigate('jtrade')} onPositions={() => navigate('position')} />
 
       {view === 'dashboard' && (strategyMode === 'scalp'
         ? <ScalpFooter snapshot={snapshot} brokerStatus={brokerStatus} refreshing={refreshing} evaluation={scalpStatus} positionMentor={scalpMentor} />

@@ -92,10 +92,11 @@ test('a saved J trade shows its four readings at entry', () => {
 test('J is wired into every page: nav, menu, positions, settings, journal, desktop', () => {
   const app = read('AppV3.jsx');
   assert.match(app, /view === 'jtrade' && <JTradePage server={server}\/>/);
-  assert.match(app, /label="J Trade"/);
-  assert.match(app, /<span>J Trade<\/span>/);
-  assert.ok(app.indexOf('label="J Trade"') > app.indexOf('label="Strategies"') && app.indexOf('label="J Trade"') < app.indexOf('Positions {positionCount'));
-  assert.doesNotMatch(app.split('premium-mobile-bottom-nav')[1].split('</nav>')[0], /name="settings"/);
+  const nav = read('components/BottomNav.jsx');
+  assert.match(app, /onJ=\{\(\) => navigate\('jtrade'\)\}/);
+  assert.match(nav, /'J Trade'/);
+  assert.ok(nav.indexOf("'J Trade'") > nav.indexOf("'Strategies'") && nav.indexOf("'J Trade'") < nav.indexOf("'Positions'"));
+  assert.doesNotMatch(nav, /name="settings"/);
   assert.match(read('components/PhoneMenu.jsx'), /All settings[\s\S]*J Strategy settings/);
   const views = read('components/FyersReferenceViews.jsx');
   assert.match(views, /\['j','J'\]/);

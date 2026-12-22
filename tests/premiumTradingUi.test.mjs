@@ -17,7 +17,7 @@ test('premium trading CSS parses and has mobile-safe fixed action and nav cleara
 });
 
 test('premium trading navigation uses only the 13-point and scalp strategies', () => {
-  const app = read('src/AppV3.jsx');
+  const app = read('src/AppV3.jsx') + read('src/components/BottomNav.jsx');
   const main = read('src/main.jsx');
   const sw = read('public/sw.js');
   assert.match(app, /className="app-shell mentor-v2-shell research-v41-shell premium-fintech-shell premium-design-shell"/);
