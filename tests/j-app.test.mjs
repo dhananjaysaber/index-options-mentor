@@ -62,7 +62,7 @@ test('the four meters follow the leading side and the server’s own pass flags'
   assert.deepEqual(rows.map(row => row.tagText), ['PASS', 'PASS', 'PASS', 'PASS']);
   assert.deepEqual(rows.map(row => row.fill), [100, 100, 100, 100]);
   assert.equal(rows[0].hue, 'red');
-  assert.match(rows[2].capL, /Close 24,655/);
+  assert.match(rows[2].capL, /Last close 24,655/);
   assert.match(rows[2].capR, /S1 24,700/);
   assert.match(rows[3].capR, /lower 24,660/);
   assert.equal(headline(signal, []), 'Ready · Put (PE)');

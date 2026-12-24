@@ -1,5 +1,5 @@
 import { strategyName } from '../services/mainScreenPractice.js';
-import { protectionLines } from '../services/serverTradeDetails.js';
+import { protectionLines, protectionWaiting } from '../services/serverTradeDetails.js';
 
 const level = value => value != null && Number.isFinite(Number(value)) ? Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '—';
 const clockTime = value => value && !Number.isNaN(Date.parse(value)) ? new Date(value).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : null;
@@ -38,7 +38,7 @@ export default function ServerTradeCard({ trade, server }) {
         <div><dt>NIFTY stop</dt><dd>{level(details.underlyingStop)}</dd></div>
         <div><dt>NIFTY target</dt><dd>{level(details.underlyingTarget)}</dd></div>
       </dl>
-      <p>{bought ? `Bought at ${bought}. ` : ''}{trade.strategy === 'SCALP' && details.scalpMaxHoldMinutes ? `Time limit ${details.scalpMaxHoldMinutes} minutes. ` : ''}{protection.length ? protection.join(' · ') : 'Profit protection has not switched on yet.'}</p>
+      <p>{bought ? `Bought at ${bought}. ` : ''}{trade.strategy === 'SCALP' && details.scalpMaxHoldMinutes ? `Time limit ${details.scalpMaxHoldMinutes} minutes. ` : ''}{protection.length ? protection.join(' · ') : protectionWaiting(trade)}</p>
     </>}
     <button type="button" className="server-trade-sell" disabled={selling || trade.entry == null} onClick={() => server.sell(trade)}>{selling ? 'SELLING…' : trade.real ? 'REAL SELL' : 'PRACTICE SELL'}</button>
   </section>;

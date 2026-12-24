@@ -171,7 +171,7 @@ export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketData
         <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={scalpPosition} coreMentor={coreMentor} scalpMentor={scalpMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit} server={server}/></div>
       </div>
       <div className="fyers-ref-decision-column">
-        {server.trades.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
+        {server.trades.filter(trade=>trade.strategy==='CORE').map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
         {corePosition && <PositionAlertBanner position={corePosition} mentor={coreMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('core',{...meta,closedBy:'USER'})}/>}
         <FyersCoreDecision snapshot={snapshot} liveQuote={liveQuote} settings={settings} marketDataReady={marketDataReady} mode={mode} onDetail={()=>onNavigate('detail')} onTicket={()=>onNavigate('ticket')} serverPlan={check.plan} server={server} check={check} corePosition={corePosition}/>
         <FyersMarketContext snapshot={snapshot}/>
@@ -218,7 +218,7 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
         <div className="fyers-ref-desktop-positions"><FyersPositionStrip corePosition={corePosition} scalpPosition={position} coreMentor={coreMentor} scalpMentor={positionMentor} history={history} liveQuote={liveQuote} onOpen={()=>onNavigate('position')} onExit={onExit} server={server}/></div>
       </div>
       <div className="fyers-ref-decision-column">
-        {server.trades.map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
+        {server.trades.filter(trade=>trade.strategy==='SCALP').map(trade=><ServerTradeCard key={trade.id} trade={trade} server={server}/>)}
         {position && <><PositionAlertBanner position={position} mentor={positionMentor} alertsEnabled={alertsEnabled} onExit={meta=>onExit('scalp',{...meta,closedBy:'USER'})}/><LivePositionPanel position={position} onExit={meta=>onExit('scalp',meta)} history={history} snapshot={snapshot}/></>}
         <SetupCard approval={approval} label="Scalp decision" action={selectedSide ? `BUY ${selectedSide}` : 'WATCH'} contract={option.symbol || 'Waiting for candidate'} score={Number.isFinite(ev.score) ? ev.score : '—'} message={server.messages.SCALP}
           moneyRow={<><Value label="Entry" value={money(price)}/><Value label="Est. stop" value={money(scalpStop)} tone="danger"/><Value label="NIFTY target 1R" value={fmt(ev.target)} tone="positive"/><Value label="Max hold" value="12 min"/><Value label="Risk (est.)" value={risk ? '−' + rupees(risk.risk) : '—'} tone="danger"/><Value label="Reward 1R (est.)" value={risk ? '+' + rupees(risk.reward) : '—'} tone="positive"/><Value label="R:R" value="1.0"/><Value label="Cost" value={money(shown.premiumCost)}/></>}

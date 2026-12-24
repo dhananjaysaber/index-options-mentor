@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { boardGroups, gainOf } from '../services/positionsBoard.js';
 import { sellTrade } from '../services/moneyMode.js';
 import { strategyName } from '../services/mainScreenPractice.js';
-import { protectionLines } from '../services/serverTradeDetails.js';
+import { protectionLines, protectionWaiting } from '../services/serverTradeDetails.js';
 import { optionName, versionName } from '../services/desktopViews.js';
 import useDesktop from '../hooks/useDesktop.js';
 import './PositionsBoard.css';
@@ -43,7 +43,7 @@ export function PositionCard({ trade, onSell, selling, note }) {
     <button type="button" className="pb-sell" disabled={busy || waiting} onClick={() => onSell(trade)}>{busy ? 'SELLING…' : trade.real ? 'REAL SELL' : 'SELL'}</button>
     {trade.details && <details><summary>Details</summary>
       <p className="pb-line">{trade.details.side || ''} · NIFTY entry {price(trade.details.underlyingEntry)} · stop {price(trade.details.underlyingStop)} · target {price(trade.details.underlyingTarget)}</p>
-      <p className="pb-line">{protection.length ? protection.join(' · ') : 'Profit protection has not switched on yet.'}</p>
+      <p className="pb-line">{protection.length ? protection.join(' · ') : protectionWaiting(trade)}</p>
     </details>}
   </section>;
 }

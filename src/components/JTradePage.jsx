@@ -65,6 +65,7 @@ export default function JTradePage({ server }) {
       <div className={`jx-ring ${tone}`} style={{ '--d': score / 4 * 360 + 'deg' }} aria-label={`${score} of 4 conditions pass`}><div><b>{score}</b><small>of 4</small></div></div>
     </section>
 
+    {signal?.candleTime != null && <p className="jx-asof" role="note">These four read the last <b>closed</b> 5-minute candle ({clock(signal.candleTime)}–{clock(signal.candleTime + 300)}), so they change every 5 minutes, not with each price tick. Next reading about {clock(signal.candleTime + 600)}. The Nifty price at the top is live.</p>}
     <div className="jx-sl"><span>THE 4 CONDITIONS · {side === 'PE' ? 'PUT SIDE' : 'CALL SIDE'}</span><b>{score} of 4 pass</b></div>
     <div className="jx-meters">
       {rows.map(row => <div key={row.id} className={`jx-meter ${row.state}`}>

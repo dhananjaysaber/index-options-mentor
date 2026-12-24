@@ -94,13 +94,13 @@ export function meterRows(signal) {
       tagText: tag(rsiState, rsiAway, a => `${a.toFixed(1)} AWAY`), fill: rsiState === 'pass' ? 100 : r.rsi == null ? 0 : clamp((put ? (50 - r.rsi) / 20 : (r.rsi - 50) / 20) * 100),
       capL: r.rsi == null ? 'Waiting for the reading' : put ? 'Falls toward 0' : 'Rises toward 100', capR: `trigger ${put ? 30 : 70}` },
     { id: 'pivot', name: put ? 'Pivot S1' : 'Pivot R1', sub: put ? 'close below' : 'close above', state: pvState, icon: '🎯', hue: null, value: pvGap == null ? '—' : f0(Math.abs(pvGap)), unit: put ? 'pts vs S1' : 'pts vs R1',
-      needParts: [`Needs close `, `${put ? 'under' : 'over'} ${f0(level)}`, close == null ? '' : ` · it is ${f0(close)}`],
+      needParts: [`Needs close `, `${put ? 'under' : 'over'} ${f0(level)}`, close == null ? '' : ` · last close ${f0(close)}`],
       tagText: tag(pvState, pvAway, a => `${f0(a)} PTS AWAY`), fill: fill(pvState, pvAway, 80),
-      capL: close == null ? 'Waiting for yesterday’s levels' : `Close ${f0(close)}`, capR: level == null ? '' : `${put ? 'S1' : 'R1'} ${f0(level)}` },
+      capL: close == null ? 'Waiting for yesterday’s levels' : `Last close ${f0(close)}`, capR: level == null ? '' : `${put ? 'S1' : 'R1'} ${f0(level)}` },
     { id: 'band', name: 'Bollinger band', sub: put ? 'close below lower' : 'close above upper', state: bbState, icon: '〰', hue: null, value: bbGap == null ? '—' : f0(Math.abs(bbGap)), unit: put ? 'pts vs lower' : 'pts vs upper',
       needParts: [`Needs close `, `${put ? 'under' : 'over'} ${f0(band)}`, close == null ? '' : bbAway > 0 ? ` · ${f0(bbAway)} more to ${put ? 'fall' : 'rise'}` : ''],
       tagText: tag(bbState, bbAway, a => `${f0(a)} PTS AWAY`), fill: fill(bbState, bbAway, 60),
-      capL: close == null ? 'Waiting for the reading' : `Close ${f0(close)}`, capR: band == null ? '' : `${put ? 'lower' : 'upper'} ${f0(band)}` }
+      capL: close == null ? 'Waiting for the reading' : `Last close ${f0(close)}`, capR: band == null ? '' : `${put ? 'lower' : 'upper'} ${f0(band)}` }
   ];
 }
 
