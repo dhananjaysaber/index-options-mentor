@@ -153,10 +153,14 @@ class Journal:
             metadata = dict(db.execute("SELECT key,value FROM metadata"))
         return {"ok": True, "storage": "sqlite", **counts, "maintenance": metadata}
 
-    def list_trades(self, limit=500):
+    def list_trades(self, limit=500, offset=0):
+        # One page of closed trades, newest first. "total" is every closed trade, so the app can load the older pages.
+        limit = max(1, min(1000, int(limit)))
+        offset = max(0, int(offset or 0))
         with self.connection() as db:
-            rows = db.execute("SELECT payload FROM trades WHERE closed=1 ORDER BY event_at DESC,id LIMIT ?", (max(1, min(1000, int(limit))),))
-            return {"ok": True, "trades": [json.loads(row[0]) for row in rows]}
+            total = db.execute("SELECT COUNT(*) FROM trades WHERE closed=1").fetchone()[0]
+            rows = db.execute("SELECT payload FROM trades WHERE closed=1 ORDER BY event_at DESC,id LIMIT ? OFFSET ?", (limit, offset))
+            return {"ok": True, "trades": [json.loads(row[0]) for row in rows], "total": total, "offset": offset}
 
     def import_trades(self, trades):
         if not isinstance(trades, list) or len(trades) > 1000:

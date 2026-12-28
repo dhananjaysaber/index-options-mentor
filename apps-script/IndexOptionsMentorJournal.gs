@@ -59,7 +59,7 @@ function doPost(e) {
 
     if (payload.action === 'health') return health_();
     if (payload.action === 'journal_receipt') return journalReceipt_(payload.tradeId, payload.eventId);
-    if (payload.action === 'list_trades') return json_({ ok: true, trades: listTrades_(payload.limit || 500) });
+    if (payload.action === 'list_trades') { const page = listTrades_(payload.limit || 500, payload.offset || 0); return json_({ ok: true, trades: page.trades, total: page.total, offset: page.offset }); }
     if (payload.action === 'journal_event') return saveJournalEvent_(payload.event);
     if (payload.action === 'setup_decision') return saveSetupDecision_(payload.setup);
     return json_({ ok: false, error: 'Unknown journal action.' });
@@ -350,16 +350,18 @@ function appendJourney_(sheet, event) {
   sheet.appendRow(JOURNEY_HEADERS.map(header => row[header] !== undefined && row[header] !== null ? row[header] : ''));
 }
 
-function listTrades_(limit) {
+function listTrades_(limit, offset) {
   const sheet = getSpreadsheet_().getSheetByName(TRADES_SHEET);
-  if (!sheet || sheet.getLastRow() < 2) return [];
+  if (!sheet || sheet.getLastRow() < 2) return { trades: [], total: 0, offset: 0 };
 
   const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, TRADE_HEADERS.length).getValues();
-  return rows
+  const closed = rows
     .map(values => objectFromRow_(TRADE_HEADERS, values))
     .filter(row => row.trade_id && String(row.status).toUpperCase() === 'CLOSED' && row.closed_at)
-    .sort((a, b) => new Date(b.closed_at).getTime() - new Date(a.closed_at).getTime())
-    .slice(0, Math.max(1, Math.min(1000, Number(limit) || 500)))
+    .sort((a, b) => new Date(b.closed_at).getTime() - new Date(a.closed_at).getTime());
+  const start = Math.max(0, Math.floor(Number(offset) || 0));
+  const trades = closed
+    .slice(start, start + Math.max(1, Math.min(1000, Number(limit) || 500)))
     .map(row => {
       const stored = parseJson_(row.trade_json) || {};
       return {
@@ -417,6 +419,7 @@ function listTrades_(limit) {
       exitMentorState: row.exit_mentor_state
       };
     });
+  return { trades, total: closed.length, offset: start };
 }
 
 function ensureSheet_(ss, name, headers) {

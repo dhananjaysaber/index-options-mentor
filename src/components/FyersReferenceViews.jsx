@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { classifyResearchSetup, calculateSimulationSizing } from '../engine/researchStrategy.js';
 import { scalpScreenStop } from '../engine/scalpPremiumEstimate.js';
 import { calculateTradeAmountSizing } from '../engine/tradeAmount.js';
@@ -19,12 +19,14 @@ import PositionAlertBanner from './PositionAlertBanner.jsx';
 import { chartPosition } from '../services/serverTradeDetails.js';
 import LivePositionPanel from './LivePositionPanel.jsx';
 import { freshOptionMark } from '../services/optionQuoteFreshness.js';
+import JournalSummary from './JournalSummary.jsx';
 import History, { dedupeHistory, TradeRows, VersionSummary } from './History.jsx';
 import PositionsDayCard from './PositionsDayCard.jsx';
 import { dayBreakdown, DAY_ROWS } from '../services/positionsDay.js';
 import { journalPeriod, filterJournal, strategyFilters, SOURCE_FILTERS, TAG_FILTERS, isScalpRecord, isSpreadRecord, isJRecord, moneyType, sourceName, totalGroup, todaysPositions } from '../services/journalFilters.js';
 import JournalInsights from './JournalInsights.jsx';
 import { FiltersPage, FilterButton, ActiveChips } from './FiltersPage.jsx';
+import { loadRemotePage, loadAllRemoteTrades } from '../services/tradeJournal.js';
 import { useKeptFilters } from '../services/keptFilters.js';
 import { VersionBoard } from './VersionBoard.jsx';
 import { DEFAULT_FILTERS, POSITIONS_DEFAULTS, applyFilters, dateRange, istDay, sortTrades, positionsSummary, positionsClosedRows, positionsSpreadRows } from '../services/filterSheet.js';
@@ -377,8 +379,13 @@ export function FyersPositions({ defaultSlot = 'core', corePosition, scalpPositi
   </div>;
 }
 // The Journal and Trade Archive are the same screen showing different dates.
-export function FyersJournal({ history, onNavigate, archive = false }) {
+export function FyersJournal({ history: savedHistory, onNavigate, archive = false }) {
   const [f,setF]=useKeptFilters(archive?'archive':'journal', DEFAULT_FILTERS);
+  // The phone keeps the latest 1,000 trades. "Load all" reads every older one from the journal, for this view only.
+  const [older,setOlder]=useState({ trades:[], total:null, state:'idle', done:0 });
+  useEffect(()=>{ let live=true; loadRemotePage(1,0).then(r=>{ if(live&&r.total!=null) setOlder(o=>({...o,total:r.total})); }).catch(()=>{}); return ()=>{ live=false; }; },[]);
+  const loadAll=()=>{ setOlder(o=>({...o,state:'loading',done:0})); loadAllRemoteTrades((done,total)=>setOlder(o=>({...o,done,total:total??o.total}))).then(r=>setOlder({ trades:r.trades, total:r.total, state:r.trades.length?'done':'none', done:r.trades.length })).catch(()=>setOlder(o=>({...o,state:'failed'}))); };
+  const history=older.trades.length?[...savedHistory,...older.trades]:savedHistory;
   const [sheet,setSheet]=useState(false);
   const {source,strategy,tag}=f;
   const desktop=useDesktop();
@@ -399,6 +406,7 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
   const range=dateRange(f);
   const rangeText=range?(range[0]===range[1]?range[0]:`${range[0]} to ${range[1]}`):'all dates';
   const pickBoard=(by,key)=>setF(v=>by==='version'?{...v,version:v.version===key?'all':key}:by==='filter'?{...v,check:v.check===key?'any':key}:{...v,strategy:v.strategy===({'13-point':'core',Scalp:'scalp',Spread:'spread','J Strategy':'j'}[key]||key)?'all':({'13-point':'core',Scalp:'scalp',Spread:'spread','J Strategy':'j'}[key]||key)});
+  const summaryRows=applyFilters(filterJournal(everyRow,{strategy:'all',source,tag}),{...f,strategy:'all',version:'all',check:'any'});
   const counts={all:everyRow.length,practice:mineRows.filter(r=>moneyType(r)!=='Real money').length,real:mineRows.filter(r=>moneyType(r)==='Real money').length,versions:versionRows.length};
 
   return <div className={`fyers-ref-page fyers-ref-journal${desktop?' dv-page':''}`}><div className="fyers-ref-journal-title"><h1>{archive?'Trade Archive':'Trade journal'}</h1><p>{archive?'Trades before 30 Nov 2026':'Trades from 30 Nov 2026'}</p></div>
@@ -407,6 +415,16 @@ export function FyersJournal({ history, onNavigate, archive = false }) {
       <FilterButton value={f} onOpen={()=>setSheet(true)}/></div>
     <ActiveChips value={f} onChange={setF} archive={archive}/>
     <FiltersPage open={sheet} onClose={()=>setSheet(false)} value={f} onChange={setF} page="journal" archive={archive} counts={counts} resultCount={filtered.length}/>
+    {(savedHistory.length>=1000 || (older.total!=null && older.total>savedHistory.length) || older.state!=='idle') && <section className="jload" aria-live="polite">
+      {older.state==='loading' ? <p>Loading every trade… <b>{older.done.toLocaleString('en-IN')}</b>{older.total?` of ${older.total.toLocaleString('en-IN')}`:''}</p>
+        : older.state==='done' ? <p>Showing <b>all {everyRow.length.toLocaleString('en-IN')}</b> trades. Older ones are read from the journal each time and are not kept on this phone.</p>
+        : older.state==='failed' ? <p>The journal did not answer. <button type="button" onClick={loadAll}>Try again</button></p>
+        : older.state==='none' ? <p>The journal sent no older trades.</p>
+        : <p>Showing the latest <b>{savedHistory.length.toLocaleString('en-IN')}</b>{older.total?` of ${older.total.toLocaleString('en-IN')}`:''} trades. <button type="button" onClick={loadAll}>Load all trades</button></p>}
+    </section>}
+    <JournalSummary trades={summaryRows} tab={f.kind==='real'?'real':f.strategy} selected={f.version!=='all'?f.version:''}
+      onTab={key=>setF(v=>key==='real'?{...v,kind:'real',strategy:'all',version:'all',check:'any'}:{...v,kind:v.kind==='real'?'all':v.kind,strategy:key,version:'all',check:'any'})}
+      onVersion={key=>{ if(/^(other|own|real):/.test(key)) return; setF(v=>({...v,version:v.version===key?'all':key})); }}/>
     {!archive && money==='versions' && <VersionBoard trades={boardRows} sort={f.sort} minTrades={f.small?7:0} rangeText={rangeText} selected={f.check!=='any'?f.check:f.version!=='all'?f.version:''} onPick={pickBoard}/>}
     {desktop ? <DesktopJournal rows={sortTrades(applyFilters(filterJournal(money==='all'?everyRow:money==='versions'?versionRows:moneyRows,{strategy,source,tag}),{...f,strategy:'all'}),f.sort==='most'?'newest':f.sort)} archive={archive}/> : <>
     <div className="fyers-ref-journal-layout"><History showSpread={!archive} order={f.sort==='newest'||f.sort==='most'?'':f.sort} history={filtered} allRecords={everyRow} emptyText={rows.length?'No trades match these filters.':archive?'No archived trades have loaded yet.':'No completed trades from 30 Nov yet. Older trades are in Trade Archive, in the ☰ menu.'}/><JournalInsights trades={filtered} onNavigate={page=>onNavigate(archive&&page==='analysis'?'archive-analysis':page)}/></div>

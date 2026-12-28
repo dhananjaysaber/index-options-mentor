@@ -45,6 +45,21 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self.journal.health()['events'], 1)
         self.assertEqual(Journal(self.file).list_trades()['trades'][0]['exit'], 110)
 
+    def test_trades_come_back_in_pages_with_the_full_count(self):
+        for number in range(7):
+            closed = event(trade_id=f'page-{number}')
+            closed['trade']['closedAt'] = f'2026-12-2{number}T10:00:00+00:00'
+            self.journal.event(closed)
+        first = self.journal.list_trades(3, 0)
+        second = self.journal.list_trades(3, 3)
+        third = self.journal.list_trades(3, 6)
+        self.assertEqual((first['total'], second['total'], third['total']), (7, 7, 7))
+        ids = [t['id'] for page in (first, second, third) for t in page['trades']]
+        self.assertEqual(len(ids), 7)
+        self.assertEqual(len(set(ids)), 7)
+        self.assertEqual(self.journal.list_trades(3, 100)['trades'], [])
+        self.assertEqual(self.journal.list_trades(500)['trades'][0]['id'], first['trades'][0]['id'])
+
     def test_late_open_and_competing_close_preserve_final_exit(self):
         closed = event()
         self.journal.event(closed)

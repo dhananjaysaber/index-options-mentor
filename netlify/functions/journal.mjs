@@ -57,7 +57,8 @@ export default async (request) => {
     }
 
     const limit = Math.max(1, Math.min(1000, Number(url.searchParams.get('limit')) || 500));
-    return forwardToSheet({ action: 'list_trades', limit });
+    const offset = Math.max(0, Math.min(1000000, Math.floor(Number(url.searchParams.get('offset')) || 0)));
+    return forwardToSheet({ action: 'list_trades', limit, offset });
   }
 
   if (request.method === 'POST') {

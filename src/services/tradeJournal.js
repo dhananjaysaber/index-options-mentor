@@ -118,21 +118,48 @@ export function stopTradeJournalBridge() {
   durableHandler=null;
 }
 
-export async function loadRemoteTrades(limit = 500) {
+/** One page of closed trades from the journal, newest first. "total" is how many the journal holds (when it says). */
+export async function loadRemotePage(limit = 500, offset = 0, timeoutMs = 7000) {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 7000);
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${API_URL}?limit=${Math.max(1, Math.min(1000, Number(limit) || 500))}`, {
+    const size = Math.max(1, Math.min(1000, Number(limit) || 500));
+    const start = Math.max(0, Math.floor(Number(offset) || 0));
+    const response = await fetch(`${API_URL}?limit=${size}${start ? `&offset=${start}` : ''}`, {
       method: 'GET',
       cache: 'no-store',
       signal: controller.signal
     });
-    if (!response.ok) return [];
+    if (!response.ok) return { trades: [], total: null };
     const data = await response.json().catch(() => ({}));
-    return Array.isArray(data?.trades) ? data.trades.filter(trade => trade?.id && trade?.closedAt) : [];
+    return {
+      trades: Array.isArray(data?.trades) ? data.trades.filter(trade => trade?.id && trade?.closedAt) : [],
+      total: Number.isFinite(Number(data?.total)) ? Number(data.total) : null,
+      paged: Number.isFinite(Number(data?.total))
+    };
   } finally {
     window.clearTimeout(timeout);
   }
+}
+
+export async function loadRemoteTrades(limit = 500) {
+  return (await loadRemotePage(limit, 0)).trades;
+}
+
+/** Every closed trade the journal holds, one page at a time. Kept in memory only; nothing here is saved on the phone. */
+export async function loadAllRemoteTrades(onProgress, pageSize = 500) {
+  const trades = [];
+  let total = null;
+  for (let page = 0; page < 400; page += 1) {
+    const result = await loadRemotePage(pageSize, trades.length, 20000);
+    if (result.total != null) total = result.total;
+    // A journal that does not report its size also ignores the offset, so a repeated first page means "no older trades".
+    if (page > 0 && !result.paged) break;
+    trades.push(...result.trades);
+    onProgress?.(trades.length, total);
+    if (result.trades.length < pageSize || (total != null && trades.length >= total)) break;
+  }
+  return { trades, total };
 }
 
 function readActivePositions() {

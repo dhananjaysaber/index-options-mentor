@@ -130,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
             if action == "health":
                 result = journal.health()
             elif action == "list_trades":
-                result = journal.list_trades(payload.get("limit", 500))
+                result = journal.list_trades(payload.get("limit", 500), payload.get("offset", 0))
             elif action == "journal_event":
                 result = journal.event(payload.get("event", {}))
             elif action == "setup_decision":
