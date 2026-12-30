@@ -62,20 +62,18 @@ export default function StrategiesScreen() {
   const day = spread?.dayResult;
   const canTake = Boolean(proposal && !spread?.blocked && !busy.take);
   return <div className="fyers-ref-page strat-page px-page">
-    <section className="px-hero">
+    <section className="px-hero px-compact">
       <svg className="px-waves" viewBox="0 0 900 260" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 190C150 120 260 250 430 190S720 90 900 150V260H0Z" fill="#d9b779" fillOpacity=".07" />
         <path d="M0 215C160 160 290 262 450 214S740 130 900 190V260H0Z" fill="#d9b779" fillOpacity=".08" />
         <path d="M0 238C170 200 320 270 470 238S760 180 900 226V260H0Z" fill="#d9b779" fillOpacity=".1" />
         <path d="M0 238C170 200 320 270 470 238S760 180 900 226" fill="none" stroke="#d9b779" strokeOpacity=".5" strokeWidth="1.5" />
       </svg>
-      <div className="px-hero-top"><span className="px-eyebrow">STRATEGY</span><span className="strat-pill">PRACTICE ONLY</span></div>
-      <h1 className="px-title">Spread</h1>
-      <p className="px-lede">Defined risk on every trade. One spread for each market state, and no trade when the market is choppy.</p>
+      <div className="px-hero-top"><h1 className="px-title">Spread</h1><span className="strat-pill">PRACTICE ONLY</span></div>
       <div className="px-states" aria-label="Market state">{STATES.map(state => <div key={state.key} className={'px-state' + (on === state.key ? ' on' : '')}>
-        <small>{state.label}{on === state.key ? ' · now' : ''}</small><strong>{state.name}</strong></div>)}</div>
+        <small>{state.label.replace('Market ', '').replace('Choppy or unclear', 'Choppy').replace(/^./, c => c.toUpperCase())}{on === state.key ? ' · now' : ''}</small><strong>{state.name}</strong></div>)}</div>
       <div className="px-ribbon">
-        <div role="status"><span>STATUS</span><strong>{statusText(spread, problem)}</strong></div>
+        <div role="status"><span>STATUS</span><strong>{statusText(spread, problem)}{open.length > 1 ? ` · ${open.length} open` : ''}</strong></div>
         <div><span>DAY RESULT</span><strong className={day == null ? '' : day >= 0 ? 'sp-up' : 'sp-down'}>{day == null ? '—' : signed(day)}</strong></div>
         <div><span>FLIPS</span><strong>{spread ? `${spread.flips} of ${plain(settings.spreadFlipsPerDay)}` : '—'}</strong></div>
       </div>
@@ -95,7 +93,7 @@ export default function StrategiesScreen() {
               <div><span>BUY LEG</span><strong>{proposal.buy.symbol}</strong><small>Ask {plain(proposal.buy.ask)}</small></div>
               <div><span>SELL LEG</span><strong>{proposal.sell.symbol}</strong><small>Bid {plain(proposal.sell.bid)}</small></div>
             </div>
-            <div className="px-facts"><div><span>Cost (max loss)</span><b>{rupees(proposal.maxLoss)}</b></div><div><span>Max profit</span><b className="sp-up">{rupees(proposal.maxProfit)}</b></div>
+            <div className="px-facts"><div><span>Amount required</span><b>{rupees(proposal.maxLoss)}</b></div><div><span>Max loss</span><b>{rupees(proposal.maxLoss)}</b></div><div><span>Max profit</span><b className="sp-up">{rupees(proposal.maxProfit)}</b></div>
               <div><span>Break-even</span><b>{plain(proposal.breakEven)}</b></div><div><span>Lots</span><b>{proposal.lots}</b></div></div>
             <p className="px-why"><b>Why:</b> the market is {proposal.side === 'CE' ? 'up' : 'down'}, trend and VWAP agree, both legs trade tightly, and the reward is {ratioText(proposal.ratio).replace(' : 1', '')}× the risk.</p>
             <button type="button" className="px-take" disabled={!canTake} onClick={() => take(proposal)}>{busy.take ? 'BUYING…' : 'TAKE THIS TRADE'}</button>
@@ -111,9 +109,16 @@ export default function StrategiesScreen() {
 
       <div className="px-col">
         <section className="px-card">
-          <div className="px-card-h"><span className="px-eyebrow">BEFORE IT ENTERS</span><span className="px-tag">ALL MUST PASS</span></div>
-          <ol className="px-checks">{checkRows(signal, proposal, settings.spreadMinRewardRisk).map(row => <li key={row.key} className={'px-' + row.state}><Tick state={row.state} />
-            <div><strong>{row.name}</strong><span>{row.text}</span></div></li>)}</ol>
+          {(() => {
+            const rows = checkRows(signal, proposal, settings.spreadMinRewardRisk);
+            const passed = rows.filter(row => row.state === 'pass').length, waiting = rows.filter(row => row.state !== 'pass');
+            return <>
+              <div className="px-card-h"><span className="px-eyebrow">BEFORE IT ENTERS</span><span className="px-tag">{passed} OF {rows.length} PASS</span></div>
+              <ol className="px-checks px-checks-compact">{rows.map(row => <li key={row.key} className={'px-' + row.state} title={row.text}><Tick state={row.state} />
+                <strong>{row.name}</strong></li>)}</ol>
+              <small className="px-checks-note">{waiting.length ? `Waiting on: ${waiting.map(row => row.name).join(' · ')}. All must pass.` : 'Every check passes.'}</small>
+            </>;
+          })()}
         </section>
         <section className="px-card">
           <div className="px-card-h"><span className="px-eyebrow">YOUR LIMITS</span></div>

@@ -204,7 +204,7 @@ function plainLines(trade) {
   const isSpread = strategyKey(trade) === 'spread';
   const r = isSpread ? spreadR(trade) : Number(trade.rAchieved);
   const story = isSpread ? spreadStrikes(trade) : null;
-  if (story) lines.push(`It bought ${story.bought} and sold ${story.sold}${story.gap ? `, ${story.gap}` : ''}. The most it could lose was ₹${formatMoney(spreadRisk(trade).maxLoss)}, which is also the money needed to open it.`);
+  if (story) lines.push(`It bought ${story.bought} and sold ${story.sold}${story.gap ? `, ${story.gap}` : ''}. The amount required to open it was ₹${formatMoney(spreadRisk(trade).maxLoss)}, and that is also the most it could lose.`);
   if (Number.isFinite(r) && r !== 0) lines.push(`${formatR(r).replace('-', '−')} means it ${r > 0 ? 'made' : 'lost'} about ${Math.abs(r).toFixed(2)} times the amount ${isSpread ? 'paid to open it' : 'planned to be risked'}.`);
   if (Number(trade.peakUnrealizedPnl) > 0) lines.push(`The highest profit seen while it was open was ₹${formatMoney(trade.peakUnrealizedPnl)}${trade.peakAt ? ` at ${clockOf(trade.peakAt)}` : ''}.`);
   if (strategyKey(trade) === 'j' && Number(trade.maxProfitGivebackPnl) > 0) lines.push(`It sold ₹${formatMoney(trade.maxProfitGivebackPnl)} below its best, because J sells on the trailing Nifty stop, not on a profit target.`);
@@ -256,12 +256,12 @@ function TradeBody({ trade, everything }) {
   const twin = matchingCopy(trade, everything || []);
   const spread = strikeSpread(trade);
   const strikes = spread ? spreadStrikes(trade) : null;
-  const rValue = spread ? spreadR(trade) : (trade.rAchieved != null && Number.isFinite(Number(trade.rAchieved)) ? Number(trade.rAchieved) : null);
+  const rValue = spread ? spreadR(trade) : (Number.isFinite(Number(trade.rAchieved)) ? Number(trade.rAchieved) : null);
   const facts = [
     ...(strikes ? [['Bought', strikes.bought], ['Sold', strikes.sold]] : []),
     ['Bought → Sold', `₹${formatMoney(trade.entry)} → ${excluded === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}${spread ? ' (net, per unit)' : ''}`],
     ['Quantity', trade.quantity ?? '—'],
-    ...(spread ? [['Money needed to open', `₹${formatMoney(spreadRisk(trade).maxLoss)}`]] : []),
+    ...(spread ? [['Amount required', `₹${formatMoney(spreadRisk(trade).maxLoss)}`]] : []),
     ['Result in R', rValue != null ? formatR(rValue).replace('-', '−') : '—'],
     ['Held', heldText(trade)],
     ['Why it closed', closeReason(trade)],
@@ -304,7 +304,8 @@ export function TradeDetails({ trade, showAnalysis = true }) {
         ) : strategyKey(trade) === 'spread' ? (
           <>
             <Metric label="Strategy" value={/BEAR_PUT/.test(String(trade.spreadKind)) ? 'Bear put spread' : 'Bull call spread'} />
-            <Metric label="Net cost (max loss)" value={`₹${formatMoney(spreadRisk(trade).maxLoss)}`} />
+            <Metric label="Amount required" value={`₹${formatMoney(spreadRisk(trade).maxLoss)}`} />
+            <Metric label="Max loss" value={`₹${formatMoney(spreadRisk(trade).maxLoss)}`} />
             <Metric label="Max profit" value={`₹${formatMoney(spreadRisk(trade).maxProfit)}`} />
             <Metric label="Break-even" value={formatNumber(trade.breakEven)} />
             <Metric label="Reward : risk" value={spreadRewardRisk(trade) == null ? '—' : `${spreadRewardRisk(trade).toFixed(2)} : 1`} />

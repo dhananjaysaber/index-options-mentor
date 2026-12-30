@@ -97,7 +97,7 @@ class SpreadPractice:
         """Only the six named limits, each a sensible number. A bad value changes nothing."""
         if not isinstance(changes, dict) or not changes or set(changes) - set(DEFAULT_LIMITS):
             raise ValueError('INVALID_SETTINGS')
-        bounds = {'riskPerTrade': (500, 100000), 'minRewardRisk': (1, 5), 'flipsPerDay': (0, 5), 'dailyLossLimit': (500, 500000),
+        bounds = {'riskPerTrade': (500, 100000), 'minRewardRisk': (1, 5), 'flipsPerDay': (0, 10), 'dailyLossLimit': (500, 500000),
                   'noNewAfter': (9 * 60 + 30, 15 * 60), 'closeAllBy': (9 * 60 + 30, FORCED_CLOSE[0] * 60 + FORCED_CLOSE[1])}
         for key, value in changes.items():
             if type(value) not in (int, float) or isinstance(value, bool) or value != value or not bounds[key][0] <= value <= bounds[key][1]:

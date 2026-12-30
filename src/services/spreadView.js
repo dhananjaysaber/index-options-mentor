@@ -61,7 +61,7 @@ export const clockText = minutes => {
 export const LIMITS = [
   { key: 'spreadRiskPerTrade', label: 'Risk per trade', step: 500, min: 500, max: 100000, show: rupees },
   { key: 'spreadMinRewardRisk', label: 'Minimum reward : risk', step: 0.5, min: 1, max: 5, show: ratioText },
-  { key: 'spreadFlipsPerDay', label: 'Flips per day', step: 1, min: 0, max: 5, show: plain },
+  { key: 'spreadFlipsPerDay', label: 'Flips per day', step: 1, min: 0, max: 10, show: plain },
   { key: 'spreadDailyLossLimit', label: 'Daily loss limit', step: 1000, min: 1000, max: 500000, show: rupees },
   { key: 'spreadNoNewAfter', label: 'New trades until', step: 15, min: 570, max: 900, show: clockText },
   { key: 'spreadCloseAllBy', label: 'Everything closed by', step: 15, min: 570, max: 915, show: clockText }
