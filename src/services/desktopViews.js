@@ -70,10 +70,15 @@ export const strategyName = trade => (isJRecord(trade) ? 'J Strategy' : isSpread
 // saved at entry. Older trades are named from what was saved; nothing is guessed.
 export function versionName(trade) {
   const tags = Array.isArray(trade?.entryFilters) ? trade.entryFilters.filter(tag => typeof tag === 'string' && tag.includes(' · ')) : [];
+  // A practice version that adds no extra check (looser profit rule, early profit lock, the stop-fill tests) is tagged
+  // "standard" by its entry rules. The server also saves the version's own name, so that name decides the label.
+  const saved = typeof trade?.paperVariant === 'string' && trade.paperVariant.includes(' · ') ? trade.paperVariant : '';
   if (tags.length) {
     const [first, ...rest] = tags;
-    return [first, ...rest.map(tag => tag.split(' · ').slice(1).join(' · '))].join(' + ');
+    const name = [first, ...rest.map(tag => tag.split(' · ').slice(1).join(' · '))].join(' + ');
+    return saved && /· standard$/.test(name) ? saved : name;
   }
+  if (saved) return saved;
   const source = tradeSource(trade);
   if (source.startsWith('research')) return `${strategyName(trade)} · background test`;
   if (whoBought(trade) === 'You tapped') return `${strategyName(trade)} · bought by hand`;

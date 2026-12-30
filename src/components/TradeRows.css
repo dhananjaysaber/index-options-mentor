@@ -6,6 +6,8 @@
 .tr-row:active{background:rgba(255,255,255,.05)}
 .tr-s{font-size:10.5px;letter-spacing:.02em;color:#8b97ab}
 .tr-r{text-align:right}
+/* A long version name wraps onto a second line instead of being cut off. */
+.tr-s.tr-tag{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 .tr-gold{color:#e0b44c}
 .tr-n{font-size:14px;font-weight:600}
 .tr-p{font-size:14px;font-weight:700;text-align:right}

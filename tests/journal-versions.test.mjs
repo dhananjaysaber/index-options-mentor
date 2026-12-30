@@ -27,3 +27,13 @@ test('a paper variant trade is listed in its own box, not with your practice tra
   assert.deepEqual(rowsFor([mine, variant], 'mine').map(t => t.id), ['practice:a']);
   assert.deepEqual(rowsFor([mine, variant], 'variants').map(t => t.id), ['practice:b']);
 });
+
+test('a practice version with no extra check shows its own name, not "standard"', () => {
+  const base = { strategyFamily: 'SCALP', serverPractice: true, entryFilters: ['Scalp · standard'] };
+  assert.equal(versionName({ ...base, paperVariant: 'Scalp · looser profit rule' }), 'Scalp · looser profit rule');
+  assert.equal(versionName({ ...base, paperVariant: 'Scalp · early profit lock' }), 'Scalp · early profit lock');
+  assert.equal(versionName({ ...base, paperVariant: 'Scalp · wider gap + quicker fallback' }), 'Scalp · wider gap + quicker fallback');
+  assert.equal(versionName({ ...base, paperVariant: 'Scalp · standard' }), 'Scalp · standard');
+  assert.equal(versionName({ strategyFamily: 'SCALP', entryFilters: ['Scalp · late-day cutoff'], paperVariant: 'Scalp · late-day cutoff' }), 'Scalp · late-day cutoff');
+  assert.equal(versionName({ ...base, entryFilters: undefined, paperVariant: 'Scalp · looser profit rule' }), 'Scalp · looser profit rule');
+});

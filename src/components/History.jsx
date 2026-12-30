@@ -115,7 +115,7 @@ function TradeRow({ trade, onOpen }) {
   return (
     <button type="button" className="tr-row" onClick={onOpen} aria-label={`${optionText(trade)}, ${rowTag(trade)}. Open details`}>
       <span className="tr-s">{rowWhen(trade.openedAt || trade.closedAt)}</span>
-      <span className="tr-s tr-r">{rowTag(trade)}</span>
+      <span className="tr-s tr-r tr-tag">{rowTag(trade)}</span>
       <span className="tr-n">{optionText(trade)}</span>
       {excluded ? <span className="tr-p">Not counted</span> : <span className={`tr-p ${toneOf(trade.pnl)}`}>{signedMoney(trade.pnl)}{pctText(trade)}</span>}
       <span className="tr-s">{trade.quantity ?? '—'} qty · {formatMoney(trade.entry)} → {excluded === 'Missed close' ? '—' : formatMoney(trade.exit)}</span>
