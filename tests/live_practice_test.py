@@ -305,6 +305,43 @@ class SharedFeedTests(unittest.TestCase):
         real.subscriptions([]); self.assertEqual(raw.last, {OTHER})
 
 
+class SharedFeedLimitTests(unittest.TestCase):
+    def test_one_view_asking_for_too_many_prices_cannot_block_the_others(self):
+        class Raw:
+            def __init__(self): self.last = None
+            def subscriptions(self, symbols):
+                if len(set(symbols)) > 3: raise ValueError('INVALID_LIVE_SUBSCRIPTIONS')
+                self.last = set(symbols)
+        raw = Raw(); shared = SharedFeed(raw); real = shared.view('real'); btst = shared.view('btst')
+        real.subscriptions(['a', 'b']); btst.subscriptions(['c'])
+        with self.assertRaises(ValueError): btst.subscriptions(['c', 'd', 'e'])          # too many in total: this request is dropped
+        self.assertEqual(shared.wanted['btst'], {'c'}); self.assertEqual(shared.wanted['real'], {'a', 'b'})
+        real.subscriptions(['a', 'b']); self.assertEqual(raw.last, {'a', 'b', 'c'})                                        # the other views still work
+
+
+class BtstWiringTests(Case):
+    def attach(self):
+        from btst import BtstPractice
+        self.practice.btst = BtstPractice(Path(self.temp.name)/'btst.sqlite3', self.market, SharedFeed(self.feed).view('btst'), clock=lambda: self.now, day_clock=lambda: self.day_time)
+        return self.practice.btst
+    def test_status_and_settings_carry_btst_and_lots_are_validated(self):
+        btst = self.attach()
+        self.assertEqual(self.practice.status()['btst']['lots'], 1)
+        self.assertEqual(self.practice.set_settings({'btstLots': 3})['btstLots'], 3); self.assertEqual(btst.lots(), 3)
+        self.assertEqual(self.practice.status()['settings']['btstLots'], 3)
+        for bad in (0, 99, '2', 2.5, True):
+            with self.assertRaises(ValueError): self.practice.set_settings({'btstLots': bad})
+    def test_without_btst_nothing_changes_and_the_setting_is_refused(self):
+        self.assertNotIn('btst', self.practice.status()); self.assertIsNone(self.practice.status()['settings']['btstLots'])
+        with self.assertRaises(ValueError): self.practice.set_settings({'btstLots': 2})
+    def test_a_btst_sell_is_routed_to_btst_and_a_broken_btst_never_stops_the_others(self):
+        btst = self.attach()
+        btst._save({'id': 'bt-1', 'state': 'OPEN', 'created': self.now, 'day': '2026-12-29', 'side': 'CE', 'symbol': SYMBOL, 'entry': 90.0, 'stop': 45.0, 'quantity': 65})
+        self.assertEqual(self.practice.request_exit('bt-1')['id'], 'bt-1')
+        btst.cycle = lambda: (_ for _ in ()).throw(RuntimeError('boom'))
+        self.tick(230.0); self.assertEqual(btst.last_problem, 'BTST_REQUIRES_ATTENTION')
+
+
 class SpyRuntime:
     """Stands for the real-money side: any order call fails the test."""
     def __init__(self, folder):

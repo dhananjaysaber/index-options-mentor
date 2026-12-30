@@ -4,16 +4,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { practiceCall, inMarketHours } from '../services/serverPractice.js';
 import { jFrom } from '../services/jView.js';
 import { noRuleFrom } from '../services/noRuleView.js';
+import { btstFrom } from '../services/btstView.js';
 
 const fetcher = (url, init) => fetch(url, init);
-const shared = { state: { j: null, norule: null, problem: '', at: 0 }, listeners: new Set(), timer: 0, running: false };
+const shared = { state: { j: null, norule: null, btst: null, problem: '', at: 0 }, listeners: new Set(), timer: 0, running: false };
 
 async function look() {
   window.clearTimeout(shared.timer);
   if (document.visibilityState === 'visible') {
     try {
       const data = await practiceCall(fetcher, 'practice-status', {});
-      shared.state = { j: jFrom(data.practiceStatus), norule: noRuleFrom(data.practiceStatus), problem: '', at: Date.now() };
+      shared.state = { j: jFrom(data.practiceStatus), norule: noRuleFrom(data.practiceStatus), btst: btstFrom(data.practiceStatus), problem: '', at: Date.now() };
     } catch (failure) { shared.state = { ...shared.state, problem: failure.message }; }
     shared.listeners.forEach(listener => listener(shared.state));
   }

@@ -21,6 +21,7 @@ import PhoneMenu from './components/PhoneMenu.jsx';
 import JTradePage from './components/JTradePage.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import NoRuleScreen from './components/NoRuleScreen.jsx';
+import BtstScreen from './components/BtstScreen.jsx';
 import useJStatus from './hooks/useJStatus.js';
 import StrategiesScreen from './components/StrategiesScreen.jsx';
 import VersionsGuide from './components/VersionsGuide.jsx';
@@ -391,7 +392,7 @@ export default function AppV3() {
     const mine = name => (server.trades || []).filter(t => t.strategy === name).length;
     const core = Number(Boolean(corePosition)) + mine('CORE'), scalp = Number(Boolean(scalpPosition)) + mine('SCALP');
     const j = (jNav.j?.open?.length || 0) + mine('J'), spread = spreadLive.spread?.open?.length || 0;
-    return { core, scalp, j, spread, norule: jNav.norule?.open?.length || 0, all: openCards + j + spread };
+    return { core, scalp, j, spread, norule: jNav.norule?.open?.length || 0, btst: jNav.btst?.open?.length || 0, all: openCards + j + spread };
   })();
 
   // Tells you when your server buys or sells a practice trade. Display and sound only.
@@ -635,6 +636,7 @@ export default function AppV3() {
         {view === 'strategies' && <StrategiesScreen/>}
         {view === 'jtrade' && <JTradePage server={server}/>}
         {view === 'norule' && <NoRuleScreen snapshot={snapshot} settings={settings}/>}
+        {view === 'btst' && <BtstScreen/>}
         {view === 'versions-guide' && <VersionsGuide/>}
         {view === 'history' && <><FyersJournal key="journal" history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
         {view === 'archive' && <><FyersJournal key="archive" archive history={history} onNavigate={navigate}/><TradeRecoveryPanel/></>}
@@ -647,7 +649,7 @@ export default function AppV3() {
 
       <BottomNav view={view} strategyMode={strategyMode} counts={navCounts}
         onTrade={() => { setStrategyMode('core'); navigate('dashboard'); }} onScalp={() => { setStrategyMode('scalp'); navigate('dashboard'); }}
-        onStrategies={() => navigate('strategies')} onJ={() => navigate('jtrade')} onPositions={() => navigate('position')} onNoRule={() => navigate('norule')} />
+        onStrategies={() => navigate('strategies')} onJ={() => navigate('jtrade')} onPositions={() => navigate('position')} onBtst={() => navigate('btst')} />
 
       {view === 'dashboard' && (strategyMode === 'scalp'
         ? <ScalpFooter snapshot={snapshot} brokerStatus={brokerStatus} refreshing={refreshing} evaluation={scalpStatus} positionMentor={scalpMentor} />
@@ -685,6 +687,7 @@ function DesktopNav({ server, view, navigate, strategyMode, setStrategyMode, set
       <NavButton active={view === 'strategies'} onClick={() => navigate('strategies')} icon="▦" label="Strategies" />
       <NavButton active={view === 'jtrade'} onClick={() => navigate('jtrade')} icon="◈" label="J Trade" />
       <NavButton active={view === 'norule'} onClick={() => navigate('norule')} icon="⊘" label="No Rule" />
+      <NavButton active={view === 'btst'} onClick={() => navigate('btst')} icon="☾" label="BTST" />
       <button type="button" className={`sidebar-nav-button ${view === 'position' ? 'active' : ''}`} onClick={() => navigate('position')}><span><UiIcon name="positions" /></span><strong>Positions {positionCount ? `(${positionCount})` : ''}</strong></button>
       <NavButton active={view === 'history'} onClick={() => navigate('history')} icon="↺" label="Trade journal" />
       <NavButton active={view === 'analysis'} onClick={() => navigate('analysis')} icon="◫" label="Analysis" />

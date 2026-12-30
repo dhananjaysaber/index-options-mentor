@@ -1,0 +1,17 @@
+html[data-theme] #root .bt-page .bt-lots{margin-bottom:12px}
+html[data-theme] #root .bt-page .bt-step{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+html[data-theme] #root .bt-page .bt-step button{width:44px;height:44px;border-radius:12px;border:1px solid #d9b779;background:rgba(217,183,121,.1);color:#d9b779;font-size:24px;font-weight:700;line-height:1;cursor:pointer;box-shadow:none;min-height:0}
+html[data-theme] #root .bt-page .bt-step button:disabled{opacity:.35;cursor:default}
+html[data-theme] #root .bt-page .bt-step strong{display:flex;align-items:baseline;gap:6px;min-width:64px;justify-content:center;font-size:28px;font-weight:800;color:#e8edf5}
+html[data-theme] #root .bt-page .bt-step strong small{font-size:12px;font-weight:600;color:#9aa3b2}
+html[data-theme] #root .bt-page .bt-step>span{font-size:12px;color:#9aa3b2}
+html[data-theme] #root .bt-page .bt-side{cursor:default}
+html[data-theme] #root .bt-page .bt-nums{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:4px 0 2px}
+html[data-theme] #root .bt-page .bt-nums div{display:flex;flex-direction:column;gap:1px}
+html[data-theme] #root .bt-page .bt-nums dt{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#9aa3b2}
+html[data-theme] #root .bt-page .bt-nums dd{margin:0;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+html[data-theme] #root .bt-page .bt-bar{height:5px;border-radius:3px;background:rgba(138,148,166,.22);overflow:hidden}
+html[data-theme] #root .bt-page .bt-bar i{display:block;height:100%;background:#d9b779}
+html[data-theme] #root .bt-page .bt-state{color:#9aa3b2;font-size:12px}
+html[data-theme] #root .bt-page .bt-state.bt-on{color:#2ecc8f;font-weight:700}
+html[data-theme='light'] #root .bt-page .bt-step strong{color:#14202e}

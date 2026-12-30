@@ -37,9 +37,9 @@ CHECK_NOTE = ('Server practice, NEEDS CHECKING: this pretend trade was not close
 # The Spread limits are kept by the Spread module itself (its own table), so they are named here only to be accepted and passed on.
 SPREAD_LIMITS = {'spreadRiskPerTrade': 'riskPerTrade', 'spreadMinRewardRisk': 'minRewardRisk', 'spreadFlipsPerDay': 'flipsPerDay',
                  'spreadDailyLossLimit': 'dailyLossLimit', 'spreadNoNewAfter': 'noNewAfter', 'spreadCloseAllBy': 'closeAllBy'}
-OWN_SETTINGS = ('paperVariants', 'spreadAutoOpen', 'jAutoOpen', *SPREAD_LIMITS)
+OWN_SETTINGS = ('paperVariants', 'spreadAutoOpen', 'jAutoOpen', 'btstLots', *SPREAD_LIMITS)
 SETTINGS = {'tradeAmount', 'maxLots', 'minLots', 'mentorAutoOpen', 'scalpAutoOpen', 'spreadAutoOpen',
-            'paperVariants', 'jAutoOpen'} | set(filters.KEYS) | set(SPREAD_LIMITS)
+            'paperVariants', 'jAutoOpen', 'btstLots'} | set(filters.KEYS) | set(SPREAD_LIMITS)
 
 
 def day(stamp):
@@ -61,8 +61,17 @@ class FeedView:
 
     def subscriptions(self, symbols):
         with self.shared.lock:
+            before = self.shared.wanted.get(self.name)
             self.shared.wanted[self.name] = set(symbols)
-            self.shared.feed.subscriptions(set().union(*self.shared.wanted.values()))
+            try:
+                self.shared.feed.subscriptions(set().union(*self.shared.wanted.values()))
+            except ValueError:
+                # Too many prices asked for in total: this view's request is dropped, so it cannot block every other view.
+                if before is None:
+                    self.shared.wanted.pop(self.name, None)
+                else:
+                    self.shared.wanted[self.name] = before
+                raise
 
     def quote(self, symbol):
         return self.shared.feed.quote(symbol)
@@ -209,6 +218,7 @@ class Practice:
         self.variants = None
         self.spread = None   # Spread practice: set by the host; optional
         self.j = None        # J Strategy practice: set by the host; optional
+        self.btst = None     # BTST practice (own record, never in the Journal): set by the host; optional
         self.norule = None   # No Rule practice (own record, never in the Journal): set by the host; optional
         self.day_clock = day_clock or clock
         # Pretend funds: always enough for the largest allowed trade.
@@ -230,7 +240,7 @@ class Practice:
                 if row['state'] != 'PREPARED':
                     positions.append(row)
             settings = {k: full['settings'][k] for k in SETTINGS if k not in OWN_SETTINGS}
-            result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled()), 'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto())}, 'positions': positions,
+            result = {'practice': True, 'settings': {**settings, 'paperVariants': bool(self.variants and self.variants.enabled()), 'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto()), 'btstLots': self.btst.lots() if self.btst else None}, 'positions': positions,
                     'closedToday': full['closedToday'],
                     'attentionRequired': full['attentionRequired'], 'strategyReadingStale': full['strategyReadingStale'],
                     'needsChecking': full['needsChecking'], 'entryWhy': full.get('entryWhy'), 'filterWhy': full.get('filterWhy')}
@@ -242,6 +252,8 @@ class Practice:
                 result['j'] = self.j.status()
             if self.norule:
                 result['norule'] = self.norule.status()
+            if self.btst:
+                result['btst'] = self.btst.status()
             return result
 
     def set_settings(self, payload):
@@ -261,13 +273,17 @@ class Practice:
             if not self.spread:
                 raise ValueError('INVALID_SETTINGS')
             self.spread.set_limits(limits)
+        if 'btstLots' in payload:
+            if not self.btst:
+                raise ValueError('INVALID_SETTINGS')
+            self.btst.set_lots(payload.pop('btstLots'))
         if 'jAutoOpen' in payload:
             if not self.j:
                 raise ValueError('INVALID_SETTINGS')
             self.j.set_settings({'jAutoOpen': payload.pop('jAutoOpen')})
         value = self.runtime.set_settings(payload) if payload else self.runtime.shown_settings()
         return {**{k: value[k] for k in SETTINGS if k not in OWN_SETTINGS}, 'paperVariants': bool(self.variants and self.variants.enabled()),
-                'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto()),
+                'spreadAutoOpen': bool(self.spread and self.spread.auto()), 'jAutoOpen': bool(self.j and self.j.auto()), 'btstLots': self.btst.lots() if self.btst else None,
                 **({'spread' + k[0].upper() + k[1:]: v for k, v in self.spread.limits().items()} if self.spread else {})}
 
     def preview(self, amount):
@@ -296,6 +312,8 @@ class Practice:
         return self.runtime.buy(intent_id, strategy, *args)
 
     def request_exit(self, entry_id):
+        if self.btst and any(t['id'] == entry_id for t in self.btst.open_trades()):
+            return self.btst.request_exit(entry_id)
         if self.norule and any(t['id'] == entry_id for t in self.norule.open_trades()):
             return self.norule.request_exit(entry_id)
         if self.spread and any(t['id'] == entry_id for t in self.spread.open_trades()):
@@ -352,6 +370,11 @@ class Practice:
                 self.j.cycle()
             except Exception:
                 self.j.last_problem = 'J_REQUIRES_ATTENTION'
+        if self.btst:
+            try:
+                self.btst.cycle()
+            except Exception:
+                self.btst.last_problem = 'BTST_REQUIRES_ATTENTION'
         if self.norule:
             try:
                 self.norule.cycle()

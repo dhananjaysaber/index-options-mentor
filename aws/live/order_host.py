@@ -259,6 +259,11 @@ def build_practice(runtime):
             # Its own price subscription name and its own file. It never writes to the Journal.
             practice.norule=NoRulePractice(DATA/'norule.sqlite3',runtime.market,shared.view('norule'),n_sizer)
         except Exception:practice.norule=None # No Rule is optional; practice and real go on without it.
+        try:
+            from btst import BtstPractice
+            # Its own price subscription name and its own file. Practice only: it never writes to the Journal or sends an order.
+            practice.btst=BtstPractice(DATA/'btst.sqlite3',runtime.market,shared.view('btst'))
+        except Exception:practice.btst=None # BTST is optional; practice and real go on without it.
         return practice
     except Exception:
         import sys
