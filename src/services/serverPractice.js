@@ -15,6 +15,7 @@ const MESSAGES = {
   PRICE_SIGN_IN_SERVICE_NOT_REACHABLE: 'Your server’s price service could not be reached. Nothing was opened.',
   PRICE_SIGN_IN_SERVICE_REFUSED: 'Your server would not start a sign-in. One may already be waiting. Wait a few minutes, then try again. Nothing was opened.',
   OUTSIDE_TRADING_WINDOW: 'It is outside the time you allow for new trades.',
+  SPREAD_PAIR_ALREADY_OPEN: 'This strike pair is already open · another opens when a different pair is ready',
   SPREAD_ALREADY_OPEN: 'A spread is already open.',
   DAILY_LOSS_LIMIT_REACHED: 'The daily loss limit is reached, so no new spread is bought today.',
   NO_TRADE_PROPOSED: 'There is no trade to take right now. The checks are not all passing.',

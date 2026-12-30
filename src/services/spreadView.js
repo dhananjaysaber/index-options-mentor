@@ -5,6 +5,7 @@ export const isBearPut = kind => /BEAR_PUT/.test(String(kind || ''));
 export const SPREAD_NAMES = { BULL_CALL_SPREAD: 'Bull call spread', BEAR_PUT_SPREAD: 'Bear put spread' };
 
 export { isSpreadRecord } from './journalFilters.js';
+import { optionName } from './desktopViews.js';
 
 export const spreadName = kind => (/BULL_CALL/.test(String(kind || '')) ? 'Bull call spread' : isBearPut(kind) ? 'Bear put spread' : 'Spread');
 
@@ -72,6 +73,7 @@ export const nudge = (limit, current, direction) => {
 
 export const BLOCKED = {
   OUTSIDE_TRADING_WINDOW: 'Outside the time you allow for new trades',
+  SPREAD_PAIR_ALREADY_OPEN: 'This strike pair is already open · another opens when a different pair is ready',
   SPREAD_ALREADY_OPEN: 'A spread is already open',
   DAILY_LOSS_LIMIT_REACHED: 'Daily loss limit reached · no new trades today',
   NO_TRADE_PROPOSED: 'No trade · waiting for the checks',
@@ -119,4 +121,30 @@ export function headline(signal, open) {
   if (signal.state === 'READY' && signal.eligible) return `Ready · ${spreadName(signal.kind)}`;
   if (signal.state === 'WAITING') return 'Waiting for the rules';
   return 'No trade · sideways or not ready';
+}
+
+// ---- the Journal's Spread trade screen -----------------------------------------------------------
+// R for a spread is the result divided by the net cost paid, which is the most the spread can lose and the money it needs to open.
+// The server saves R for new spreads. For older ones it is worked out here from the saved result and net cost, never guessed.
+export function spreadR(trade) {
+  const saved = Number(trade?.rAchieved);
+  if (trade?.rAchieved != null && trade.rAchieved !== '' && Number.isFinite(saved)) return saved;
+  const loss = spreadRisk(trade).maxLoss, pnl = Number(trade?.pnl);
+  return Number.isFinite(loss) && loss > 0 && Number.isFinite(pnl) ? Math.round((pnl / loss) * 100) / 100 : null;
+}
+const legWords = leg => {
+  const o = optionName(leg?.symbol);
+  return leg?.symbol ? `${o.name.replace('NIFTY ', '')}${leg.entry != null ? ` at ₹${plain(leg.entry)}` : ''}` : '—';
+};
+/** Which strikes were bought and sold, in plain words. */
+export function spreadStrikes(trade) {
+  const buy = trade?.spreadLegs?.buy, sell = trade?.spreadLegs?.sell;
+  if (!buy?.symbol || !sell?.symbol) return null;
+  const gap = Math.abs(Number(sell.strike) - Number(buy.strike));
+  return { bought: legWords(buy), sold: legWords(sell), gap: Number.isFinite(gap) && gap > 0 ? `${gap} points apart` : '', expiry: optionName(buy.symbol).expiry };
+}
+/** Reward : risk worked out from the saved most it could make and most it could lose. */
+export function spreadRewardRisk(trade) {
+  const { maxLoss, maxProfit } = spreadRisk(trade);
+  return Number.isFinite(maxLoss) && maxLoss > 0 && Number.isFinite(maxProfit) ? Math.round((maxProfit / maxLoss) * 100) / 100 : null;
 }

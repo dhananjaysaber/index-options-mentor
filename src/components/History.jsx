@@ -10,7 +10,7 @@ import { groupForTotals, hideTestCopies, matchingCopy, moneyType, openedBy, sour
 import { countedTrades, resultExclusion } from '../engine/researchHours.js';
 import { closeReason } from '../services/desktopViews.js';
 import { jReadingRows } from '../services/jView.js';
-import { spreadRisk } from '../services/spreadView.js';
+import { spreadRisk, spreadR, spreadStrikes, spreadRewardRisk } from '../services/spreadView.js';
 
 // The server does not read the Scalp score again at the moment it sells, so say that instead of showing a bare dash.
 // Held time falls back to the open and close times when the record has no figure of its own.
@@ -201,8 +201,11 @@ function plainLines(trade) {
   if (Number.isFinite(pnl)) lines.push(pnl > 0 ? `This trade made ₹${formatMoney(pnl)}.` : pnl < 0 ? `This trade lost ₹${formatMoney(Math.abs(pnl))}.` : 'This trade ended level.');
   const reason = closeReason(trade);
   lines.push(reason === 'Not saved' ? 'Why it closed was not saved.' : `Why it closed: ${reason}.`);
-  const r = Number(trade.rAchieved);
-  if (Number.isFinite(r) && r !== 0) lines.push(`${formatR(r).replace('-', '−')} means it ${r > 0 ? 'made' : 'lost'} about ${Math.abs(r).toFixed(2)} times the amount planned to be risked.`);
+  const isSpread = strategyKey(trade) === 'spread';
+  const r = isSpread ? spreadR(trade) : Number(trade.rAchieved);
+  const story = isSpread ? spreadStrikes(trade) : null;
+  if (story) lines.push(`It bought ${story.bought} and sold ${story.sold}${story.gap ? `, ${story.gap}` : ''}. The most it could lose was ₹${formatMoney(spreadRisk(trade).maxLoss)}, which is also the money needed to open it.`);
+  if (Number.isFinite(r) && r !== 0) lines.push(`${formatR(r).replace('-', '−')} means it ${r > 0 ? 'made' : 'lost'} about ${Math.abs(r).toFixed(2)} times the amount ${isSpread ? 'paid to open it' : 'planned to be risked'}.`);
   if (Number(trade.peakUnrealizedPnl) > 0) lines.push(`The highest profit seen while it was open was ₹${formatMoney(trade.peakUnrealizedPnl)}${trade.peakAt ? ` at ${clockOf(trade.peakAt)}` : ''}.`);
   if (strategyKey(trade) === 'j' && Number(trade.maxProfitGivebackPnl) > 0) lines.push(`It sold ₹${formatMoney(trade.maxProfitGivebackPnl)} below its best, because J sells on the trailing Nifty stop, not on a profit target.`);
   if (strategyKey(trade) === 'j' && trade.stopTouchedAt) lines.push(`The Nifty stop was first touched at ${clockOf(trade.stopTouchedAt)}${trade.stopTouchedNifty != null ? ` (Nifty ${formatNumber(trade.stopTouchedNifty)})` : ''}; it sold at ${clockOf(trade.closedAt)}.`);
@@ -245,14 +248,21 @@ function GroupBody({ group, onOpen }) {
   );
 }
 
+const strikeSpread = trade => strategyKey(trade) === 'spread';
+
 function TradeBody({ trade, everything }) {
   const excluded = resultExclusion(trade);
   const readings = filterReadings(trade);
   const twin = matchingCopy(trade, everything || []);
+  const spread = strikeSpread(trade);
+  const strikes = spread ? spreadStrikes(trade) : null;
+  const rValue = spread ? spreadR(trade) : (trade.rAchieved != null && Number.isFinite(Number(trade.rAchieved)) ? Number(trade.rAchieved) : null);
   const facts = [
-    ['Bought → Sold', `₹${formatMoney(trade.entry)} → ${excluded === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}`],
+    ...(strikes ? [['Bought', strikes.bought], ['Sold', strikes.sold]] : []),
+    ['Bought → Sold', `₹${formatMoney(trade.entry)} → ${excluded === 'Missed close' ? 'no exit result' : `₹${formatMoney(trade.exit)}`}${spread ? ' (net, per unit)' : ''}`],
     ['Quantity', trade.quantity ?? '—'],
-    ['Result in R', Number.isFinite(Number(trade.rAchieved)) ? formatR(trade.rAchieved).replace('-', '−') : '—'],
+    ...(spread ? [['Money needed to open', `₹${formatMoney(spreadRisk(trade).maxLoss)}`]] : []),
+    ['Result in R', rValue != null ? formatR(rValue).replace('-', '−') : '—'],
     ['Held', heldText(trade)],
     ['Why it closed', closeReason(trade)],
     ['Rules followed', versionName(trade)],
@@ -297,8 +307,14 @@ export function TradeDetails({ trade, showAnalysis = true }) {
             <Metric label="Net cost (max loss)" value={`₹${formatMoney(spreadRisk(trade).maxLoss)}`} />
             <Metric label="Max profit" value={`₹${formatMoney(spreadRisk(trade).maxProfit)}`} />
             <Metric label="Break-even" value={formatNumber(trade.breakEven)} />
-            <Metric label="Buy leg" value={`${trade.spreadLegs?.buy?.symbol || '—'} · in ${formatNumber(trade.spreadLegs?.buy?.entry)} · out ${formatNumber(trade.spreadLegs?.buy?.exit)}`} />
-            <Metric label="Sell leg" value={`${trade.spreadLegs?.sell?.symbol || '—'} · in ${formatNumber(trade.spreadLegs?.sell?.entry)} · out ${formatNumber(trade.spreadLegs?.sell?.exit)}`} />
+            <Metric label="Reward : risk" value={spreadRewardRisk(trade) == null ? '—' : `${spreadRewardRisk(trade).toFixed(2)} : 1`} />
+            <Metric label="Buy leg" value={`${spreadStrikes(trade)?.bought || '—'} · out ${formatNumber(trade.spreadLegs?.buy?.exit)}`} />
+            <Metric label="Sell leg" value={`${spreadStrikes(trade)?.sold || '—'} · out ${formatNumber(trade.spreadLegs?.sell?.exit)}`} />
+            <Metric label="Strike gap" value={spreadStrikes(trade)?.gap || '—'} />
+            <Metric label="Expiry" value={spreadStrikes(trade)?.expiry || '—'} />
+            <Metric label="Nifty when opened" value={trade.spotAtEntry != null ? formatNumber(trade.spotAtEntry) : 'Not saved'} />
+            <Metric label="Setup level (Nifty)" value={trade.level != null ? formatNumber(trade.level) : 'Not saved'} />
+            <Metric label="Nifty stop" value={trade.underlyingStop != null ? formatNumber(trade.underlyingStop) : 'Not saved'} />
             <Metric label="Buy leg result" value={trade.legPnl?.buy == null ? '—' : `₹${formatMoney(trade.legPnl.buy)}`} />
             <Metric label="Sell leg result" value={trade.legPnl?.sell == null ? '—' : `₹${formatMoney(trade.legPnl.sell)}`} />
             <Metric label="Lots" value={trade.lots ?? '—'} />
@@ -339,8 +355,8 @@ export function TradeDetails({ trade, showAnalysis = true }) {
         {trade.lastOptionQuoteAtExit && <Metric label="Option quote at exit" value={formatDateTime(trade.lastOptionQuoteAtExit)} />}
         {trade.optionExitQuoteAgeMs != null &&
           <Metric label="Quote age at exit" value={`${Math.max(0, Math.round(Number(trade.optionExitQuoteAgeMs) / 1000))} sec`} />}
-        {strategyKey(trade) !== 'j' && <Metric label="Best R" value={trade.bestR == null ? '—' : formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />}
-        {strategyKey(trade) !== 'j' && <Metric label="Worst R" value={trade.worstR == null ? '—' : formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />}
+        {strategyKey(trade) !== 'j' && <Metric label="Best R" value={trade.bestR == null ? (strikeSpread(trade) ? 'Not saved' : '—') : formatR(trade.bestR)} tone={Number(trade.bestR) > 0 ? 'positive' : ''} />}
+        {strategyKey(trade) !== 'j' && <Metric label="Worst R" value={trade.worstR == null ? (strikeSpread(trade) ? 'Not saved' : '—') : formatR(trade.worstR)} tone={Number(trade.worstR) < 0 ? 'negative' : ''} />}
       </div>
 
       <div className="history-lifecycle-v2">

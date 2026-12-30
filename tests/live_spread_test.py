@@ -147,10 +147,35 @@ class SpreadTests(unittest.TestCase):
         self.market.data['spread'] = signal(eligible=False)
         with self.assertRaises(ValueError) as caught: self.spread.manual_buy(str(uuid.uuid4()), BUY, 65, 31, 3200)
         self.assertEqual(str(caught.exception), 'NO_TRADE_PROPOSED'); self.assertEqual(self.spread.open_trades(), [])
-    def test_manual_buy_works_even_with_auto_off_and_never_while_one_is_open(self):
+    def test_manual_buy_works_even_with_auto_off_and_never_the_same_strike_pair_twice(self):
         self.spread.cycle(); self.spread.manual_buy(str(uuid.uuid4()), BUY, 65, 31, 3200)
         with self.assertRaises(ValueError) as caught: self.spread.manual_buy(str(uuid.uuid4()), BUY, 65, 31, 3200)
-        self.assertEqual(str(caught.exception), 'STRATEGY_POSITION_ALREADY_ACTIVE')
+        self.assertEqual(str(caught.exception), 'SPREAD_PAIR_ALREADY_OPEN'); self.assertEqual(len(self.spread.open_trades()), 1)
+
+    # ---- several at once, and what is saved for the Journal ------------------------------
+    def test_a_different_strike_pair_can_open_while_the_first_is_still_open(self):
+        self.spread.set_limits({'flipsPerDay': 5}); first, = self.open()
+        other = ('NSE:NIFTY24600CE', 'NSE:NIFTY24700CE'); self.feed.q[other[0]] = (60, 61); self.feed.q[other[1]] = (30, 31)
+        self.market.data['spread'] = signal(candidates=[pair(other[0], other[1], 24600, 24700, 31)])
+        self.wait(); self.wait()
+        opened = self.spread.open_trades(); self.assertEqual(len(opened), 2)
+        self.assertEqual({t['legs']['buy']['symbol'] for t in opened}, {BUY, other[0]})
+        self.wait(); self.assertEqual(len(self.spread.open_trades()), 2)          # the same pair is never bought twice
+        self.assertEqual(self.spread.status()['blocked'], 'SPREAD_PAIR_ALREADY_OPEN')
+    def test_the_opened_record_carries_the_strike_story_and_nifty_at_entry(self):
+        trade, = self.open()
+        self.assertEqual((trade['spotAtEntry'], trade['level'], trade['underlyingStop']), (24560.0, 24500, 24450))
+        record = next(e for e in self.journal.events if e['type'] == 'TRADE_OPENED')['trade']
+        self.assertEqual((record['spotAtEntry'], record['level'], record['underlyingStop'], record['rewardRisk'], record['width']), (24560.0, 24500, 24450, 2.23, 100))
+    def test_the_closed_record_carries_r_as_result_over_net_cost_with_best_and_worst(self):
+        trade, = self.open()
+        self.feed.q[BUY] = (80, 81); self.feed.q[SELL] = (40, 41); self.wait(5)          # worth 39 now (bid 80 less ask 41) against 31 paid: a gain of 8 a unit
+        self.feed.q[BUY] = (70, 71); self.feed.q[SELL] = (47, 48); self.wait(5)          # worth 22: a loss of 9 a unit
+        self.spread.request_exit(trade['id']); self.wait(1)
+        closed = next(e for e in self.journal.events if e['type'] == 'TRADE_CLOSED')['trade']
+        self.assertEqual(closed['pnl'], -585.0)                                          # (22 - 31) x 65
+        self.assertEqual((closed['rAchieved'], closed['bestR'], closed['worstR']), (-0.29, 0.26, -0.29))   # over the 2,015 net cost
+        self.assertEqual(closed['peakUnrealizedPnl'], 520.0); self.assertEqual(closed['worstUnrealizedPnl'], -585.0)
 
     # ---- leaving ------------------------------------------------------------------------
     def test_status_the_app_reads_is_plain_json_for_open_and_closed_spreads(self):

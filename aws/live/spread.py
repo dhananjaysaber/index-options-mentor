@@ -172,6 +172,7 @@ class SpreadPractice:
             'spreadLegs': trade['legs'], 'netDebit': trade['entry'], 'maxLoss': trade['maxLoss'], 'maxProfit': trade['maxProfit'],
             'breakEven': trade['breakEven'], 'quantity': trade['quantity'], 'lots': trade['lots'], 'lotSize': trade['lotSize'],
             'entry': trade['entry'], 'openedAt': iso(trade['created']), 'status': 'OPEN', 'notes': NOTE, 'rulesFollowed': 'Spread rules',
+            **{k: trade[k] for k in ('spotAtEntry', 'level', 'underlyingStop', 'rewardRisk', 'width') if trade.get(k) is not None},
             **(extra or {})}
         stamp = iso(self.clock())
         self._queue({'id': 'practice:' + trade['id'] + ':' + kind, 'type': kind, 'queuedAt': stamp, 'trade': record})
@@ -246,8 +247,9 @@ class SpreadPractice:
         trades = self._today_trades()
         if not self.market.session_open() or self._minute_of_day() >= limits['noNewAfter']:
             return proposal, 'OUTSIDE_TRADING_WINDOW'
-        if self.open_trades():
-            return proposal, 'SPREAD_ALREADY_OPEN'
+        if proposal and any(t['legs']['buy']['symbol'] == proposal['buy']['symbol'] and t['legs']['sell']['symbol'] == proposal['sell']['symbol']
+                            for t in self.open_trades()):
+            return proposal, 'SPREAD_PAIR_ALREADY_OPEN'   # several spreads may be open together, never the same strike pair twice
         if self._realized_today() <= -limits['dailyLossLimit']:
             return proposal, 'DAILY_LOSS_LIMIT_REACHED'
         if not spread or not spread.get('eligible'):
@@ -358,13 +360,17 @@ class SpreadPractice:
             return self._refuse('RISK_BUDGET_TOO_SMALL', manual)
         quantity = lots * lot
         signal = self.signal or {}
+        try:
+            spot_now = float(self.market.current()['snapshot']['market']['spot'])
+        except (KeyError, TypeError, ValueError):
+            spot_now = None
         trade = {'id': trade_id or 'spread-' + uuid.uuid4().hex, 'manual': manual, 'state': 'OPEN', 'created': self.clock(), 'kind': legs['kind'], 'side': legs['side'],
                  'legs': {'buy': {**legs['buy'], 'entry': buy['ask']}, 'sell': {**legs['sell'], 'entry': sell['bid']}},
                  'entry': entry, 'quantity': quantity, 'lots': lots, 'lotSize': lot,
                  'maxLoss': round(entry * quantity, 2), 'maxProfit': round((width - entry) * quantity, 2),
                  'rewardRisk': round((width - entry) / entry, 2), 'riskLimit': limits['riskPerTrade'],
                  'breakEven': round(legs['buy']['strike'] + entry if legs['side'] == 'CE' else legs['buy']['strike'] - entry, 2),
-                 'underlyingStop': signal.get('underlyingStop'), 'level': signal.get('level'), 'width': width}
+                 'underlyingStop': signal.get('underlyingStop'), 'level': signal.get('level'), 'width': width, 'spotAtEntry': spot_now}
         self._save(trade)
         self.last_problem = None
         self._journal('TRADE_OPENED', trade)
@@ -386,8 +392,6 @@ class SpreadPractice:
             prior = next((t for t in self._rows() if t['id'] == trade_id), None)
             if prior:
                 return {'id': trade_id, 'state': 'MANAGING' if prior['state'] == 'OPEN' else prior['state'], 'duplicate': True}
-            if self.open_trades():
-                raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
             limits = self.limits()
             try:
                 data = self.market.current()
@@ -421,6 +425,11 @@ class SpreadPractice:
             reason = 'SPREAD_END_OF_DAY'
         elif value is not None:
             gain = value - trade['entry']
+            seen = round(gain * trade['quantity'], 2)
+            if seen > trade.get('peakPnl', seen - 1) or seen < trade.get('worstPnl', seen + 1) or 'peakPnl' not in trade:
+                trade['peakPnl'] = max(seen, trade.get('peakPnl', seen))
+                trade['worstPnl'] = min(seen, trade.get('worstPnl', seen))
+                self._save(trade)                      # only when a new best or worst is seen, not every half second
             others = round(sum(t.get('pnl') or 0 for t in self.closed_today() if t['id'] != trade['id']), 2)
             if others + gain * trade['quantity'] <= -limits['dailyLossLimit']:
                 reason = 'SPREAD_DAILY_LOSS_LIMIT'
@@ -448,8 +457,14 @@ class SpreadPractice:
                      legPnl={'buy': round((buy['bid'] - trade['legs']['buy']['entry']) * trade['quantity'], 2),
                              'sell': round((trade['legs']['sell']['entry'] - sell['ask']) * trade['quantity'], 2)})
         self._save(trade)
+        risk = trade.get('maxLoss') or 0
+        peak, worst = max(trade.get('peakPnl', pnl), pnl), min(trade.get('worstPnl', pnl), pnl)
+        shown = {}
+        if risk > 0:       # R = result divided by the net cost paid, which is the most the spread can lose
+            shown = {'rAchieved': round(pnl / risk, 2), 'bestR': round(peak / risk, 2), 'worstR': round(worst / risk, 2)}
         self._journal('TRADE_CLOSED', trade, {'exit': exit_value, 'pnl': pnl, 'grossPnl': pnl, 'status': 'CLOSED', 'closedAt': trade['closedAt'],
-                                              'closedBy': 'SERVER_PRACTICE', 'exitReason': reason, 'legPnl': trade['legPnl']})
+                                              'closedBy': 'SERVER_PRACTICE', 'exitReason': reason, 'legPnl': trade['legPnl'],
+                                              'peakUnrealizedPnl': peak if peak > 0 else None, 'worstUnrealizedPnl': worst, **shown})
 
     def request_exit(self, trade_id):
         """Sell both legs: the next pass closes them together at fresh prices. Never one leg alone."""
