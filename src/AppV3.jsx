@@ -406,6 +406,21 @@ export default function AppV3() {
     }
   }, [server.status]);
 
+  // A buy refused for too little FYERS money: one tone and one message each time it newly appears. Display and sound only.
+  const seenFundsShort = useRef('');
+  useEffect(() => {
+    const short = server.status?.fundsShort || {};
+    const key = Object.keys(short).sort().map(name => `${name}:${short[name]?.symbol}:${short[name]?.lots}:${short[name]?.price}`).join('|');
+    if (key === seenFundsShort.current) return;
+    const isNew = key && key !== seenFundsShort.current;
+    seenFundsShort.current = key;
+    if (!isNew) return;
+    if (alertsEnabled) {
+      playExitTone(audioRef);
+      sendTradeNotification({ id: `funds-${key}`, text: 'Buy not placed: not enough funds in FYERS. Open the app to see what to do.' });
+    }
+  }, [server.status?.fundsShort]);
+
   // Spread is practice only. Tells you when the server opens or closes a Spread. Display and sound only.
   useEffect(() => {
     const { seen, alerts } = spreadAlerts(seenSpreads.current, spreadLive.spread);

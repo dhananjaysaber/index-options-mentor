@@ -14,7 +14,8 @@ import time
 import uuid
 import filters
 from orders import TERMINAL,encoded
-from planner import LotLimit,decimal
+from planner import FundsShort,LotLimit,decimal
+from notify import funds_message
 from protection import RESEND_AFTER
 
 TZ=ZoneInfo('Asia/Kolkata')
@@ -51,7 +52,7 @@ class Runtime:
         self.early_lock=False
         self.execution,self.orders,self.manager,self.feed,self.market=execution,execution.orders,manager,feed,market
         self.day_clock=day_clock or clock;self.reading_missing_since=None;self.reading_stale=False
-        self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None;self.attention_detail=None;self.timings={}
+        self.alert=None;self.max_amount=decimal(max_amount);self.clock=clock;self.lock=threading.RLock();self.last_error=None;self.attention_detail=None;self.timings={}
         # Kept apart from the other settings: practice and real share it, the strategy
         # reading never sees it, and an earlier version still starts after a roll-back.
         self.lot_limit=lot_limit or LotLimit(self.orders.transaction)
@@ -60,6 +61,9 @@ class Runtime:
                 id TEXT PRIMARY KEY, strategy TEXT NOT NULL, automatic INTEGER NOT NULL,
                 ticket TEXT NOT NULL, stop REAL NOT NULL, state TEXT NOT NULL, created REAL NOT NULL);
                 CREATE TABLE IF NOT EXISTS live_runtime_settings (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS live_refusals (id INTEGER PRIMARY KEY AUTOINCREMENT,strategy TEXT NOT NULL,automatic INTEGER NOT NULL,
+                    reason TEXT NOT NULL,setup_id TEXT NOT NULL,symbol TEXT,side TEXT,first_at REAL NOT NULL,last_at REAL NOT NULL,count INTEGER NOT NULL,
+                    spot REAL,detail TEXT,ticket TEXT,UNIQUE(strategy,setup_id,reason));
                 CREATE TABLE IF NOT EXISTS live_entry_cancels (id TEXT PRIMARY KEY,state TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS live_entry_cancel_times (id TEXT PRIMARY KEY,sent_at REAL NOT NULL);''')
             db.execute('INSERT OR IGNORE INTO live_runtime_settings VALUES (1,?)',(encoded({'tradeAmount':float(self.max_amount),'mentorAutoOpen':False,'scalpAutoOpen':False,'controlledResearch':True,'experimentalResearch':False}),))
@@ -130,7 +134,7 @@ class Runtime:
             rows=self._active()
             return {'ok':True,'mode':'OWNED_EXECUTION_HOST','actualLiveExecutionHostReleased':True,
                 'realMoneyEnabled':self._enabled(),'exitsAllowed':self._exits_allowed(),'settings':self.shown_settings(),'positions':[self._position(r) for r in rows],
-                'closedToday':self.closed_today(),'autoEntryReason':dict(self.__dict__.get('skips',{})),'entryWhy':self._entry_why(),'filterWhy':self._filter_why(),
+                'closedToday':self.closed_today(),'autoEntryReason':dict(self.__dict__.get('skips',{})),'fundsShort':self._fresh_funds_short(),'entryWhy':self._entry_why(),'filterWhy':self._filter_why(),
                 'attentionRequired':self.last_error,'attentionDetail':self.attention_detail,'lastTimingsMs':{**self.timings,**self.manager.steps},'strategyReadingStale':self.reading_stale,
                 'needsChecking':self.orders.external_closes(),'partSales':self.manager.outside.part_sales(),**self.acceptance()}
     def _position(self,row):
@@ -186,26 +190,34 @@ class Runtime:
             if automatic and not isinstance(ticket,dict):
                 ticket=self._analysis_ticket(data,strategy);analysis_pick=isinstance(ticket,dict)
             if not isinstance(ticket,dict):raise ValueError('MENTOR_ENTRY_NOT_READY')
-            symbol=ticket['symbol'];pair=self.feed.pair(symbol)
-            tick,stop=self._initial_stop(ticket)
-            if not tick<stop<decimal(pair['optionPrice']):raise ValueError('VALID_INITIAL_BROKER_STOP_REQUIRED')
-            # Revalidate structural stop against the current shared-socket index.
-            direction=1 if ticket.get('side')=='CE' else -1
-            if ticket.get('side') not in ('CE','PE') or direction*(decimal(pair['nifty'])-decimal(ticket.get('underlyingStop')))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
-            ticket={**ticket,'underlyingEntry':pair['nifty']}
-            # Filters that are switched on stop a buy that fails them, automatic or by hand. With none on, nothing changes.
-            evidence=self.market.evidence(ticket,pair['nifty']) if hasattr(self.market,'evidence') else None
-            verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock(),evidence)
-            if not verdict['ok']:raise ValueError(verdict['reason'] or 'ENTRY_FILTER_BLOCKED')
-            if automatic or verdict['tags'] and not verdict['tags'][0].endswith('standard'):
-                ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
-            if automatic and analysis_pick:ticket=self._analysis_mark(ticket,[t for t in verdict['tags'] if not t.endswith('standard')])
-            if self.loose_trail and strategy=='SCALP':ticket={**ticket,'trailStyle':'LOOSE'}
-            if self.early_lock and strategy=='SCALP':ticket={**ticket,'trailStyle':'EARLY_LOCK'}
-            plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get(),self.lot_limit.get_min())
-            plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
-            with self.orders.transaction() as db:
-                db.execute('INSERT INTO live_requests VALUES (?,?,?,?,?,?,?)',(intent_id,strategy,int(automatic),encoded(ticket),float(stop),'PREPARED',self.clock()))
+            spot=None
+            try:
+                symbol=ticket['symbol'];pair=self.feed.pair(symbol);spot=pair.get('nifty')
+                tick,stop=self._initial_stop(ticket)
+                if not tick<stop<decimal(pair['optionPrice']):raise ValueError('VALID_INITIAL_BROKER_STOP_REQUIRED')
+                # Revalidate structural stop against the current shared-socket index.
+                direction=1 if ticket.get('side')=='CE' else -1
+                if ticket.get('side') not in ('CE','PE') or direction*(decimal(pair['nifty'])-decimal(ticket.get('underlyingStop')))<=0:raise ValueError('STRUCTURAL_STOP_ALREADY_HIT')
+                ticket={**ticket,'underlyingEntry':pair['nifty']}
+                # Filters that are switched on stop a buy that fails them, automatic or by hand. With none on, nothing changes.
+                evidence=self.market.evidence(ticket,pair['nifty']) if hasattr(self.market,'evidence') else None
+                verdict=filters.check(self.settings(),strategy,ticket,data.get('snapshot'),self.clock(),evidence)
+                if not verdict['ok']:raise ValueError(verdict['reason'] or 'ENTRY_FILTER_BLOCKED')
+                if automatic or verdict['tags'] and not verdict['tags'][0].endswith('standard'):
+                    ticket={**ticket,'entryFilters':verdict['tags'],'entryFilterReadings':verdict['readings']}
+                if automatic and analysis_pick:ticket=self._analysis_mark(ticket,[t for t in verdict['tags'] if not t.endswith('standard')])
+                if self.loose_trail and strategy=='SCALP':ticket={**ticket,'trailStyle':'LOOSE'}
+                if self.early_lock and strategy=='SCALP':ticket={**ticket,'trailStyle':'EARLY_LOCK'}
+                try:plan=self.execution.prepare(intent_id,symbol,self.settings()['tradeAmount'],strategy,quantity_cap,self.lot_limit.get(),self.lot_limit.get_min())
+                except FundsShort as short:
+                    self._funds_short(strategy,short.detail);raise
+                self.__dict__.setdefault('funds_short',{}).pop(strategy,None)
+                plan.update({'initialStop':float(stop),'underlyingStop':ticket['underlyingStop'],'strategyFamily':strategy})
+                with self.orders.transaction() as db:
+                    db.execute('INSERT INTO live_requests VALUES (?,?,?,?,?,?,?)',(intent_id,strategy,int(automatic),encoded(ticket),float(stop),'PREPARED',self.clock()))
+            except ValueError as refused:
+                if str(refused).isupper():self._record_refusal(strategy,automatic,str(refused),ticket if isinstance(ticket,dict) else {},getattr(refused,'detail',None),spot)
+                raise
             return plan
     ANALYSIS_MIN_SCORE=70
     def _analysis_ticket(self,data,strategy):
@@ -347,7 +359,11 @@ class Runtime:
                 if db.execute("SELECT 1 FROM live_requests WHERE strategy=? AND id!=? AND state NOT IN ('PREPARED','CLOSED','NO_FILL','EXPIRED')",(row['strategy'],intent_id)).fetchone():raise ValueError('STRATEGY_POSITION_ALREADY_ACTIVE')
                 db.execute("UPDATE live_requests SET state='SUBMIT_REQUESTED' WHERE id=?",(intent_id,))
             try:self.execution.submit(intent_id)
-            except Exception:
+            except Exception as refused:
+                if isinstance(refused,FundsShort):self._funds_short(row['strategy'],refused.detail)
+                if isinstance(refused,ValueError) and str(refused).isupper():
+                    try:self._record_refusal(row['strategy'],row['automatic'],str(refused),json.loads(row['ticket']),getattr(refused,'detail',None))
+                    except Exception:pass
                 # The order record is saved before anything is sent, so no
                 # record means nothing reached the broker.
                 if not self.orders.get(intent_id):self._state(intent_id,'NO_FILL')
@@ -504,6 +520,38 @@ class Runtime:
         except Exception:
             return {}
         return out
+    def _record_refusal(self,strategy,automatic,reason,ticket,detail=None,spot=None):
+        """Keeps a buy that was refused: the strike, price and every reading the server had. One row for each setup and reason,
+        with how many times it was tried. Only written for the record; nothing is sent and no setting changes."""
+        try:
+            now=self.clock();setup=str(ticket.get('setupId') or 'none')
+            seen=self.__dict__.setdefault('refusal_written',{});key=(strategy,setup,reason)
+            if key in seen and now-seen[key]<5:return           # a repeat within 5 seconds adds nothing
+            seen[key]=now
+            if len(seen)>500:seen.clear()
+            with self.orders.transaction() as db:
+                db.execute('INSERT INTO live_refusals (strategy,automatic,reason,setup_id,symbol,side,first_at,last_at,count,spot,detail,ticket) VALUES (?,?,?,?,?,?,?,?,1,?,?,?) '
+                           'ON CONFLICT(strategy,setup_id,reason) DO UPDATE SET last_at=excluded.last_at,count=count+1,spot=excluded.spot,detail=excluded.detail',
+                           (strategy,int(bool(automatic)),reason,setup,ticket.get('symbol'),ticket.get('side'),now,now,spot if isinstance(spot,(int,float)) else None,
+                            encoded(detail) if detail else None,encoded(ticket)))
+                db.execute('DELETE FROM live_refusals WHERE id NOT IN (SELECT id FROM live_refusals ORDER BY id DESC LIMIT 5000)')
+        except Exception:pass                                   # a record that cannot be written must never stop or change a buy
+    def _funds_short(self,strategy,detail):
+        """Keeps what a funds refusal was about, writes one log line for it, and lets the app say it. Nothing is sent or changed."""
+        now=self.clock()
+        self.__dict__.setdefault('funds_short',{})[strategy]={**detail,'at':now}
+        key=(detail.get('symbol'),detail.get('lots'),detail.get('price'))
+        logged=self.__dict__.setdefault('funds_logged',{})
+        if logged.get(strategy,(None,0))[0]!=key or now-logged[strategy][1]>=60:
+            logged[strategy]=(key,now)
+            print('FUNDS_SHORT %s %s'%(strategy,' '.join('%s=%s'%(k,detail.get(k)) for k in ('symbol','lots','quantity','price','cost','reserve','needed','available','short','amount','minLots','maxLots'))),flush=True)
+            if self.alert and now-self.__dict__.setdefault('funds_alerted',{}).get(key,0)>=600:
+                self.funds_alerted[key]=now
+                try:self.alert(funds_message(strategy,detail))
+                except Exception:pass                          # an alert that cannot be sent must never change a buy
+    def _fresh_funds_short(self):
+        now=self.clock()
+        return {k:v for k,v in dict(self.__dict__.get('funds_short',{})).items() if now-v['at']<=300}
     def _skip(self,strategy,reason):
         """Remembers why the last automatic entry did or did not happen, and logs it only when it changes."""
         seen=self.__dict__.setdefault('skips',{})

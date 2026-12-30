@@ -58,7 +58,7 @@ class Execution:
         if self.planner.quote(plan['payload']['symbol']) > decimal(plan['buyPrice']):
             raise ValueError('PRICE_MOVED_REFRESH_PLAN')
         available = self.orders.broker.available_funds()
-        self.planner.check_funds(available,plan['premiumCost'])
+        self.planner.check_funds(available,plan['premiumCost'],plan)
         return self.orders.submit(intent_id,plan['payload'],cash_available=available,fee_reserve=self.planner.fee_reserve)
 
     def exit(self, intent_id, entry_id, price, quantity):

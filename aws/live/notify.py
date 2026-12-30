@@ -48,6 +48,30 @@ def describe(row, entry):
     return None
 
 
+def funds_message(strategy, d):
+    """Plain words for a real-money buy refused because FYERS showed too little available money."""
+    name = {'CORE': '13-point', 'SCALP': 'Scalp', 'J': 'J Strategy'}.get(strategy, strategy)
+    contract = str(d.get('symbol') or '').replace('NSE:NIFTY', '')
+    kind, label = contract[-2:], contract[:-2]
+    strike = ''.join(ch for ch in label if ch.isdigit())[-5:]
+    lots, size, price = d.get('lots'), d.get('lotSize') or (d.get('quantity') or 0) // max(1, lots or 1), float(d.get('price') or 0)
+    unit = price * size
+    reserve = float(d.get('reserve') or 0)
+    fits = int(max(0, (float(d.get('available') or 0) - reserve) // unit)) if unit > 0 else 0
+    short = float(d.get('short') or 0)
+    text = f"⚠️ {name} buy NOT placed: not enough funds\nNIFTY {strike} {kind} · {lots} lots × {size} × {rupees(price)} = {rupees(d.get('cost') or 0)}\n"
+    text += f"Needed {rupees(d.get('needed') or 0)} (includes {rupees(reserve)} fee reserve) · FYERS shows {rupees(d.get('available') or 0)} · short by {rupees(short)}\n\nWhat to do:\n"
+    text += f"1. Add at least ₹{-(-int(short) // 100) * 100:,} to your FYERS account.\n"
+    if fits >= 1 and d.get('minLots') and int(d['minLots']) > fits:
+        text += f"2. Or lower Minimum lots to {fits} or less (app: Settings → Real settings). {fits} lot(s) cost {rupees(fits * unit)} at this price.\n"
+    elif fits >= 1 and lots and int(lots) > fits:
+        text += f"2. Or lower the Trade amount to about {rupees(fits * unit)} (app: Settings → Real settings).\n"
+    elif fits < 1:
+        text += "2. Even one lot costs more than your available funds at this price. Add funds or wait for a cheaper option.\n"
+    text += "3. Or do nothing: it tries again when a cheaper setup appears."
+    return text
+
+
 class Notifier:
     def __init__(self, ledger, data_dir, send=None):
         self.ledger, self.data = Path(ledger), Path(data_dir)
@@ -70,6 +94,15 @@ class Notifier:
         req = urllib.request.Request(f"https://api.telegram.org/bot{config['token']}/sendMessage", data=data)
         with urllib.request.urlopen(req, timeout=10) as r:
             return r.status == 200
+
+    def say(self, text):
+        """One message now. Silent without telegram.json, and a failure never reaches the caller."""
+        try:
+            config = self._config()
+            if config:
+                self.send(config, text)
+        except Exception as error:
+            self.last_error = type(error).__name__
 
     def _seen(self):
         db = sqlite3.connect(self.state_path)

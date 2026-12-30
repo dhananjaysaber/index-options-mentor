@@ -49,6 +49,52 @@ class RuntimeTests(unittest.TestCase):
     def tearDown(self):self.temp.cleanup()
     def entry(self):
         id=str(uuid.uuid4());plan=self.runtime.prepare(id,'SCALP');result=self.runtime.submit(id);return id,plan,result
+    def test_a_funds_refusal_is_kept_for_the_app_and_logged_once_with_the_numbers(self):
+        import io,contextlib
+        funds={'now':5000}; self.broker.available_funds=lambda:funds['now']
+        out=io.StringIO()
+        with contextlib.redirect_stdout(out):
+            for _ in range(3):
+                with self.assertRaises(ValueError) as caught: self.runtime.prepare(str(uuid.uuid4()),'SCALP')
+                self.assertEqual(str(caught.exception),'INSUFFICIENT_AVAILABLE_FUNDS')
+        lines=[l for l in out.getvalue().splitlines() if l.startswith('FUNDS_SHORT')]
+        self.assertEqual(len(lines),1)                                    # one line, not one per try
+        self.assertIn('SCALP symbol='+self.symbol,lines[0]); self.assertIn('lots=2',lines[0]); self.assertIn('available=5000.0',lines[0])
+        kept=self.runtime.status()['fundsShort']['SCALP']
+        self.assertEqual((kept['symbol'],kept['lots'],kept['available'],kept['price']),(self.symbol,2,5000.0,230.0))
+        self.assertGreater(kept['short'],0)
+        self.now+=301; self.assertEqual(self.runtime.status()['fundsShort'],{})      # old refusals are not shown for ever
+        self.now-=301; funds['now']=100000; self.runtime.prepare(str(uuid.uuid4()),'SCALP')
+        self.assertEqual(self.runtime.status()['fundsShort'],{})                      # a buy that works clears it
+    def test_funds_refusal_sends_one_telegram_message_with_the_fix_and_keeps_a_record(self):
+        import io,contextlib
+        funds={'now':10000}; self.broker.available_funds=lambda:funds['now']
+        sent=[]; self.runtime.alert=sent.append
+        self.ticket={**self.ticket,'setupId':'setup-1','score':77}
+        with contextlib.redirect_stdout(io.StringIO()):
+            for _ in range(4):
+                with self.assertRaises(ValueError): self.runtime.prepare(str(uuid.uuid4()),'SCALP')
+        self.assertEqual(len(sent),1)                                          # once, not once per try
+        self.assertIn('Scalp buy NOT placed: not enough funds',sent[0]); self.assertIn('FYERS shows',sent[0]); self.assertIn('What to do',sent[0])
+        with self.orders.transaction() as db: rows=[dict(r) for r in db.execute('SELECT * FROM live_refusals')]
+        self.assertEqual(len(rows),1)
+        row=rows[0]
+        self.assertEqual((row['strategy'],row['reason'],row['setup_id'],row['symbol'],row['side'],row['automatic']),('SCALP','INSUFFICIENT_AVAILABLE_FUNDS','setup-1',self.symbol,'PE',0))
+        self.assertEqual(json.loads(row['detail'])['price'],230.0); self.assertEqual(json.loads(row['ticket'])['score'],77)
+        self.assertEqual(row['spot'],25000)
+        self.assertGreaterEqual(row['count'],1)
+    def test_a_filter_refusal_is_kept_once_for_the_setup_with_its_reason(self):
+        self.ticket={**self.ticket,'setupId':'setup-2'}
+        self.runtime.settings=lambda:{'tradeAmount':30000.0,'filterScalpVolume':True}
+        import filters
+        original=filters.check
+        filters.check=lambda *a,**k:{'ok':False,'reason':'ENTRY_FILTER_VOLUME','tags':[],'readings':{}}
+        try:
+            for _ in range(3):
+                with self.assertRaises(ValueError): self.runtime.prepare(str(uuid.uuid4()),'SCALP')
+        finally: filters.check=original
+        with self.orders.transaction() as db: rows=[dict(r) for r in db.execute('SELECT reason,setup_id,symbol FROM live_refusals')]
+        self.assertEqual(rows,[{'reason':'ENTRY_FILTER_VOLUME','setup_id':'setup-2','symbol':self.symbol}])
     def test_server_selects_symbol_sizes_amount_and_confirms_stop(self):
         id,plan,result=self.entry()
         self.assertEqual((plan['lots'],plan['payload']['qty'],plan['premiumCost']),(2,130,29900))

@@ -1,3 +1,4 @@
+import FundsShortNotice from './FundsShortNotice.jsx';
 import { useState, useEffect } from 'react';
 import { classifyResearchSetup, calculateSimulationSizing } from '../engine/researchStrategy.js';
 import { scalpScreenStop } from '../engine/scalpPremiumEstimate.js';
@@ -178,6 +179,7 @@ export function FyersCoreTrade({ snapshot, liveQuote, settings, mode, marketData
         <FyersCoreDecision snapshot={snapshot} liveQuote={liveQuote} settings={settings} marketDataReady={marketDataReady} mode={mode} onDetail={()=>onNavigate('detail')} onTicket={()=>onNavigate('ticket')} serverPlan={check.plan} server={server} check={check} corePosition={corePosition}/>
         <FyersMarketContext snapshot={snapshot}/>
         {corePosition && <LivePositionPanel position={corePosition} onExit={meta=>onExit('core',meta)} history={history} snapshot={snapshot}/>}
+        {!corePosition && <FundsShortNotice status={server.status} strategy="CORE"/>}
         <div className="fyers-ref-actions">
 
           <CoreQuickActions snapshot={snapshot} marketDataReady={marketDataReady} position={corePosition} onExit={meta=>onExit('core',meta)} server={server}/>
@@ -228,6 +230,7 @@ export function FyersScalpTrade({ snapshot, evaluation, position, corePosition, 
           <SectionHead title="CHECKLIST" aside={count(checks,row=>row.pass) + '/' + checks.length}/>
           <div className="fyers-ref-dots scalp">{checks.map(c=><div key={c.id} title={c.detail} className={'fyers-ref-dot ' + (c.pass ? 'pass' : 'fail')}><span>{c.label}</span><strong>{c.pass?'PASS':'WAIT'}</strong></div>)}</div>
         </SetupCard>
+        {!held && !position && <FundsShortNotice status={server.status} strategy="SCALP"/>}
         <div className="fyers-ref-actions">
 
           <div className="fyers-ref-scalp-order-actions iom-fixed">

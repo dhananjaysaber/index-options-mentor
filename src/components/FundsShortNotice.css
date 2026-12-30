@@ -1,0 +1,12 @@
+html[data-theme] #root .fs-note{margin:0 0 10px;padding:12px 14px 13px;border-radius:18px 18px 18px 6px;border:1px solid rgba(214,177,102,.55);background:linear-gradient(160deg,rgba(60,44,18,.55),rgba(14,20,36,.92));color:#e9edf5}
+html[data-theme] #root .fs-head{display:flex;gap:10px;align-items:flex-start}
+html[data-theme] #root .fs-icon{flex:none;width:26px;height:26px;border-radius:50%;background:#e6c274;color:#1a1304;font-weight:800;display:grid;place-items:center;font-size:15px}
+html[data-theme] #root .fs-head strong{display:block;font-size:15px;color:#f3d9a0}
+html[data-theme] #root .fs-head small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:#b8c0d0}
+html[data-theme] #root .fs-rows{margin:10px 0 0;display:grid;gap:4px}
+html[data-theme] #root .fs-rows div{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 9px;border-radius:9px;background:rgba(8,13,26,.55)}
+html[data-theme] #root .fs-rows dt{color:#8b97ab}
+html[data-theme] #root .fs-rows dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+html[data-theme] #root .fs-rows .fs-short dd{color:#ff8a8a}
+html[data-theme] #root .fs-what{margin:11px 0 4px;font-size:10.5px;letter-spacing:.14em;color:#d6b166;font-weight:700}
+html[data-theme] #root .fs-steps{margin:0;padding-left:18px;display:grid;gap:5px;font-size:12.5px;line-height:1.45;color:#d4dae6}

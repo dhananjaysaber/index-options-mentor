@@ -75,6 +75,17 @@ class ExecutionTests(unittest.TestCase):
         self.broker.funds=29999
         with self.assertRaisesRegex(ValueError,'FUNDS'): self.execution.prepare(uid(),SYMBOL,30000)
         self.assertEqual(self.broker.calls,0)
+    def test_funds_refusal_carries_what_was_tried(self):
+        self.broker.funds=29999
+        with self.assertRaises(ValueError) as caught: self.execution.prepare(uid(),SYMBOL,30000)
+        detail=caught.exception.detail
+        self.assertEqual((detail['symbol'],detail['lots'],detail['quantity'],detail['price'],detail['cost'],detail['available']),(SYMBOL,2,130,230.0,29900.0,29999.0))
+        self.assertEqual(detail['needed'],detail['cost']+detail['reserve']); self.assertAlmostEqual(detail['short'],detail['needed']-29999)
+        self.assertEqual((detail['amount'],detail['lotSize']),(30000.0,65))
+        i=uid(); self.broker.funds=100000; self.execution.prepare(i,SYMBOL,30000); self.broker.funds=10
+        with self.assertRaises(ValueError) as again: self.execution.submit(i)
+        self.assertEqual((again.exception.detail['symbol'],again.exception.detail['lots'],again.exception.detail['available']),(SYMBOL,2,10.0))
+        self.assertEqual(self.broker.calls,0)
     def test_bad_owner_expiry_contract_quote_and_market_blocked(self):
         self.broker.owner='OTHER'
         with self.assertRaisesRegex(ValueError,'ACCOUNT'): self.execution.prepare(uid(),SYMBOL,30000)

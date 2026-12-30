@@ -392,7 +392,9 @@ def main():
     if practice:threading.Thread(target=practice_worker,daemon=True).start()
     try:
         import notify # Telegram alerts: read-only, silent unless telegram.json exists.
-        threading.Thread(target=notify.Notifier(DATA/'orders.sqlite3',DATA).run,args=(stopped,),daemon=True).start()
+        notifier=notify.Notifier(DATA/'orders.sqlite3',DATA)
+        threading.Thread(target=notifier.run,args=(stopped,),daemon=True).start()
+        runtime.alert=lambda text:threading.Thread(target=notifier.say,args=(text,),daemon=True).start() # real-money funds refusal -> Telegram
     except Exception:pass
     def shutdown(*args):stopped.set();threading.Thread(target=http.shutdown,daemon=True).start()
     signal.signal(signal.SIGTERM,shutdown);signal.signal(signal.SIGINT,shutdown)

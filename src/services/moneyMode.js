@@ -17,6 +17,7 @@ export function combine(practice, real) {
   return {
     ...practice, money, settings: side.settings, attentionRequired: side.attentionRequired,
     // What the buy will be judged by must come from the money that will buy.
+    fundsShort: onReal ? real?.fundsShort || {} : {},
     filterWhy: side.filterWhy ?? practice.filterWhy, entryWhy: side.entryWhy ?? practice.entryWhy,
     positions: [...tagged(real?.positions, true).filter(row => row.state !== 'PREPARED'), ...tagged(practice.positions, false)],
     closedToday: [...tagged(real?.closedToday, true), ...tagged(practice.closedToday, false)],

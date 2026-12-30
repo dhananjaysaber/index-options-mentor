@@ -35,6 +35,13 @@ def transactions(store):
     return transaction
 
 
+class FundsShort(ValueError):
+    """INSUFFICIENT_AVAILABLE_FUNDS, carrying the numbers so the log and the app can say what was tried."""
+    def __init__(self, detail):
+        super().__init__('INSUFFICIENT_AVAILABLE_FUNDS')
+        self.detail = detail
+
+
 class MoneyMode:
     """Which money new buys use: 'PAPER' (the default) or 'REAL'.
 
@@ -130,7 +137,7 @@ class EntryPlanner:
     def plan(self, symbol, amount, available_funds, quantity_cap=None, max_lots=None, min_lots=None):
         if self.market_open() is not True: raise ValueError('ENTRY_SESSION_CLOSED')
         plan = self.size(symbol, amount, quantity_cap, max_lots, min_lots)
-        self.check_funds(available_funds,plan['premiumCost'])
+        self.check_funds(available_funds,plan['premiumCost'],plan)
         return plan
 
     def size(self, symbol, amount, quantity_cap=None, max_lots=None, min_lots=None):
@@ -174,6 +181,11 @@ class EntryPlanner:
         if tick <= 0: raise ValueError('INVALID_TICK_SIZE')
         return contract
 
-    def check_funds(self, available, premium):
+    def check_funds(self, available, premium, plan=None):
         if decimal(available) < decimal(premium)+self.fee_reserve:
-            raise ValueError('INSUFFICIENT_AVAILABLE_FUNDS')
+            plan = plan or {}
+            needed = decimal(premium)+self.fee_reserve
+            raise FundsShort({'symbol':(plan.get('payload') or {}).get('symbol'),'lots':plan.get('lots'),'lotSize':plan.get('lotSize'),
+                              'quantity':(plan.get('payload') or {}).get('qty'),'price':plan.get('buyPrice'),'cost':float(decimal(premium)),
+                              'reserve':float(self.fee_reserve),'needed':float(needed),'available':float(decimal(available)),
+                              'short':float(needed-decimal(available)),'amount':plan.get('amount'),'minLots':plan.get('minLots'),'maxLots':plan.get('maxLots')})
