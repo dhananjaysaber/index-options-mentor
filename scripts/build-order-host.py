@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 paths=[str(p.relative_to(ROOT)) for p in (ROOT/'aws/live').glob('*.py')]
 paths+=['aws/live/exitSignals.mjs','aws/live/entrySignals.mjs','aws/live/liveFeedPublisher.mjs']
-paths += ['src/engine/'+name for name in ['managedPosition.js','positionMentor.js','coreOptionTrail.js','scalpOptionTrail.js','coreTargetIndexTrail.js','researchStrategy.js','scalpStrategy.js','tradeAmount.js','spreadStrategy.js','jStrategy.js']]
+paths += ['src/engine/'+name for name in ['managedPosition.js','positionMentor.js','coreOptionTrail.js','scalpOptionTrail.js','coreTargetIndexTrail.js','researchStrategy.js','scalpStrategy.js','tradeAmount.js','spreadStrategy.js','jStrategy.js','noRuleStrategy.js']]
 paths += ['server/'+name for name in ['mentor.js','mentorBase.js','mentorAdaptive.js']]
 paths += [str(p.relative_to(ROOT)) for p in (ROOT/'tests').glob('live_*test.py')]+['tests/lift_lot_limit.py']
 paths += ['tests/live-feed-publisher.test.mjs','tests/order-host-auth.test.mjs','tests/entry-signals.test.mjs','tests/spread-strategy.test.mjs','tests/j-strategy.test.mjs','netlify/functions/orders.mjs','netlify/functions/execution.mjs','netlify/functions/lib/appAuth.mjs','netlify/functions/auth.mjs','tests/helpers/appSession.mjs']

@@ -31,6 +31,8 @@ export default function PhoneMenu({ view, section, strategyMode, onGo, onClose, 
       <div className={`pm-tile ${realOn ? 'is-real' : ''}`}><span>Real money</span><strong>{realOn ? 'ON' : 'Off'}</strong></div>
     </div>
     <nav className="pm-nav">
+      <h2>Practice</h2>
+      {item('norule', 'practice', 'No Rule', view === 'norule', () => onGo({ view: 'norule' }))}
       <h2>Review</h2>
       {item('history', 'journal', 'Trade Journal', view === 'history', () => onGo({ view: 'history' }))}
       {item('analysis', 'analysis', 'Analysis', view === 'analysis' || view === 'archive-analysis', () => onGo({ view: 'analysis' }))}

@@ -1,10 +1,10 @@
 import { UiIcon } from './PremiumMarketTicker.jsx';
 import './BottomNav.css';
 
-// The five bottom tabs. A gold number on a tab's icon = trades open in that screen right now. No number = none open.
+// The six bottom tabs. A gold number on a tab's icon = trades open in that screen right now. No number = none open.
 const Badge = ({ n }) => (n > 0 ? <b className="bn-badge" aria-label={`${n} open`}>{n > 99 ? '99+' : n}</b> : null);
 
-export default function BottomNav({ view, strategyMode, counts, onTrade, onScalp, onStrategies, onJ, onPositions }) {
+export default function BottomNav({ view, strategyMode, counts, onTrade, onScalp, onStrategies, onJ, onPositions, onNoRule }) {
   const tab = (active, onClick, icon, label, n) => (
     <button type="button" className={active ? 'active' : ''} aria-current={active ? 'page' : undefined} onClick={onClick}>
       <span className="premium-nav-icon" aria-hidden="true"><UiIcon name={icon} /><Badge n={n} /></span><span>{label}</span>
@@ -16,5 +16,6 @@ export default function BottomNav({ view, strategyMode, counts, onTrade, onScalp
     {tab(view === 'strategies', onStrategies, 'strategies', 'Strategies', counts.spread)}
     {tab(view === 'jtrade', onJ, 'trade', 'J Trade', counts.j)}
     {tab(view === 'position', onPositions, 'positions', 'Positions', counts.all)}
+    {tab(view === 'norule', onNoRule, 'norule', 'No Rule', counts.norule)}
   </nav>;
 }

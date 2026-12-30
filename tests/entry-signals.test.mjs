@@ -37,3 +37,16 @@ test('server manual 13-point needs the same must-pass checks as the Trade screen
     assert.ok(buildManualResearchTicket(value,settings));
   }
 });
+test('server signals name the No Rule contracts nearest the Nifty price, and never create a trade ticket from them',async()=>{
+  const start=Date.parse('2026-11-25T09:15:00+05:30')/1000,nowMs=Date.parse('2026-11-25T10:45:00+05:30');
+  const candles=Array.from({length:18},(_,i)=>[start+i*300,25000,25005,24995,25000,1000]);
+  const row=(strike,type,bid,ask)=>({symbol:`NSE:NIFTY26NOV${strike}${type}`,strike_price:strike,option_type:type,ltp:(bid+ask)/2,bid,ask});
+  const optionsChain=[row(24950,'CE',90,91),row(25000,'CE',60,61),row(25050,'CE',35,36),row(24950,'PE',30,31),row(25000,'PE',55,56),row(25050,'PE',85,86)];
+  const saved=global.fetch;global.fetch=()=>{throw Error('NO_NETWORK_ALLOWED_IN_TEST');};
+  try{
+    const result=await signals({nowMs,masterAt:Date.now(),symbolLots:{},settings:{tradeAmount:30000},threeMinute:[],market:{quoteResponse:{d:[{v:{lp:25010}}]},historyResponse:{candles},chainResponse:{data:{optionsChain}}}});
+    assert.equal(result.noRule.CE.strike,25000);assert.equal(result.noRule.PE.strike,25000);
+    assert.equal(result.noRule.CE.ask,61);assert.equal(result.noRule.PE.ask,56);
+    assert.ok(Object.keys(result.tickets).every(key=>!/NORULE|NO_RULE/i.test(key)));
+  }finally{global.fetch=saved;}
+});

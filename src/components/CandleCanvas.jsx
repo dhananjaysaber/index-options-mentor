@@ -11,7 +11,10 @@ const LEVEL_STYLE = {
   orl: { color: '#8A94A6', lineStyle: LineStyle.Dotted },
   entry: { color: '#4C7DFF', lineStyle: LineStyle.Solid },
   stop: { color: '#F0616D', lineStyle: LineStyle.Dashed },
-  target: { color: '#2ECC8F', lineStyle: LineStyle.Dashed }
+  target: { color: '#2ECC8F', lineStyle: LineStyle.Dashed },
+  pivot: { color: '#D9B779', lineStyle: LineStyle.Solid },
+  res: { color: '#F0616D', lineStyle: LineStyle.Dashed },
+  sup: { color: '#2ECC8F', lineStyle: LineStyle.Dashed }
 };
 
 // Chart looks. "classic" is the one in use. The others are drawing options only; no price or level changes.
@@ -151,7 +154,7 @@ function followRedraws(redrawn) {
   return { paneViews: () => views };
 }
 
-export default function CandleCanvas({ candles, levels, viewKey, visibleCandles, onHover, label }) {
+export default function CandleCanvas({ candles, levels, viewKey, visibleCandles, onHover, label, keepAll = false }) {
   const holder = useRef(null);
   const column = useRef(null);
   const api = useRef(null);
@@ -161,7 +164,8 @@ export default function CandleCanvas({ candles, levels, viewKey, visibleCandles,
   const named = useRef([]);
   named.current = levels;
   const keep = useRef([]);
-  keep.current = levels.filter(level => ['entry', 'stop', 'target'].includes(level.key)).map(level => level.value);
+  // Strategy charts keep only entry, stop and target in view. The pivot chart keeps every support and resistance line in view.
+  keep.current = levels.filter(level => keepAll || ['entry', 'stop', 'target'].includes(level.key)).map(level => level.value);
 
   useEffect(() => {
     const element = holder.current;

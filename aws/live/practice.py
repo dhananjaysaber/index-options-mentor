@@ -209,6 +209,7 @@ class Practice:
         self.variants = None
         self.spread = None   # Spread practice: set by the host; optional
         self.j = None        # J Strategy practice: set by the host; optional
+        self.norule = None   # No Rule practice (own record, never in the Journal): set by the host; optional
         self.day_clock = day_clock or clock
         # Pretend funds: always enough for the largest allowed trade.
         self.broker = PretendBroker(file, feed, float(decimal(max_amount) + decimal(fee_reserve)), self.day_clock, account)
@@ -239,6 +240,8 @@ class Practice:
                 result['spread'] = self.spread.status()
             if self.j:
                 result['j'] = self.j.status()
+            if self.norule:
+                result['norule'] = self.norule.status()
             return result
 
     def set_settings(self, payload):
@@ -282,6 +285,10 @@ class Practice:
             if not self.j:
                 raise ValueError('INVALID_STRATEGY')
             return self.j.manual_buy(intent_id, *args)
+        if strategy == 'NORULE':
+            if not self.norule:
+                raise ValueError('INVALID_STRATEGY')
+            return self.norule.manual_buy(intent_id, *args)
         if strategy == 'SPREAD':
             if not self.spread:
                 raise ValueError('INVALID_STRATEGY')
@@ -289,6 +296,8 @@ class Practice:
         return self.runtime.buy(intent_id, strategy, *args)
 
     def request_exit(self, entry_id):
+        if self.norule and any(t['id'] == entry_id for t in self.norule.open_trades()):
+            return self.norule.request_exit(entry_id)
         if self.spread and any(t['id'] == entry_id for t in self.spread.open_trades()):
             return self.spread.request_exit(entry_id)
         if self.j and any(t['id'] == entry_id for t in self.j.open_trades()):
@@ -343,3 +352,8 @@ class Practice:
                 self.j.cycle()
             except Exception:
                 self.j.last_problem = 'J_REQUIRES_ATTENTION'
+        if self.norule:
+            try:
+                self.norule.cycle()
+            except Exception:
+                self.norule.last_problem = 'NO_RULE_REQUIRES_ATTENTION'

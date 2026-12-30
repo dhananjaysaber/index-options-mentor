@@ -103,7 +103,7 @@ def server(runtime,secret,owner_proof,port=0,login=None,prices=None,practice=Non
     with runtime.orders.transaction() as db:db.execute('CREATE TABLE IF NOT EXISTS live_host_nonces(id TEXT PRIMARY KEY,expires REAL NOT NULL)')
     actions={'status':set(),'settings':{'settings'},'preview':{'tradeAmount'},'buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'prepare':{'intentId','strategy'},'submit':{'intentId'},'exit':{'entryId'},'stop':set(),'login-start':set(),'login-finish':{'state','code'},'prices-login':set(),'money-mode':{'mode'},'real-money-allow':{'allow'}}
     # Practice has its own names and its own object. It never reaches the real runtime's order actions.
-    practising={'practice-status':set(),'practice-settings':{'settings'},'practice-preview':{'tradeAmount'},'practice-buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'practice-exit':{'entryId'}}
+    practising={'practice-status':set(),'practice-settings':{'settings'},'practice-preview':{'tradeAmount'},'practice-buy':{'intentId','strategy','symbol','quantity','maxPrice','tradeAmount'},'practice-norule-history':set(),'practice-exit':{'entryId'}}
     actions.update(practising)
     waiting=isinstance(runtime,WaitingForLogin)
     class Handler(BaseHTTPRequestHandler):
@@ -164,6 +164,9 @@ def practice_reply(practice,action,payload,money=None):
     elif action=='practice-settings':value={'settings':practice.set_settings(payload['settings'])}
     elif action=='practice-preview':value={'preview':practice.preview(payload['tradeAmount'])}
     elif action=='practice-buy':value={'order':practice.buy(payload['intentId'],payload['strategy'],payload['symbol'],payload['quantity'],payload['maxPrice'],payload['tradeAmount'])}
+    elif action=='practice-norule-history':
+        if not practice.norule:raise ValueError('PRACTICE_NOT_AVAILABLE')
+        value={'history':practice.norule.history()}
     else:value={'order':practice.request_exit(payload['entryId'])}
     return {**value,'practice':True}
 
@@ -244,6 +247,18 @@ def build_practice(runtime):
             # Its own price subscription name, so it never replaces the other practice prices.
             practice.j=JPractice(DATA/'j.sqlite3',runtime.market,shared.view('j'),parts['journal'],j_sizer)
         except Exception:practice.j=None # J is optional; practice and real go on without it.
+        try:
+            from norule import NoRulePractice
+            lots_n=parts['lot_limit']
+            def n_sizer():
+                try:minimum=lots_n.get_min()
+                except Exception:minimum=None
+                try:maximum=lots_n.get()
+                except Exception:maximum=None
+                return practice.runtime.settings()['tradeAmount'],minimum,maximum
+            # Its own price subscription name and its own file. It never writes to the Journal.
+            practice.norule=NoRulePractice(DATA/'norule.sqlite3',runtime.market,shared.view('norule'),n_sizer)
+        except Exception:practice.norule=None # No Rule is optional; practice and real go on without it.
         return practice
     except Exception:
         import sys

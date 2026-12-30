@@ -3,6 +3,7 @@ import CandleCanvas from './CandleCanvas.jsx';
 import useLiveQuote from '../hooks/useLiveQuote.js';
 import { FYERS_REFRESH, isNseMarketHours } from '../services/fyersRefreshPolicy.js';
 import { assessMarketFreshness } from '../services/marketFreshness.js';
+import { pivots } from '../engine/jStrategy.js';
 
 // Display only. visibleCandles is the starting zoom; the user can zoom and scroll from there.
 const TIMEFRAMES = {
@@ -13,8 +14,11 @@ const TIMEFRAMES = {
 // Calendar days of earlier candles to load, so there is something to scroll back to over a weekend.
 const LOOKBACK_DAYS = 5;
 const NO_CANDLES = [];
+// The pivot chart's levels come from yesterday and never change during the day, and its last candle moves with the live price,
+// so it reloads once a minute instead of every few seconds. That keeps the server's FYERS requests low.
+const PIVOT_REFRESH_MS = 60000;
 
-export default function NiftyStrategyChart({ scalp = null, snapshot, position = null, compact = false, defaultTimeframe = '5', strategyNote = '', availableTimeframes = ['3', '5'] }) {
+export default function NiftyStrategyChart({ scalp = null, snapshot, position = null, compact = false, defaultTimeframe = '5', strategyNote = '', availableTimeframes = ['3', '5'], pivotOnly = false }) {
   const liveQuote = useLiveQuote();
   const [timeframe, setTimeframe] = useState(TIMEFRAMES[defaultTimeframe] ? defaultTimeframe : '5');
   const [loaded, setLoaded] = useState({ key: '', rows: [] });
@@ -74,12 +78,12 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
     void load();
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible' && isNseMarketHours()) void load();
-    }, FYERS_REFRESH.chartMs);
+    }, pivotOnly ? PIVOT_REFRESH_MS : FYERS_REFRESH.chartMs);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [sessionDate, timeframe, timeframeConfig.label, timeframeConfig.maxCandles]);
+  }, [sessionDate, timeframe, timeframeConfig.label, timeframeConfig.maxCandles, pivotOnly]);
 
   const liveSpot = priceOrNull(liveQuote?.nifty)
     ?? priceOrNull(position?.underlyingCurrent)
@@ -98,7 +102,7 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
   const plan = scalp
     ? { trigger: scalp.trigger, underlyingStop: scalp.stop, underlyingTarget: scalp.target }
     : snapshot?.structure;
-  const levels = strategyLevels(snapshot?.market, plan, position);
+  const levels = pivotOnly ? pivotLevels(candles) : strategyLevels(snapshot?.market, plan, position);
   const side = position?.side || (scalp ? scalp.side : snapshot?.decision?.side) || '';
   const retest = snapshot?.setup?.retestStatus || 'NOT_STARTED';
   // The same score as this page's decision card. Phones show it above the chart.
@@ -116,9 +120,9 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
   return (
     <section className={`nifty-strategy-chart live-trading-chart ${compact ? 'compact' : ''}`} aria-label={`Live NIFTY ${timeframeConfig.label} strategy chart`}>
       <div className="nifty-live-toolbar">
-        <span className="nifty-chart-score" aria-label={`${scalp ? 'Scalp' : '13-point'} score ${score ?? 'not available'} out of 100`}>
+        {!pivotOnly && <span className="nifty-chart-score" aria-label={`${scalp ? 'Scalp' : '13-point'} score ${score ?? 'not available'} out of 100`}>
           <small>{scalp ? 'SCALP' : '13-POINT'}</small><b>{score ?? '—'}</b><i>/100</i>
-        </span>
+        </span>}
         <div className="nifty-live-title">
           <div className="nifty-live-symbol-row">
             <strong>NIFTY 50 · {timeframeConfig.shortLabel}</strong>
@@ -140,11 +144,11 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
       </div>
 
       <div className="nifty-live-context-row">
-        <div className="nifty-chart-badges">
+        {pivotOnly ? <div className="nifty-chart-badges"><span className="nifty-chart-bias">PIVOT LEVELS · YESTERDAY</span></div> : <div className="nifty-chart-badges">
           <span className={`nifty-chart-bias ${side ? `side-${side.toLowerCase()}` : ''}`}>{side ? `${side} BIAS` : 'NO BIAS'}</span>
           {/* The Scalp rules never use the 13-point retest, so only the 13-point chart shows it. */}
           {!scalp && <span className={`nifty-chart-retest retest-${String(retest).toLowerCase()}`}>RETEST {String(retest).replaceAll('_', ' ')}</span>}
-        </div>
+        </div>}
         <span className="nifty-live-countdown">CANDLE {countdown}</span>
       </div>
 
@@ -163,9 +167,13 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
         <div className="nifty-chart-empty">{error}</div>
       ) : displayCandles.length ? (
         <>
-          <CandleCanvas candles={displayCandles} levels={levels} viewKey={viewKey} visibleCandles={timeframeConfig.visibleCandles}
+          <CandleCanvas candles={displayCandles} levels={levels} viewKey={viewKey} visibleCandles={timeframeConfig.visibleCandles} keepAll={pivotOnly}
             onHover={setHovered} label={`NIFTY ${timeframeConfig.label} candlestick chart with strategy levels`} />
 
+          {pivotOnly ? <>
+            <div className="nifty-chart-level-strip">{levels.map(level => <LevelChip key={level.key + level.name} label={level.name} value={level.value} line={level.key} />)}</div>
+            <div className="nifty-chart-rule-note">{levels.length ? 'Classic pivots from the last full trading day: red lines are resistance (R), green lines are support (S), gold is the pivot (P). Display only.' : 'Pivot lines need one earlier full trading day of candles.'}</div>
+          </> : <>
           <div className="nifty-chart-level-strip">
             <LevelChip label="VWAP" value={snapshot?.market?.vwap} />
             <LevelChip label="ORH" value={snapshot?.market?.orh} />
@@ -177,6 +185,7 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
             <LevelChip label="TARGET" value={position?.underlyingTarget ?? plan?.underlyingTarget} />
           </div>
           <div className="nifty-chart-rule-note">{strategyNote || 'Mentor entry logic remains based on completed 5-minute candles. The 3-minute tab changes the visual view only.'}</div>
+          </>}
         </>
       ) : (
         <div className="nifty-chart-empty">Waiting for NIFTY chart data.</div>
@@ -188,9 +197,9 @@ export default function NiftyStrategyChart({ scalp = null, snapshot, position = 
 // Which chart line each box below the chart belongs to. PDH and PDL have no line.
 const LINE_KEYS = { VWAP: 'vwap', ORH: 'orh', ORL: 'orl', TRIGGER: 'entry', ENTRY: 'entry', INVALIDATION: 'stop', TARGET: 'target' };
 
-function LevelChip({ label, value }) {
+function LevelChip({ label, value, line }) {
   const n = priceOrNull(value);
-  return <div className="nifty-chart-level-chip" data-line={LINE_KEYS[label] || undefined}><span>{label}</span><strong>{n != null ? formatPrice(n) : '—'}</strong></div>;
+  return <div className="nifty-chart-level-chip" data-line={line || LINE_KEYS[label] || undefined}><span>{label}</span><strong>{n != null ? formatPrice(n) : '—'}</strong></div>;
 }
 
 function normaliseCandle(row) {
@@ -222,6 +231,16 @@ function mergeLiveCandle(rows, spot, timestampMs, timeframeSeconds, maxCandles) 
   }
 
   return next.slice(-maxCandles);
+}
+
+// Classic pivots from the last full day found in the loaded candles. P gold, R1/R2 red, S1/S2 green.
+function pivotLevels(candles) {
+  if (!candles.length) return [];
+  const last = candles[candles.length - 1];
+  const pv = pivots(candles, Math.floor((last.time + 19800) / 86400));
+  if (!pv) return [];
+  return [['res', 'R2', pv.r2], ['res', 'R1', pv.r1], ['pivot', 'P', pv.pivot], ['sup', 'S1', pv.s1], ['sup', 'S2', pv.s2]]
+    .map(([key, name, value]) => ({ key, name, value: priceOrNull(value) })).filter(level => level.value != null);
 }
 
 function strategyLevels(market, plan, position) {

@@ -5,6 +5,7 @@ import { classifyResearchSetup, buildSimulatedTicket, buildManualResearchTicket,
 import { evaluateScalpSetup, buildScalpTicket } from '../../src/engine/scalpStrategy.js';
 import { evaluateSpreadSetup } from '../../src/engine/spreadStrategy.js';
 import { evaluateJSetup, readTrail, buildJTicket } from '../../src/engine/jStrategy.js';
+import { pickBoth } from '../../src/engine/noRuleStrategy.js';
 import { calculateTradeAmountSizing } from '../../src/engine/tradeAmount.js';
 
 // Estimate of the option price when NIFTY reaches Scalp's own stop, using the
@@ -81,6 +82,12 @@ export async function signals(input) {
     j={...evaluateJSetup({candles5,chainRows:jChain,spot:Number(snapshot?.market?.spot),nowMs,live:snapshot?.market?.phase==='LIVE'}),
       trail:{CE:readTrail({candles5,nowMs,side:'CE'}),PE:readTrail({candles5,nowMs,side:'PE'})}};
   }catch{j=null;}
+  // No Rule is practice only and is read apart from the tickets too. It only names the two contracts nearest the Nifty price.
+  let noRule=null;
+  try{
+    const nrChain=input.market?.chainResponse?.data?.optionsChain||input.market?.chainResponse?.optionsChain||[];
+    noRule=pickBoth(nrChain,Number(snapshot?.market?.spot));
+  }catch{noRule=null;}
   // The J tickets are added after the loop above, so they are never given the Scalp or 13-point settings.
   try{
     const spotNow=Number(snapshot?.market?.spot);
@@ -95,7 +102,7 @@ export async function signals(input) {
   why.SCALP_MANUAL=tickets.SCALP_MANUAL?null:(!scalp.manualEligible?(scalp.manualReason||scalp.reason):buildWhy(snapshot,scalp,settings,calculateTradeAmountSizing));
   why.SCALP_AUTO=tickets.SCALP_AUTO?null:(scalp.reason||why.SCALP_MANUAL);
   why.SCALP_NUMBERS={riskPoints:scalp.riskPoints,atr:scalp.atr};
-  return {snapshot,tickets,spread,j,why,generatedAt:new Date(nowMs).toISOString()};
+  return {snapshot,tickets,spread,j,noRule,why,generatedAt:new Date(nowMs).toISOString()};
 }
 if(process.argv[1]&&import.meta.url===new URL(process.argv[1],'file:').href){
   let input='';for await(const chunk of process.stdin){input+=chunk;if(input.length>2000000)throw Error('INPUT_TOO_LARGE');}

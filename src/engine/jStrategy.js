@@ -102,7 +102,9 @@ export function pivots(candles, nowDay) {
   const d = days.get(Math.max(...days.keys()));
   const p = (d.high + d.low + d.close) / 3;
   const round = v => Math.round(v * 100) / 100;
-  return { pivot: round(p), r1: round(2 * p - d.low), s1: round(2 * p - d.high), from: Math.max(...days.keys()) };
+  const range = d.high - d.low;
+  // R2 and S2 sit one full range above and below the pivot (classic floor pivots). The Journal rules only use R1 and S1.
+  return { pivot: round(p), r1: round(2 * p - d.low), s1: round(2 * p - d.high), r2: round(p + range), s2: round(p - range), from: Math.max(...days.keys()) };
 }
 
 /** The option nearest 1% of Nifty, priced on a real bid and ask. */
