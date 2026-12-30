@@ -43,3 +43,18 @@ html[data-theme='light'] .jsum-tabs{border-color:rgba(0,0,0,.12);background:#fff
 .jsum .jsum-group th{padding:12px 0 4px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;text-align:left!important;color:#d9b779;border-bottom:0}
 .jsum .jsum-none td{color:#6b7385}
 .jsum .jsum-none{cursor:default}
+
+.jsum .jsum-i{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:7px;padding:0;border:1px solid rgba(217,183,121,.55);border-radius:50%;background:transparent;color:#d9b779;font:italic 700 11px/1 Georgia,serif;vertical-align:1px;cursor:pointer}
+.jsum .jsum-i.on{background:rgba(217,183,121,.2)}
+.jsum .jsum-info td{padding:9px 10px 11px!important;text-align:left!important;white-space:normal!important;background:rgba(217,183,121,.07);border-bottom:1px solid rgba(217,183,121,.25);font-size:12.5px;line-height:1.4;color:#c9d1de}
+.jsum .jsum-info b{display:block;margin-bottom:3px;color:#f1f4f9;font-size:13px}
+.jsum .jsum-info p{margin:3px 0 0}
+.jsum .jsum-info span{display:inline-block;min-width:78px;color:#d9b779;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+html[data-theme='light'] .jsum .jsum-info td{background:rgba(160,120,40,.08);color:#2a3547}html[data-theme='light'] .jsum .jsum-info b{color:#14202e}html[data-theme='light'] .jsum .jsum-i{color:#8a6a1f;border-color:rgba(138,106,31,.6)}
+
+.jsum .pd-table th:not(:first-child),.jsum .pd-table td:not(:first-child){padding-left:5px;padding-right:5px}
+.jsum .pd-table td:first-child{padding-right:2px}
+.jsum .jsum-i{width:16px;height:16px;margin-left:5px;font-size:10.5px}
+
+.jsum .pd-table{table-layout:auto}
+.jsum .pd-table th:first-child,.jsum .pd-table td:first-child{width:42%}
