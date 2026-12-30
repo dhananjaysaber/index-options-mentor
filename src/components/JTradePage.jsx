@@ -43,11 +43,20 @@ export default function JTradePage({ server }) {
     catch (failure) { setRealNote('Not saved. ' + failure.message); }
     server?.refresh?.();
   }
+  // Once a J trade is open (or has closed today) its card and today's list lead the page, so nobody scrolls past the conditions to find it.
+  const hasToday = anyHeld || closedAll.length > 0;
+  const heldCard = serverHeld ? <ServerTradeCard trade={serverHeld} server={server} /> : null;
+  const todayBox = <section className="jx-box" aria-label="Today's J trades">
+    <div className="jx-bh"><span>TODAY · J TRADES</span><b>{open.length + (serverHeld ? 1 : 0)} open · {closedAll.length} closed</b></div>
+    {!open.length && !serverHeld && !closedAll.length && <p className="jx-note">No J trade yet today. They also show in Positions and the Journal.</p>}
+    <JToday open={open} closed={closedAll} onSell={sell} busy={busy} />
+  </section>;
   return <div className="fyers-ref-page fyers-ref-scalp jx-page">
     <header className="jx-top">
       <div><h1>J Trade</h1><p>Nifty · 5-minute candle · the server watches and trades by itself</p></div>
       <div className="jx-modes"><span className={real ? 'real' : 'off'}>{real ? 'REAL MONEY' : 'Practice · pretend money'}</span><span className={auto ? 'on' : 'off'}>{real ? 'Real' : 'Practice'} auto · {autoKnown ? (auto ? 'ON' : 'OFF') : '—'}</span>{signal?.close != null && <span className="live"><i />CLOSE <b>{plain(signal.close)}</b></span>}</div>
     </header>
+    {hasToday && <>{heldCard}{todayBox}</>}
 
     <section className={`jx-hero ${tone}`} role="status">
       <div className="jx-hero-l">
@@ -100,14 +109,9 @@ export default function JTradePage({ server }) {
       <label className="jx-switch"><input type="checkbox" checked={auto} disabled={!autoKnown} onChange={event => void changeAuto(event.target.checked)} aria-label={`J Strategy automatic buying for ${real ? 'Real money' : 'Practice'}`} /><span>{real ? 'Real' : 'Practice'} auto-buy</span></label>
     </section>
     {(note || realNote) && <p className="main-practice-note" role="status">{note || realNote}</p>}
-    {serverHeld && <ServerTradeCard trade={serverHeld} server={server} />}
     {server?.messages?.J && <p className="main-practice-note" role="status">{server.messages.J.message}</p>}
 
-    <section className="jx-box" aria-label="Today's J trades">
-      <div className="jx-bh"><span>TODAY · J TRADES</span><b>{open.length + (serverHeld ? 1 : 0)} open · {closedAll.length} closed</b></div>
-      {!open.length && !serverHeld && !closedAll.length && <p className="jx-note">No J trade yet today. They also show in Positions and the Journal.</p>}
-      <JToday open={open} closed={closedAll} onSell={sell} busy={busy} />
-    </section>
+    {!hasToday && todayBox}
 
     {block.blocked && !anyHeld && block.why && ready && <p className="main-practice-note" role="status">{block.why}</p>}
     <div className="fyers-ref-actions"><div className="fyers-ref-scalp-order-actions iom-fixed">
