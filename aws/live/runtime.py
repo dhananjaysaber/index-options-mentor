@@ -545,8 +545,10 @@ class Runtime:
         if logged.get(strategy,(None,0))[0]!=key or now-logged[strategy][1]>=60:
             logged[strategy]=(key,now)
             print('FUNDS_SHORT %s %s'%(strategy,' '.join('%s=%s'%(k,detail.get(k)) for k in ('symbol','lots','quantity','price','cost','reserve','needed','available','short','amount','minLots','maxLots'))),flush=True)
-            if self.alert and now-self.__dict__.setdefault('funds_alerted',{}).get(key,0)>=600:
-                self.funds_alerted[key]=now
+            # One Telegram message for each strategy, then none for 30 minutes. The old rule asked "same strike, lots AND price", and the
+            # option price moves every few seconds, so every new price looked like a new problem and sent another message.
+            if self.alert and now-self.__dict__.setdefault('funds_alerted',{}).get(strategy,0)>=1800:
+                self.funds_alerted[strategy]=now
                 try:self.alert(funds_message(strategy,detail))
                 except Exception:pass                          # an alert that cannot be sent must never change a buy
     def _fresh_funds_short(self):

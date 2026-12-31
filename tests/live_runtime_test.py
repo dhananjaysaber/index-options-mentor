@@ -83,6 +83,24 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(json.loads(row['detail'])['price'],230.0); self.assertEqual(json.loads(row['ticket'])['score'],77)
         self.assertEqual(row['spot'],25000)
         self.assertGreaterEqual(row['count'],1)
+    def test_funds_refusal_does_not_send_a_new_message_each_time_the_option_price_moves(self):
+        import io,contextlib
+        self.broker.available_funds=lambda:10000
+        sent=[]; self.runtime.alert=sent.append
+        with contextlib.redirect_stdout(io.StringIO()):
+            for step in range(60):
+                self.now+=2; price=230+step*0.05
+                self.quote.update({'ask':price,'bid':price,'at':self.now})
+                with self.assertRaises(ValueError): self.runtime.prepare(str(uuid.uuid4()),'SCALP')
+            self.assertEqual(len(sent),1)                                       # 60 tries at 60 different prices, one message
+            self.now+=1600
+            self.quote.update({'at':self.now})
+            with self.assertRaises(ValueError): self.runtime.prepare(str(uuid.uuid4()),'SCALP')
+            self.assertEqual(len(sent),1)                                       # still inside 30 minutes of the first
+            self.now+=200
+            self.quote.update({'at':self.now})
+            with self.assertRaises(ValueError): self.runtime.prepare(str(uuid.uuid4()),'SCALP')
+            self.assertEqual(len(sent),2)                                       # reminder after 30 minutes if still short
     def test_a_filter_refusal_is_kept_once_for_the_setup_with_its_reason(self):
         self.ticket={**self.ticket,'setupId':'setup-2'}
         self.runtime.settings=lambda:{'tradeAmount':30000.0,'filterScalpVolume':True}
