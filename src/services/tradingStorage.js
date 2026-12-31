@@ -18,6 +18,7 @@ let database;
 let ready;
 let tail = Promise.resolve();
 let cacheBlocked = false;
+let lastRefused = null; // which save the phone refused, and how big: shown in the notice so the cause is known, not guessed
 let durableAvailable = false;
 let legacyEvents = [];
 let historyArchived = false;
@@ -31,7 +32,33 @@ function localWrite(key, value) {
     if (value === null && isPosition(key)) localStorage.removeItem(key);
     else localStorage.setItem(key, typeof value==='string'?value:JSON.stringify(value));
     return true;
-  } catch { cacheBlocked = true; changed(); return false; }
+  } catch {
+    cacheBlocked = true;
+    try { lastRefused = { key, kb: Math.round((typeof value==='string'?value.length:JSON.stringify(value).length)*2/1024) }; } catch { lastRefused = { key, kb: null }; }
+    changed(); return false;
+  }
+}
+// The notice is only true while saving really fails. Try a 256 KB test save; if the phone accepts it, the warning clears.
+// A later refused save switches it on again, so nothing is hidden. Test data is removed at once and no trade data is touched.
+const PROBE = 'index-options-mentor-cache-probe';
+export function retestCache() {
+  if (!cacheBlocked) return true;
+  try {
+    localStorage.setItem(PROBE, 'x'.repeat(256 * 512));
+    localStorage.removeItem(PROBE);
+  } catch { try { localStorage.removeItem(PROBE); } catch {} return false; }
+  cacheBlocked = false; lastRefused = null; changed();
+  return true;
+}
+let retestInstalled = false;
+function installRetest() {
+  if (retestInstalled || typeof window === 'undefined') return;
+  retestInstalled = true;
+  try {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') retestCache(); });
+    window.addEventListener('online', retestCache);
+    window.setInterval(retestCache, 300000);
+  } catch {}
 }
 function compact(trade) {
   const { entrySnapshot, exitSnapshot, entryMarket, entryStructure, entryDecision, entryOption,
@@ -115,7 +142,7 @@ export function writeTradingJson(key,value) {
     });
     if(key===TRADE_KEYS.history){
       if(saved){historyArchived=true;localWrite(key,(value||[]).slice(0,80).map(compact));}
-      else localWrite(key,value);
+      else if(!localWrite(key,value))localWrite(key,(value||[]).slice(0,80).map(compact));
     }
     return saved||cached;
   });
@@ -162,6 +189,7 @@ export function initializeTradingStorage() {
       for(const event of oldEvents)if(event?.id&&event?.trade?.id)get('events').put(event);
     });
     if(saved){historyArchived=true;localWrite(TRADE_KEYS.history,history.slice(0,80).map(compact));}
+    installRetest();retestCache();
     changed();return {durableAvailable,cacheBlocked};
   })();
   return ready;
@@ -228,7 +256,7 @@ async function commitClose(key,closed) {
 }
 export async function durableJournalEvents(){await initializeTradingStorage();return all('events');}
 export async function acknowledgeDurableEvent(id){await transaction(['events'],get=>get('events').delete(id));}
-export function tradingStorageStatus(){return {durableAvailable,cacheBlocked};}
+export function tradingStorageStatus(){return {durableAvailable,cacheBlocked,lastRefused};}
 export async function exportTradingRecovery(){
   await initializeTradingStorage();
   const events=[...legacyEvents,...await durableJournalEvents()];
