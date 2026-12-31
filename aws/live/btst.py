@@ -32,7 +32,10 @@ MARK_FROM = (9, 20)          # marking starts here
 MARK_UNTIL = (9, 35)         # a mark is only made in this window, so it always means "the price at about 9:20"
 BUY_UNTIL = (15, 29)         # no buy after this
 EXIT_AT = (9, 25)            # the next market day
-WATCH_FROM, WATCH_TO = (9, 10), (15, 35)   # outside this window an idle pass does nothing at all
+TRADE_FROM, TRADE_TO = (9, 15), (15, 30)   # buys, stops and sells happen only from 9:15 am up to (not including) 3:30 pm
+WATCH_FROM, WATCH_TO = (9, 10), (15, 45)   # outside this window an idle pass does nothing at all. It reads prices to 3:45 so the last price of the day is kept
+SEEN_SAVE_SECONDS = 30       # how often the last price of each watched option is written down while it is moving
+SEEN_KEEP_DAYS = 10
 CHECK_SECONDS = 2            # how often a pass with something to watch looks at prices
 MARK_RETRY_SECONDS = 20
 SAVE_PEAK_SECONDS = 15
@@ -110,6 +113,11 @@ class BtstPractice:
             db.execute('INSERT OR IGNORE INTO btst_settings VALUES (1,?)', (DEFAULT_LOTS,))
             db.execute('CREATE TABLE IF NOT EXISTS btst_marks (day TEXT NOT NULL, side TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (day, side))')
             db.execute('CREATE TABLE IF NOT EXISTS btst_trades (id TEXT PRIMARY KEY, state TEXT NOT NULL, payload TEXT NOT NULL, created REAL NOT NULL)')
+            # The last price seen for each option, so the screen shows the closing price after the market stops, never an empty value or a 0.
+            db.execute('CREATE TABLE IF NOT EXISTS btst_last_seen (symbol TEXT PRIMARY KEY, payload TEXT NOT NULL, saved REAL NOT NULL)')
+            self.seen = {row['symbol']: json.loads(row['payload']) for row in db.execute('SELECT symbol, payload FROM btst_last_seen')}
+        self.seen_dirty = set()
+        self.seen_saved = 0
 
     @contextmanager
     def _db(self):
@@ -186,6 +194,39 @@ class BtstPractice:
         except (ValueError, OSError, KeyError, TypeError):
             return None
 
+    def _see(self, symbol):
+        """Remember the latest real price of an option. When prices stop (market closed), the last one stays."""
+        try:
+            bid = float(self.feed.quote(symbol)['bid'])
+            pair = self.feed.pair(symbol)
+            ltp = float(pair['optionPrice'])
+            nifty = number(pair.get('nifty'))
+        except (ValueError, OSError, KeyError, TypeError):
+            if symbol in self.seen_dirty:
+                self._flush_seen()                       # prices just stopped: write the last one down now
+            return
+        self.seen[symbol] = {'bid': bid, 'ltp': ltp, 'nifty': nifty, 'at': iso(self.clock())}
+        self.seen_dirty.add(symbol)
+        if self.clock() - self.seen_saved >= SEEN_SAVE_SECONDS:
+            self._flush_seen()
+
+    def _flush_seen(self):
+        if not self.seen_dirty:
+            return
+        now = self.clock()
+        try:
+            with self._db() as db:
+                for symbol in sorted(self.seen_dirty):
+                    db.execute('INSERT OR REPLACE INTO btst_last_seen VALUES (?,?,?)', (symbol, encoded(self.seen[symbol]), now))
+                db.execute('DELETE FROM btst_last_seen WHERE saved < ?', (now - SEEN_KEEP_DAYS * 86400,))
+            self.seen_dirty.clear()
+            self.seen_saved = now
+        except sqlite3.Error:
+            self.seen_saved = now                        # try again later, never raise from here
+
+    def _in_session(self, local):
+        return local.weekday() < 5 and self._at(local, TRADE_FROM) and not self._at(local, TRADE_TO)
+
     def status(self):
         with self.lock:
             day = self._today()
@@ -194,6 +235,8 @@ class BtstPractice:
             for side in SIDES:
                 mark = marks.get(side)
                 shown[side] = None if mark is None else {**mark, 'now': self._ltp(mark['symbol']) if mark.get('symbol') and mark['state'] == 'WAITING' else None}
+                if shown[side] and shown[side]['now'] is None and mark.get('symbol') and mark['state'] == 'WAITING':
+                    shown[side]['now'] = (self.seen.get(mark['symbol']) or {}).get('ltp')
             spot = None
             try:
                 spot = float(self.market.current()['snapshot']['market']['spot'])
@@ -207,24 +250,28 @@ class BtstPractice:
                 except (ValueError, KeyError, OSError, TypeError):
                     continue
             return {'lots': self.lots(), 'lotSize': lot_size, 'nifty': spot, 'day': day, 'marks': shown, 'problem': self.last_problem,
-                    'open': [self._shown(t) for t in self.open_trades()], 'history': self.history()}
+                    'canTrade': self._in_session(self._local()), 'open': [self._shown(t) for t in self.open_trades()], 'history': self.history()}
 
     def _today(self):
         return self._day(self.day_clock())
 
     def _shown(self, trade):
         out = dict(trade)
+        seen = self.seen.get(trade['symbol']) or {}
         try:
-            quote = self.feed.quote(trade['symbol'])
-            out['lastPrice'] = quote['bid']
-            out['pnl'] = round((quote['bid'] - trade['entry']) * trade['quantity'], 2)
-        except (ValueError, KeyError, OSError, TypeError):
-            out['lastPrice'] = out['pnl'] = None
+            bid = float(self.feed.quote(trade['symbol'])['bid'])
+            live = True
+        except (ValueError, OSError, KeyError, TypeError):
+            bid, live = seen.get('bid'), False           # no live price: the last real one, marked as such, never a made-up 0
+        out['lastPrice'] = bid
+        out['pnl'] = None if bid is None else round((bid - trade['entry']) * trade['quantity'], 2)
+        out['priceIsLive'] = live
+        out['priceAt'] = None if live else seen.get('at')
         spot = None
         try:
             spot = float(self.feed.pair(trade['symbol'])['nifty'])
         except (ValueError, OSError, KeyError, TypeError):
-            pass
+            spot = seen.get('nifty')
         out['niftyNow'] = spot
         return out
 
@@ -234,6 +281,12 @@ class BtstPractice:
             trade = next((t for t in self.open_trades() if t['id'] == trade_id), None)
             if not trade:
                 raise ValueError('NO_OPEN_BTST_TRADE')
+            if not self._in_session(self._local()):
+                raise ValueError('BTST_MARKET_CLOSED')       # selling is from 9:15 am to 3:30 pm, never at an old price
+            try:
+                float(self.feed.quote(trade['symbol'])['bid'])
+            except (ValueError, OSError, KeyError, TypeError):
+                raise ValueError('BTST_NO_PRICE')            # nothing is queued for later on a guess
             trade['exitRequested'] = True
             self._save(trade)
             self._manage(trade)
@@ -254,6 +307,7 @@ class BtstPractice:
             waiting = [m for m in marks.values() if m.get('state') == 'WAITING']
             if not (trades and inside) and not (waiting and inside) and not (weekday and marking and len(marks) < len(SIDES)):
                 self.next_check = now + 30             # nothing to watch: look again in half a minute
+                self._flush_seen()
                 return
             self.next_check = now + CHECK_SECONDS
             self._stale(trades, local)
@@ -263,6 +317,8 @@ class BtstPractice:
                 waiting = [m for m in marks.values() if m.get('state') == 'WAITING']
             symbols = {t['symbol'] for t in self.open_trades()} | {m['symbol'] for m in waiting}
             self._subscribe(symbols)
+            for symbol in symbols:
+                self._see(symbol)
             for trade in self.open_trades():
                 self._manage(trade)
             if weekday and not self._at(local, (BUY_UNTIL[0], BUY_UNTIL[1] + 1)):
@@ -356,6 +412,8 @@ class BtstPractice:
         if bid is not None:
             self._track(trade, round((bid - trade['entry']) * trade['quantity'], 2))
         reason = None
+        if not self._in_session(local):
+            return                                       # after 3:30 pm only the price is kept; nothing is judged or sold
         if ltp is not None and ltp <= trade['stop']:
             reason = 'BTST_STOP_HIT'
         if local.weekday() < 5 and self._day(self.day_clock()) > trade['day'] and self._at(local, EXIT_AT):

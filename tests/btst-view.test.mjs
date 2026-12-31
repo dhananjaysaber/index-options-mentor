@@ -35,3 +35,9 @@ test('history rows get plain reasons', () => {
 test('open trades are told they sell tomorrow at 9:25 am', () => {
   assert.equal(btstFrom(status({}, { open: [{ id: 'x' }] }), at(10, 0)).open[0].sellsAt, 'tomorrow 9:25 am');
 });
+test('selling is open unless the server says the market is closed, and a trade keeps its last price and whether it is live', () => {
+  assert.equal(btstFrom(status({}), at(10, 0)).canTrade, true);
+  assert.equal(btstFrom(status({}, { canTrade: false }), at(20, 0)).canTrade, false);
+  const open = btstFrom(status({}, { canTrade: false, open: [{ id: 'x', lastPrice: 71.85, priceIsLive: false, priceAt: '2026-12-31T09:59:00Z' }] }), at(20, 0)).open[0];
+  assert.deepEqual([open.lastPrice, open.priceIsLive], [71.85, false]);
+});

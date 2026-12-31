@@ -36,6 +36,8 @@ export const REASONS = {
   ENTRY_FILTER_ROOM: 'Buy refused: the Room check is on and there is too little room before the next barrier.',
   ENTRY_FILTER_TIME: 'Buy refused: the Time blocks check is on and new 13-point trades are paused at this time.',
   ENTRY_SESSION_CLOSED: 'The market is closed for new buys.',
+  BTST_MARKET_CLOSED: 'The market is closed. BTST sells from 9:15 am to 3:30 pm.',
+  BTST_NO_PRICE: 'There is no live price right now, so nothing was sold. Try again in a moment.',
   STRUCTURAL_STOP_ALREADY_HIT: 'The NIFTY stop level has already been crossed.',
   INITIAL_STOP_ALREADY_HIT: 'The option is already at its stop price.',
   VALID_INITIAL_BROKER_STOP_REQUIRED: 'A valid stop price could not be set.',

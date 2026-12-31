@@ -16,6 +16,6 @@ export default function BtstScreen() {
     void refresh();
   }, [refresh]);
   const notice = !btst ? (problem || 'Waiting for the server’s practice status. If your server has not had the BTST update yet, that is expected.') : message || btst.problem;
-  return <BtstPage nifty={btst?.nifty} expiry={btst?.expiry} lots={btst?.lots || 1} lotSize={btst?.lotSize} marks={btst?.marks || {}} open={btst?.open || []} history={btst?.history || []}
+  return <BtstPage nifty={btst?.nifty} expiry={btst?.expiry} lots={btst?.lots || 1} lotSize={btst?.lotSize} marks={btst?.marks || {}} open={btst?.open || []} canTrade={btst?.canTrade !== false} history={btst?.history || []}
     message={notice ? String(notice) : ''} onLots={setLots} onSell={sell} />;
 }

@@ -28,6 +28,7 @@ export function btstFrom(practiceStatus, now = Date.now()) {
     expiry: (() => { const date = b.marks?.CE?.expiry || b.marks?.PE?.expiry; const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(date || ''); return m ? 'Expiry ' + Number(m[1]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(m[2]) - 1] : ''; })(),
     nifty: Number.isFinite(Number(b.nifty)) ? Number(b.nifty) : null,
     problem: b.problem || '',
+    canTrade: b.canTrade !== false,
     marks: { CE: markFrom(b.marks?.CE, over), PE: markFrom(b.marks?.PE, over) },
     open: (b.open || []).map(trade => ({ ...trade, sellsAt: 'tomorrow 9:25 am' })),
     history: (b.history || []).map(trade => ({ ...trade, reason: trade.exitReason === 'BTST_STOP_HIT' ? 'stop hit' : trade.exitReason === 'BTST_MANUAL_EXIT' ? 'sold by you' : 'sold 9:25 am' }))

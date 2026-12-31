@@ -161,6 +161,46 @@ class BtstTests(unittest.TestCase):
     def test_manual_sell_works_any_time_with_a_price_and_fails_for_unknown_id(self):
         trade = self.hold(); self.b.request_exit(trade['id']); self.assertEqual(self.b.open_trades(), []); self.assertEqual(self.b.history()[0]['exitReason'], 'BTST_MANUAL_EXIT')
         with self.assertRaisesRegex(ValueError, 'NO_OPEN_BTST_TRADE'): self.b.request_exit('x')
+    # ---- the closing price, and trading only until 3:30 pm ----
+    def test_after_prices_stop_the_card_keeps_the_last_real_price_never_a_0(self):
+        trade = self.hold(); self.feed.ltp[CE] = 80.0; self.feed.nifty = 25510.0
+        self.go(15, 29); live, = self.b.status()['open']
+        self.assertEqual((live['lastPrice'], live['priceIsLive']), (79.5, True))
+        self.feed.ltp = {}; self.go(15, 31)                                   # the feed has gone quiet (after the close)
+        shown, = self.b.status()['open']
+        self.assertEqual((shown['lastPrice'], shown['priceIsLive'], shown['niftyNow']), (79.5, False, 25510.0))
+        self.assertEqual(shown['pnl'], round((79.5 - trade['entry']) * 65, 2)); self.assertTrue(shown['priceAt'])
+    def test_the_closing_price_survives_a_restart_and_marks_keep_theirs_too(self):
+        self.mark_day(); self.feed.ltp[CE] = 80.0; self.go(15, 20); self.feed.ltp = {}; self.go(15, 31)
+        again = BtstPractice(self.file, self.market, self.feed, clock=lambda: self.now)
+        self.assertEqual(again.status()['marks']['CE']['now'], 80.0)
+        self.assertEqual(again.seen[CE]['bid'], 79.5)
+    def test_prices_read_until_3_45_are_kept_as_the_close(self):
+        self.mark_day(); self.feed.ltp[CE] = 80.0; self.go(15, 44); self.feed.ltp[CE] = 81.0; self.go(15, 44); self.feed.ltp = {}; self.go(15, 46)
+        self.assertEqual(self.b.status()['marks']['CE']['now'], 81.0)
+    def test_nothing_is_sold_or_stopped_after_3_30_pm_only_the_price_is_kept(self):
+        trade = self.hold(); self.feed.ltp[CE] = 20.0                         # far under the stop
+        self.go(15, 31); self.assertEqual([t['id'] for t in self.b.open_trades()], [trade['id']])
+        self.go(15, 29); self.assertEqual(self.b.open_trades(), [])           # but at 3:29 the stop still works
+    def test_manual_sell_is_refused_outside_9_15_to_3_30_and_never_queued(self):
+        trade = self.hold()
+        self.at(15, 30)
+        with self.assertRaisesRegex(ValueError, 'BTST_MARKET_CLOSED'): self.b.request_exit(trade['id'])
+        self.at(8, 50, d=30)
+        with self.assertRaisesRegex(ValueError, 'BTST_MARKET_CLOSED'): self.b.request_exit(trade['id'])
+        self.at(10, 0, d=26)                                                  # a Saturday
+        with self.assertRaisesRegex(ValueError, 'BTST_MARKET_CLOSED'): self.b.request_exit(trade['id'])
+        self.assertFalse(self.b.open_trades()[0].get('exitRequested'))
+    def test_manual_sell_without_a_live_price_is_refused_and_nothing_waits_for_later(self):
+        trade = self.hold(); self.feed.ltp = {}; self.at(14, 30)
+        with self.assertRaisesRegex(ValueError, 'BTST_NO_PRICE'): self.b.request_exit(trade['id'])
+        self.assertFalse(self.b.open_trades()[0].get('exitRequested'))
+        self.feed.ltp[CE] = 100.0; self.go(15, 0); self.assertEqual(len(self.b.open_trades()), 1)    # nothing sold behind the owner's back
+    def test_status_says_whether_selling_is_open_now(self):
+        self.mark_day(); self.go(14, 0); self.assertTrue(self.b.status()['canTrade'])
+        self.at(15, 30); self.assertFalse(self.b.status()['canTrade'])
+        self.at(9, 14, d=30); self.assertFalse(self.b.status()['canTrade'])
+
     def test_a_trade_left_open_for_days_is_flagged_not_priced(self):
         self.hold(); self.feed.ltp = {}; self.go(9, 30, d=30)
         self.at(10, 0, d=30); self.b.next_check = 0
